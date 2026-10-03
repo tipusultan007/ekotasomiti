@@ -36,7 +36,7 @@
             <tr><td>{{ __('Program') }}</td><td>{{ $program }}</td></tr>
             @if (!empty($fundAmount) && $fundAmount > 0)
                 <tr><td>{{ __('Total Paid') }}</td><td class="fw-bold text-primary">৳{{ number_format($grossAmount, 2) }}</td></tr>
-                <tr><td>{{ __('Savings Deposit') }}</td><td class="fw-semibold text-success">৳{{ number_format($amount, 2) }}</td></tr>
+                <tr><td>{{ (!empty($principal) || strtolower($typeLabel ?? '') === 'repayment') ? __('Loan Repayment') : __('Savings Deposit') }}</td><td class="fw-semibold text-success">৳{{ number_format($amount, 2) }}</td></tr>
                 <tr><td>{{ $fundName }}</td><td class="fw-semibold text-info">৳{{ number_format($fundAmount, 2) }}</td></tr>
             @else
                 <tr><td>{{ __($typeLabel) }} {{ __('Amount') }}</td><td class="fw-bold text-success">৳{{ number_format($amount, 2) }}</td></tr>

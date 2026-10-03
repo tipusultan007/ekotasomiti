@@ -49,6 +49,8 @@ class FundService
                 'member_id' => $data['member_id'] ?? null,
                 'savings_account_id' => $data['savings_account_id'] ?? null,
                 'savings_transaction_id' => $data['savings_transaction_id'] ?? null,
+                'loan_id' => $data['loan_id'] ?? null,
+                'loan_transaction_id' => $data['loan_transaction_id'] ?? null,
                 'txn_date' => $txnDate,
                 'payment_method' => $data['payment_method'] ?? 'cash',
                 'reference' => $data['reference'] ?? null,

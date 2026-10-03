@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Fund;
 use App\Models\Loan;
 use App\Models\LoanRepayment;
 use App\Models\LoanSchedule;
@@ -13,12 +14,15 @@ class LoanRepaymentService
 {
     public function __construct(
         protected AccountNumberService $numberService,
-        protected CashTransactionService $cashService
+        protected CashTransactionService $cashService,
+        protected FundService $fundService
     ) {}
 
     public function collect(Loan $loan, array $data): LoanTransaction
     {
         $amount = (float) $data['amount'];
+        $fundAmount = max(0, (float) ($data['fund_amount'] ?? 0));
+        $grossAmount = $amount + $fundAmount;
         $paymentMethod = $data['payment_method'] ?? 'cash';
 
         if ($amount <= 0) {
@@ -29,8 +33,8 @@ class LoanRepaymentService
             throw new \RuntimeException('Loan is not in an active collectable state.');
         }
 
-        return DB::transaction(function () use ($loan, $amount, $data, $paymentMethod) {
-            $date = $data['collection_date'] ?? now()->toDateString();
+        return DB::transaction(function () use ($loan, $amount, $fundAmount, $grossAmount, $data, $paymentMethod) {
+            $date = $data['collection_date'] ?? $data['txn_date'] ?? now()->toDateString();
 
             $txn = LoanTransaction::create([
                 'txn_no' => $this->numberService->nextTransactionNumber('loan_collection', 'LC-', true, $date),
@@ -38,6 +42,8 @@ class LoanRepaymentService
                 'member_id' => $loan->member_id,
                 'type' => 'repayment',
                 'amount' => $amount,
+                'gross_amount' => $grossAmount,
+                'fund_amount' => $fundAmount,
                 'principal_paid' => 0,
                 'interest_paid' => 0,
                 'late_fee' => 0,
@@ -56,16 +62,35 @@ class LoanRepaymentService
 
             $this->updateLoanTotals($loan);
 
+            if ($fundAmount > 0) {
+                $fund = Fund::where('code', 'WF')->orWhere('type', 'welfare')->first();
+                if ($fund) {
+                    $fundTxn = $this->fundService->recordContribution($fund, $fundAmount, [
+                        'member_id' => $loan->member_id,
+                        'loan_id' => $loan->id,
+                        'loan_transaction_id' => $txn->id,
+                        'txn_date' => $date,
+                        'payment_method' => $paymentMethod,
+                        'reference' => $txn->txn_no,
+                        'notes' => "Fund contribution from loan collection {$txn->txn_no} ({$loan->loan_no})",
+                        'received_by' => $txn->received_by,
+                        'record_cash' => false,
+                    ]);
+
+                    $txn->update(['fund_transaction_id' => $fundTxn->id]);
+                }
+            }
+
             $this->cashService->record(
                 register: $this->cashService->openRegister(),
                 type: 'loan_collection',
                 direction: 'in',
-                amount: $amount,
+                amount: $grossAmount,
                 source: $txn,
                 fieldOfficerId: $txn->field_officer_id,
                 paymentMethod: $paymentMethod,
                 reference: $txn->txn_no,
-                notes: "Loan repayment {$loan->loan_no} ({$txn->txn_no})",
+                notes: "Loan repayment {$loan->loan_no} ({$txn->txn_no})" . ($fundAmount > 0 ? " (includes ৳{$fundAmount} fund)" : ''),
             );
 
             return $txn;
@@ -79,15 +104,32 @@ class LoanRepaymentService
         }
 
         $amount = (float) ($data['amount'] ?? $transaction->amount);
+        $fundAmount = isset($data['fund_amount']) ? (float) $data['fund_amount'] : (float) ($transaction->fund_amount ?? 0);
+        $grossAmount = $amount + $fundAmount;
 
-        return DB::transaction(function () use ($transaction, $data, $amount) {
+        return DB::transaction(function () use ($transaction, $data, $amount, $fundAmount, $grossAmount) {
             $loan = $transaction->loan;
             $date = $data['collection_date'] ?? $data['txn_date'] ?? $transaction->collection_date?->toDateString() ?? now()->toDateString();
 
             $this->undoAllocation($transaction);
 
+            if ($transaction->fund_transaction_id && $transaction->fundTransaction && $fundAmount !== (float) $transaction->fund_amount) {
+                $diff = $fundAmount - (float) $transaction->fund_amount;
+                $fund = $transaction->fundTransaction->fund;
+                if ($fund) {
+                    $fund->current_balance = (float) $fund->current_balance + $diff;
+                    $fund->save();
+                    $transaction->fundTransaction->update([
+                        'amount' => $fundAmount,
+                        'balance_after' => (float) $fund->current_balance,
+                    ]);
+                }
+            }
+
             $transaction->update([
                 'amount' => $amount,
+                'gross_amount' => $grossAmount,
+                'fund_amount' => $fundAmount,
                 'principal_paid' => 0,
                 'interest_paid' => 0,
                 'late_fee' => 0,
@@ -98,7 +140,7 @@ class LoanRepaymentService
 
             $this->allocate($loan, $transaction, $amount, $date, $transaction->payment_method);
 
-            $this->cashService->updateSourceAmount($transaction, $amount);
+            $this->cashService->updateSourceAmount($transaction, $grossAmount);
 
             $this->updateLoanTotals($loan);
 
@@ -116,6 +158,11 @@ class LoanRepaymentService
             $loan = $transaction->loan;
 
             $this->undoAllocation($transaction);
+
+            if ($transaction->fund_transaction_id && $transaction->fundTransaction) {
+                $this->fundService->reverse($transaction->fundTransaction);
+            }
+
             $transaction->delete();
 
             $this->cashService->deleteSource($transaction);
@@ -134,6 +181,11 @@ class LoanRepaymentService
             $loan = $transaction->loan;
 
             $this->undoAllocation($transaction);
+
+            if ($transaction->fund_transaction_id && $transaction->fundTransaction) {
+                $this->fundService->reverse($transaction->fundTransaction);
+            }
+
             $transaction->update(['status' => 'reversed']);
 
             $this->updateLoanTotals($loan);

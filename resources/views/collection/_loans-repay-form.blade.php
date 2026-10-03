@@ -44,7 +44,7 @@
                 </div>
 
                 {{-- Installment Amount with Currency Prefix --}}
-                <div class="col-12 col-sm-7">
+                <div class="col-12 {{ $frequency === 'monthly' ? 'col-sm-7' : 'col-sm-7' }}">
                     <label class="form-label fw-semibold text-secondary small mb-1">
                         {{ __('Installment Amount') }} <span class="text-danger">*</span>
                     </label>
@@ -67,8 +67,35 @@
                     @error('amount')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                 </div>
 
-                {{-- Collection Date --}}
+                @if ($frequency === 'monthly')
+                {{-- Fund Collection for Monthly Loans (auto populates with 100) --}}
                 <div class="col-12 col-sm-5">
+                    <label class="form-label fw-semibold text-secondary small mb-1 d-flex justify-content-between align-items-center">
+                        <span>{{ __('Fund Collection') }}</span>
+                        <span class="badge bg-info-subtle text-info fw-semibold" style="font-size: 0.7rem;">{{ __('Welfare Fund') }}</span>
+                    </label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-info-subtle text-info fw-bold border-end-0 px-3 fs-5">৳</span>
+                        <input type="number" name="fund_amount" id="loanFundAmountInput" step="0.01" min="0" 
+                               class="form-control form-control-lg fw-bold text-dark border-start-0 ps-1" 
+                               value="{{ old('fund_amount', 100) }}" placeholder="100.00" style="font-size: 1.25rem;">
+                    </div>
+                    {{-- Quick Fund Chips --}}
+                    <div class="d-flex gap-1.5 mt-2 flex-wrap" style="gap: 4px;">
+                        @foreach ([0, 50, 100, 150, 200] as $fchip)
+                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill small" 
+                                    style="font-size: 0.75rem;" 
+                                    onclick="document.getElementById('loanFundAmountInput').value = '{{ $fchip }}';">
+                                ৳{{ $fchip }}
+                            </button>
+                        @endforeach
+                    </div>
+                    @error('fund_amount')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                </div>
+                @endif
+
+                {{-- Collection Date --}}
+                <div class="col-12 {{ $frequency === 'monthly' ? 'col-sm-6' : 'col-sm-5' }}">
                     <label class="form-label fw-semibold text-secondary small mb-1">
                         {{ __('Collection Date') }} <span class="text-danger">*</span>
                     </label>
@@ -91,7 +118,7 @@
                 </div>
 
                 {{-- Note --}}
-                <div class="col-12 col-sm-6">
+                <div class="col-12 {{ $frequency === 'monthly' ? 'col-12' : 'col-sm-6' }}">
                     <label class="form-label fw-semibold text-secondary small mb-1">
                         {{ __('Note / Voucher No') }}
                     </label>

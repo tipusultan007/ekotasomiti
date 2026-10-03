@@ -12,6 +12,8 @@ class FundTransaction extends Model
         'member_id',
         'savings_account_id',
         'savings_transaction_id',
+        'loan_id',
+        'loan_transaction_id',
         'type',
         'direction',
         'amount',
@@ -53,6 +55,16 @@ class FundTransaction extends Model
     public function savingsTransaction(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(SavingsTransaction::class);
+    }
+
+    public function loan(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Loan::class);
+    }
+
+    public function loanTransaction(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(LoanTransaction::class);
     }
 
     public function receiver(): \Illuminate\Database\Eloquent\Relations\BelongsTo

@@ -129,7 +129,12 @@
                         <td>{{ $txn->txn_date->format('d-m-Y') }}</td>
                         <td class="fw-semibold">{{ $txn->loan->loan_no }}</td>
                         <td>{{ $txn->loan->member->name }}</td>
-                        <td class="amount text-success">৳{{ number_format($txn->amount, 2) }}</td>
+                        <td class="amount text-success">
+                            ৳{{ number_format($txn->amount, 2) }}
+                            @if ($txn->fund_amount > 0)
+                                <div class="text-info small" style="font-size: 0.72rem;">+৳{{ number_format($txn->fund_amount, 2) }} {{ __('Fund') }}</div>
+                            @endif
+                        </td>
                         <td class="text-muted small">{{ $txn->notes }}</td>
                         <td>{{ $txn->fieldOfficer?->name }}</td>
                         @if(auth()->user()->hasAnyRole(['admin', 'super_admin', 'manager']) || auth()->user()->can('reverse transactions'))
@@ -138,7 +143,8 @@
                                     data-action="{{ route('collection.loans.transactions.update', $txn) }}"
                                     data-txn-no="{{ $txn->txn_no }}"
                                     data-amount="{{ $txn->amount }}"
-                                    data-date="{{ $txn->txn_date->toDateString() }}"
+                                    data-fund-amount="{{ $txn->fund_amount ?? 0 }}"
+                                    data-date="{{ $txn->collection_date ? $txn->collection_date->toDateString() : $txn->txn_date->toDateString() }}"
                                     data-notes="{{ $txn->notes }}" title="{{ __('Edit') }}"><i class="bi bi-pencil"></i></button>
                                 <form method="POST" action="{{ route('collection.loans.transactions.destroy', $txn) }}" class="d-inline" data-confirm="{{ __('Delete repayment :no? The repayment will be permanently removed, the loan schedule restored, and the linked cash entry removed.', ['no' => $txn->txn_no]) }}">
                                     @csrf
@@ -171,10 +177,14 @@
                     </div>
                     <div class="row g-3">
                         <div class="col-6">
-                            <label class="form-label">{{ __('Amount') }}</label>
+                            <label class="form-label">{{ __('Installment Amount') }}</label>
                             <input type="number" name="amount" step="0.01" min="0.01" class="form-control" id="editLoanTxnAmount" required>
                         </div>
                         <div class="col-6">
+                            <label class="form-label">{{ __('Fund Collection') }}</label>
+                            <input type="number" name="fund_amount" step="0.01" min="0" class="form-control" id="editLoanTxnFundAmount">
+                        </div>
+                        <div class="col-12">
                             <label class="form-label">{{ __('Date') }}</label>
                             <input type="date" name="collection_date" class="form-control" id="editLoanTxnDate" required>
                         </div>
@@ -224,6 +234,7 @@
                 form.action = btn.dataset.action;
                 document.getElementById('editLoanTxnNo').value = btn.dataset.txnNo;
                 document.getElementById('editLoanTxnAmount').value = btn.dataset.amount;
+                document.getElementById('editLoanTxnFundAmount').value = btn.dataset.fundAmount || 0;
                 document.getElementById('editLoanTxnDate').value = btn.dataset.date;
                 document.getElementById('editLoanTxnNotes').value = btn.dataset.notes || '';
             });

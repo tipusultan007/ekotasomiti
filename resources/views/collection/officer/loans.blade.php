@@ -568,7 +568,12 @@
                                         </td>
                                         <td class="fw-bold text-dark">{{ $txn->loan->member->name }}</td>
                                         <td class="text-success font-monospace">{{ $txn->loan->loan_no }}</td>
-                                        <td class="text-end fw-bold text-success">৳{{ number_format($txn->amount, 2) }}</td>
+                                        <td class="text-end fw-bold text-success">
+                                            ৳{{ number_format($txn->amount, 2) }}
+                                            @if ($txn->fund_amount > 0)
+                                                <div class="text-info small fw-normal" style="font-size: 0.72rem;">+৳{{ number_format($txn->fund_amount, 2) }} {{ __('Fund') }}</div>
+                                            @endif
+                                        </td>
                                         <td><span class="badge bg-success-subtle text-success">{{ ucfirst($txn->payment_method) }}</span></td>
                                         <td class="text-muted small">{{ $txn->notes ?? '—' }}</td>
                                         <td class="text-end pe-3">
@@ -581,7 +586,8 @@
                                                         data-action="{{ route('collection.loans.transactions.update', $txn) }}"
                                                         data-txn-no="{{ $txn->txn_no }}"
                                                         data-amount="{{ $txn->amount }}"
-                                                        data-date="{{ $txn->txn_date->toDateString() }}"
+                                                        data-fund-amount="{{ $txn->fund_amount ?? 0 }}"
+                                                        data-date="{{ $txn->collection_date ? $txn->collection_date->toDateString() : $txn->txn_date->toDateString() }}"
                                                         data-notes="{{ $txn->notes }}" title="{{ __('Edit') }}">
                                                         <i class="bi bi-pencil"></i>
                                                     </button>
@@ -653,6 +659,23 @@
                             <input type="number" step="0.01" min="1" name="amount" id="modalAmountInput" class="form-control form-control-lg fw-bold text-success" placeholder="0.00" required autofocus>
                         </div>
                     </div>
+
+                    @if ($frequency === 'monthly')
+                    {{-- Fund Collection for Monthly Loans --}}
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-dark fs-6 d-flex justify-content-between align-items-center">
+                            <span>{{ __('Fund Collection (৳)') }}</span>
+                            <span class="badge bg-info text-white small" style="font-size: 0.7rem;">{{ __('Welfare Fund') }}</span>
+                        </label>
+                        <div class="input-group input-group-lg">
+                            <span class="input-group-text bg-white fw-bold text-info">৳</span>
+                            <input type="number" step="0.01" min="0" name="fund_amount" id="modalFundAmountInput" class="form-control form-control-lg fw-bold text-info" value="100" placeholder="100.00">
+                        </div>
+                        <div class="form-text small text-muted">
+                            {{ __('Auto-credited to Welfare Fund') }}
+                        </div>
+                    </div>
+                    @endif
 
                     {{-- Quick Amount Increments --}}
                     <div class="mb-3">
@@ -810,6 +833,10 @@
             document.getElementById('modalMemberName').textContent = memName;
             document.getElementById('modalOutstanding').textContent = '৳' + outstanding.toLocaleString();
             document.getElementById('modalAmountInput').value = due > 0 ? due : installment;
+            const fundInput = document.getElementById('modalFundAmountInput');
+            if (fundInput) {
+                fundInput.value = 100;
+            }
             document.getElementById('foModalSubtitle').textContent = loanNo + ' — ' + memName;
 
             const exactPill = document.getElementById('pillExactDue');
@@ -840,6 +867,10 @@
                 editLoanForm.action = this.dataset.action;
                 document.getElementById('editLoanTxnNo').value = this.dataset.txnNo;
                 document.getElementById('editLoanTxnAmount').value = this.dataset.amount;
+                const editFund = document.getElementById('editLoanTxnFundAmount');
+                if (editFund) {
+                    editFund.value = this.dataset.fundAmount || 0;
+                }
                 document.getElementById('editLoanTxnDate').value = this.dataset.date;
                 document.getElementById('editLoanTxnNotes').value = this.dataset.notes || '';
             });
@@ -865,10 +896,14 @@
                     </div>
                     <div class="row g-3">
                         <div class="col-6">
-                            <label class="form-label text-muted small fw-semibold">{{ __('Amount') }} (৳)</label>
+                            <label class="form-label text-muted small fw-semibold">{{ __('Installment Amount') }} (৳)</label>
                             <input type="number" name="amount" step="0.01" min="0.01" class="form-control fw-bold fs-5 text-success" id="editLoanTxnAmount" required>
                         </div>
                         <div class="col-6">
+                            <label class="form-label text-muted small fw-semibold">{{ __('Fund Collection') }} (৳)</label>
+                            <input type="number" name="fund_amount" step="0.01" min="0" class="form-control fw-bold fs-5 text-info" id="editLoanTxnFundAmount">
+                        </div>
+                        <div class="col-12">
                             <label class="form-label text-muted small fw-semibold">{{ __('Collection Date') }}</label>
                             <input type="date" name="collection_date" class="form-control" id="editLoanTxnDate" required>
                         </div>

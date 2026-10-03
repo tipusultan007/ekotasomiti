@@ -68,11 +68,15 @@ class ReceiptController extends Controller
 
     protected function loan(int $id, string $orgName, string $orgAddress, string $orgPhone): ?array
     {
-        $txn = LoanTransaction::with(['member', 'loan.product', 'fieldOfficer', 'receiver'])->find($id);
+        $txn = LoanTransaction::with(['member', 'loan.product', 'fundTransaction.fund', 'fieldOfficer', 'receiver'])->find($id);
 
         if (! $txn) {
             return null;
         }
+
+        $grossAmount = (float) ($txn->gross_amount ?? $txn->amount);
+        $fundAmount = (float) ($txn->fund_amount ?? 0);
+        $fundName = $txn->fundTransaction?->fund?->name ?? __('Welfare Fund');
 
         return [
             'org_name' => $orgName,
@@ -87,6 +91,9 @@ class ReceiptController extends Controller
             'account_no' => $txn->loan->loan_no,
             'program' => $txn->loan->product->name,
             'amount' => $txn->amount,
+            'gross_amount' => $grossAmount,
+            'fund_amount' => $fundAmount,
+            'fund_name' => $fundName,
             'principal_paid' => $txn->principal_paid,
             'interest_paid' => $txn->interest_paid,
             'late_fee' => $txn->late_fee,

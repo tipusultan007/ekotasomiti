@@ -311,9 +311,14 @@ class CollectionController extends Controller
         $this->authorize('collect repayments');
         $this->assertFrequency($frequency);
 
+        if (! $request->filled('collection_date') && $request->filled('txn_date')) {
+            $request->merge(['collection_date' => $request->input('txn_date')]);
+        }
+
         $data = $request->validate([
             'loan_id' => 'required|exists:loans,id',
             'amount' => 'required|numeric|gt:0',
+            'fund_amount' => 'nullable|numeric|min:0',
             'collection_date' => 'required|date',
             'payment_method' => 'nullable|in:cash,bank,bkash,nagad,other',
             'notes' => 'nullable|string|max:255',
@@ -346,8 +351,18 @@ class CollectionController extends Controller
             ]));
         }
 
+        $fundAmount = 0.0;
+        if ($frequency === 'monthly') {
+            $fundAmount = $request->has('fund_amount') && $request->input('fund_amount') !== null && $request->input('fund_amount') !== ''
+                ? (float) $request->input('fund_amount')
+                : 100.00;
+        } elseif ($request->filled('fund_amount')) {
+            $fundAmount = (float) $request->input('fund_amount');
+        }
+
         $payload = [
             'amount' => $data['amount'],
+            'fund_amount' => $fundAmount,
             'collection_date' => $data['collection_date'],
             'payment_method' => $data['payment_method'] ?? 'cash',
             'notes' => $data['notes'] ?? null,
@@ -380,6 +395,7 @@ class CollectionController extends Controller
 
         $data = $request->validate([
             'amount' => 'required|numeric|gt:0',
+            'fund_amount' => 'nullable|numeric|min:0',
             'collection_date' => 'required|date',
             'notes' => 'nullable|string|max:255',
         ]);
