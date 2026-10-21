@@ -19,10 +19,12 @@ class LoanDisbursementService
     public function disburse(LoanApplication $application, array $data): Loan
     {
         $amount = (float) ($data['amount'] ?? $application->approved_amount ?? $application->requested_amount);
-        $rate = (float) ($data['interest_rate'] ?? $application->approved_interest_rate ?? $application->product->interest_rate);
+        $mode = $data['interest_mode'] ?? $application->interest_mode ?? 'percentage';
+        $rate = (float) ($data['interest_rate'] ?? $application->interest_rate ?? $application->approved_interest_rate ?? $application->product->interest_rate);
+        $fixed = (float) ($data['fixed_interest_amount'] ?? $application->fixed_interest_amount ?? 0);
         $term = (int) ($data['term'] ?? $application->approved_term ?? $application->requested_term);
 
-        return DB::transaction(function () use ($application, $data, $amount, $rate, $term) {
+        return DB::transaction(function () use ($application, $data, $amount, $mode, $rate, $fixed, $term) {
             if ($application->status === 'disbursed' && $application->loan) {
                 throw new \RuntimeException('This application has already been disbursed.');
             }
@@ -42,8 +44,10 @@ class LoanDisbursementService
                 'area_id' => $application->area_id,
                 'field_officer_id' => $application->field_officer_id,
                 'principal_amount' => $amount,
-                'interest_rate' => $rate,
+                'interest_rate' => $mode === 'fixed' ? 0 : $rate,
                 'interest_type' => $product->interest_type,
+                'interest_mode' => $mode,
+                'fixed_interest_amount' => $mode === 'fixed' ? $fixed : null,
                 'term' => $term,
                 'frequency' => $product->frequency,
                 'installment_amount' => (float) ($data['installment_amount'] ?? $application->installment_amount ?? $application->approved_installment ?? 0),

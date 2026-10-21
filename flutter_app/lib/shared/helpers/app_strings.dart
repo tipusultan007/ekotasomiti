@@ -91,6 +91,37 @@ class AppStrings {
   String get statusInactive => isBn ? 'নিষ্ক্রিয়' : 'INACTIVE';
   String get statusCancelled => isBn ? 'বাতিল' : 'CANCELLED';
 
+  // Create Features
+  String get createMember => isBn ? 'নতুন সদস্য নিবন্ধন' : 'Register Member';
+  String get createSavings => isBn ? 'নতুন সঞ্চয় হিসাব' : 'Open Savings Account';
+  String get createLoan => isBn ? 'নতুন লোন আবেদন' : 'Apply for Loan';
+  String get newRegistration => isBn ? 'নতুন এন্ট্রি ও আবেদন' : 'New Entry & Apply';
+  String get openSavingsAccount => isBn ? 'সঞ্চয় হিসাব খুলুন' : 'Open Savings Account';
+  String get applyForLoan => isBn ? 'লোনের আবেদন করুন' : 'Apply for Loan';
+
+  // Member Onboarding
+  String get memberOnboarding => isBn ? 'মেম্বার অনবোর্ডিং' : 'Member Onboarding';
+  String get onboardingSubtitle => isBn ? 'এক ধাপে সদস্য নিবন্ধন, সঞ্চয় ও ঋণ হিসাব চালু করুন' : 'Register a member and open their savings and loan accounts in one step';
+  String get createMemberAndAccounts => isBn ? 'সদস্য ও অ্যাকাউন্ট তৈরি করুন' : 'Create Member & Accounts';
+  String get alsoCreateLoan => isBn ? 'একই সাথে ঋণ হিসাব চালু করুন' : 'Also create a loan account';
+  String get repaymentSummary => isBn ? 'পরিশোধের সারসংক্ষেপ' : 'Repayment Summary';
+
+  // Dashboard KPIs
+  String get todayActivities => isBn ? 'আজকের কার্যক্রম ও আদায়' : "Today's Activities";
+  String get todayLoanGiven => isBn ? 'আজকের ঋণ বিতরণ' : 'Today Loan Given';
+  String get todaySavingsWithdraw => isBn ? 'আজকের সঞ্চয় উত্তোলন' : 'Today Savings Withdraw';
+  String get thisMonthPerformance => isBn ? 'চলতি মাসের সারসংক্ষেপ' : "This Month's Summary";
+  String get monthLoanGiven => isBn ? 'চলতি মাসে ঋণ বিতরণ' : 'Month Loan Given';
+  String get monthLoanCollection => isBn ? 'চলতি মাসে ঋণ আদায়' : 'Month Loan Collection';
+  String get monthSavings => isBn ? 'চলতি মাসে সঞ্চয় জমা' : 'Month Savings';
+  String get monthWithdraw => isBn ? 'চলতি মাসে সঞ্চয় উত্তোলন' : 'Month Withdraw';
+  String get netSavingsGrowth => isBn ? 'নিট সঞ্চয় প্রবৃদ্ধি' : 'Net Savings Growth';
+  String get totalSavingsBalance => isBn ? 'মোট সঞ্চয় স্থিতি' : 'Total Savings Balance';
+  String get totalLoanOutstanding => isBn ? 'মোট ঋণ স্থিতি' : 'Total Loan Outstanding';
+  String get activeLoansCount => isBn ? 'সক্রিয় ঋণগ্রহীতা' : 'Active Borrowers';
+
+
+
   // Language switch
   String get language => isBn ? 'ভাষা' : 'Language';
   String get bangla => 'বাংলা';

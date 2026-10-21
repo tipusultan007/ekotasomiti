@@ -136,6 +136,8 @@ class LoanProduct {
   final String frequency;
   final double interestRate;
   final String interestType;
+  final String interestMode;
+  final double fixedInterestAmount;
   final double minAmount;
   final double maxAmount;
   final int minTerm;
@@ -151,6 +153,8 @@ class LoanProduct {
     required this.frequency,
     required this.interestRate,
     this.interestType = 'flat',
+    this.interestMode = 'percentage',
+    this.fixedInterestAmount = 0,
     required this.minAmount,
     required this.maxAmount,
     required this.minTerm,
@@ -168,6 +172,8 @@ class LoanProduct {
       frequency: json['frequency'] ?? 'monthly',
       interestRate: double.tryParse('${json['interest_rate'] ?? 0}') ?? 0,
       interestType: json['interest_type'] ?? 'flat',
+      interestMode: json['interest_mode'] ?? 'percentage',
+      fixedInterestAmount: double.tryParse('${json['fixed_interest_amount'] ?? 0}') ?? 0,
       minAmount: double.tryParse('${json['min_amount'] ?? 0}') ?? 0,
       maxAmount: double.tryParse('${json['max_amount'] ?? 0}') ?? 0,
       minTerm: int.tryParse('${json['min_term'] ?? 1}') ?? 1,

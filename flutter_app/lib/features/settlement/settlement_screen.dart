@@ -10,6 +10,7 @@ import '../../shared/widgets/status_badge.dart';
 import '../../shared/widgets/app_loading_indicator.dart';
 import '../../shared/widgets/app_error_widget.dart';
 import '../../shared/widgets/app_drawer.dart';
+import '../../shared/widgets/app_bottom_nav.dart';
 
 final settlementsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final api = ref.read(apiClientProvider);
@@ -47,6 +48,7 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
+        leading: Navigator.canPop(context) ? const BackButton() : null,
         title: Text(
           isBn ? 'ক্যাশ সেটেলমেন্ট ও ক্লোজিং' : 'Cash Settlement & Closing',
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
@@ -57,6 +59,13 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
             icon: const Icon(Icons.refresh_rounded),
             tooltip: isBn ? 'রিফ্রেশ করুন' : 'Refresh',
             onPressed: () => ref.invalidate(settlementsProvider),
+          ),
+          Builder(
+            builder: (ctx) => IconButton(
+              icon: const Icon(Icons.menu_rounded),
+              tooltip: isBn ? 'মেনু' : 'Menu',
+              onPressed: () => Scaffold.of(ctx).openDrawer(),
+            ),
           ),
         ],
       ),
@@ -119,6 +128,7 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
         label: Text(isBn ? 'নতুন সেটেলমেন্ট' : 'New Settlement', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
         elevation: 3,
       ),
+      bottomNavigationBar: Navigator.canPop(context) ? const AppBottomNav(currentIndex: 4) : null,
     );
   }
 

@@ -7,6 +7,7 @@ import '../../features/auth/auth_provider.dart';
 import '../../shared/helpers/currency_formatter.dart';
 import '../../shared/helpers/date_formatter.dart';
 import '../../shared/widgets/app_drawer.dart';
+import '../../shared/widgets/app_bottom_nav.dart';
 
 final receiptProvider = FutureProvider.family<Map<String, dynamic>?, Map<String, String>>((ref, params) async {
   final api = ref.read(apiClientProvider);
@@ -63,6 +64,7 @@ class ReceiptScreen extends ConsumerWidget {
           return _buildReceipt(context, data);
         },
       ),
+      bottomNavigationBar: const AppBottomNav(),
     );
   }
 

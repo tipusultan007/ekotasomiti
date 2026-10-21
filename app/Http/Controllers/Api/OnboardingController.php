@@ -79,6 +79,9 @@ class OnboardingController extends Controller
             'loan.disbursement_date' => 'required_if:loan.create_loan,true,1|nullable|date',
             'loan.first_due_date' => 'required_if:loan.create_loan,true,1|nullable|date',
             'loan.payment_method' => 'required_if:loan.create_loan,true,1|nullable|in:cash,bank,bkash,nagad,other',
+            'loan.interest_mode' => 'nullable|in:percentage,fixed',
+            'loan.interest_rate' => 'nullable|numeric|min:0',
+            'loan.fixed_interest_amount' => 'nullable|numeric|min:0',
             'loan.guarantors' => 'nullable|array',
             'loan.guarantors.*.name' => 'required|string|max:255',
             'loan.guarantors.*.relationship' => 'nullable|string|max:255',
@@ -86,7 +89,9 @@ class OnboardingController extends Controller
             'loan.guarantors.*.mobile' => 'nullable|string|max:20',
         ]);
 
-        abort_unless(in_array((int) $data['member']['area_id'], $officerAreaIds, true), 403, 'Area not assigned to this field officer.');
+        if (! $officer->hasAnyRole(['super_admin', 'admin', 'manager'])) {
+            abort_unless(in_array((int) $data['member']['area_id'], $officerAreaIds, true), 403, 'Area not assigned to this field officer.');
+        }
 
         try {
             $result = DB::transaction(function () use ($request, $data, $officer) {
@@ -154,25 +159,42 @@ class OnboardingController extends Controller
                     $loan = $data['loan'];
                     $product = LoanProduct::findOrFail($loan['loan_product_id']);
 
-                    $installment = (new LoanScheduleService())->calculate(
-                        new \App\Models\Loan(['interest_type' => $product->interest_type, 'frequency' => $product->frequency]),
-                        (float) $loan['requested_amount'],
-                        (int) $loan['requested_term'],
-                        (float) $product->interest_rate
-                    )[2];
+                    $interestMode = $loan['interest_mode'] ?? ($product->interest_mode ?? 'percentage');
+                    $interestRate = $interestMode === 'percentage'
+                        ? (float) ($loan['interest_rate'] ?? $product->interest_rate)
+                        : 0;
+                    $fixedInterest = $interestMode === 'fixed'
+                        ? (float) ($loan['fixed_interest_amount'] ?? $product->fixed_interest_amount ?? 0)
+                        : 0;
+
+                    if ($interestMode === 'fixed') {
+                        $term = max(1, (int) $loan['requested_term']);
+                        $installment = round(((float) $loan['requested_amount'] + $fixedInterest) / $term, 2);
+                    } else {
+                        $installment = (new LoanScheduleService())->calculate(
+                            new \App\Models\Loan(['interest_type' => $product->interest_type, 'frequency' => $product->frequency]),
+                            (float) $loan['requested_amount'],
+                            (int) $loan['requested_term'],
+                            $interestRate
+                        )[2];
+                    }
 
                     $application = LoanApplication::create([
                         'member_id' => $member->id,
                         'loan_product_id' => $loan['loan_product_id'],
                         'requested_amount' => $loan['requested_amount'],
                         'requested_term' => $loan['requested_term'],
+                        'interest_mode' => $interestMode,
+                        'interest_rate' => $interestRate,
+                        'fixed_interest_amount' => $fixedInterest,
+                        'installment_amount' => $installment,
                         'purpose' => $loan['purpose'] ?? null,
                         'area_id' => $member->area_id,
                         'field_officer_id' => $officer->id,
                         'application_date' => $loan['application_date'],
                         'status' => 'approved',
                         'approved_amount' => $loan['requested_amount'],
-                        'approved_interest_rate' => $product->interest_rate,
+                        'approved_interest_rate' => $interestRate,
                         'approved_term' => $loan['requested_term'],
                         'approved_installment' => $installment,
                         'approved_by' => $officer->id,
@@ -193,7 +215,9 @@ class OnboardingController extends Controller
 
                     $loanRecord = app(LoanDisbursementService::class)->disburse($application, [
                         'amount' => $loan['requested_amount'],
-                        'interest_rate' => $product->interest_rate,
+                        'interest_mode' => $interestMode,
+                        'interest_rate' => $interestRate,
+                        'fixed_interest_amount' => $fixedInterest,
                         'term' => $loan['requested_term'],
                         'disbursement_date' => $loan['disbursement_date'],
                         'first_due_date' => $loan['first_due_date'],

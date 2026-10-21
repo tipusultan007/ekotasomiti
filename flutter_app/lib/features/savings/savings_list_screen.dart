@@ -12,7 +12,9 @@ import '../../shared/widgets/app_loading_indicator.dart';
 import '../../shared/widgets/app_error_widget.dart';
 import '../../shared/widgets/connectivity_banner.dart';
 import '../../shared/widgets/app_drawer.dart';
+import '../../shared/widgets/app_bottom_nav.dart';
 import 'savings_detail_screen.dart';
+import 'savings_create_screen.dart';
 
 final savingsAccountsProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, frequency) async {
   final api = ref.read(apiClientProvider);
@@ -73,6 +75,14 @@ class _SavingsListScreenState extends ConsumerState<SavingsListScreen> with Sing
         ),
         elevation: 0,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.add_circle_outline_rounded),
+            tooltip: isBn ? 'নতুন সঞ্চয় হিসাব খুলুন' : 'Open Savings Account',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SavingsCreateScreen()),
+            ),
+          ),
           const ConnectivityBanner(compact: true),
           Builder(
             builder: (ctx) => IconButton(
@@ -178,6 +188,20 @@ class _SavingsListScreenState extends ConsumerState<SavingsListScreen> with Sing
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: const Color(0xFF0F172A),
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.account_balance_wallet_rounded, size: 20),
+        label: Text(
+          isBn ? 'নতুন সঞ্চয় হিসাব' : 'Open Savings',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+        ),
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const SavingsCreateScreen()),
+        ),
+      ),
+      bottomNavigationBar: const AppBottomNav(currentIndex: 1),
     );
   }
 

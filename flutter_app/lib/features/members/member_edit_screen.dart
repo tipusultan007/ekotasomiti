@@ -9,6 +9,7 @@ import '../../features/auth/auth_provider.dart';
 import '../../shared/helpers/date_formatter.dart';
 import '../../shared/widgets/member_avatar.dart';
 import '../../shared/widgets/app_drawer.dart';
+import '../../shared/widgets/app_bottom_nav.dart';
 import 'member_detail_screen.dart';
 import 'members_screen.dart';
 
@@ -280,6 +281,13 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
                 : const Icon(Icons.check_rounded, color: Colors.white, size: 20),
             label: const Text('সংরক্ষণ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
+          Builder(
+            builder: (ctx) => IconButton(
+              icon: const Icon(Icons.menu_rounded),
+              tooltip: 'মেনু',
+              onPressed: () => Scaffold.of(ctx).openDrawer(),
+            ),
+          ),
         ],
       ),
       body: Form(
@@ -512,6 +520,7 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
           ],
         ),
       ),
+      bottomNavigationBar: const AppBottomNav(currentIndex: 3),
     );
   }
 

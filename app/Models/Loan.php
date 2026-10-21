@@ -9,6 +9,7 @@ class Loan extends Model
     protected $fillable = [
         'loan_no', 'application_id', 'member_id', 'loan_product_id', 'area_id',
         'field_officer_id', 'principal_amount', 'interest_rate', 'interest_type',
+        'interest_mode', 'fixed_interest_amount',
         'term', 'frequency', 'installment_amount', 'processing_fee', 'insurance_fee',
         'total_interest', 'total_payable', 'total_paid', 'outstanding',
         'disbursement_date', 'first_due_date', 'status', 'disbursed_by',
@@ -75,8 +76,8 @@ class Loan extends Model
     public function latestRepayment(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(LoanTransaction::class)
-            ->where('type', 'repayment')
-            ->where('status', 'posted')
+            ->where('loan_transactions.type', 'repayment')
+            ->where('loan_transactions.status', 'posted')
             ->latestOfMany('txn_date');
     }
 

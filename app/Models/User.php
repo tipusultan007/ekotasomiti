@@ -62,10 +62,31 @@ class User extends Authenticatable
         return $this->hasMany(Loan::class, 'field_officer_id');
     }
 
+    public function canAccessMobileApp(): bool
+    {
+        if (! $this->is_active) {
+            return false;
+        }
+
+        return $this->hasAnyRole([
+            'super_admin',
+            'admin',
+            'manager',
+            'cashier',
+            'accountant',
+            'field_officer',
+        ]);
+    }
+
     public function officerAreaIds(): array
     {
         if ($this->hasAnyRole(['admin', 'super_admin'])) {
             return \App\Models\Area::pluck('id')->all();
+        }
+
+        if ($this->hasAnyRole(['manager', 'cashier', 'accountant'])) {
+            $assigned = $this->areas()->pluck('areas.id')->all();
+            return !empty($assigned) ? $assigned : \App\Models\Area::pluck('id')->all();
         }
 
         if (!$this->hasRole('field_officer')) {
@@ -75,9 +96,46 @@ class User extends Authenticatable
         return $this->areas()->pluck('areas.id')->all();
     }
 
+    public function accessibleAreas()
+    {
+        if ($this->hasAnyRole(['admin', 'super_admin'])) {
+            return \App\Models\Area::where('status', 'active')
+                ->select('id', 'code', 'name')
+                ->orderBy('name')
+                ->get();
+        }
+
+        $assigned = $this->areas()
+            ->where('areas.status', 'active')
+            ->select('areas.id', 'areas.code', 'areas.name')
+            ->orderBy('areas.name')
+            ->get();
+
+        if ($assigned->isEmpty() && $this->hasAnyRole(['manager', 'cashier', 'accountant'])) {
+            return \App\Models\Area::where('status', 'active')
+                ->select('id', 'code', 'name')
+                ->orderBy('name')
+                ->get();
+        }
+
+        return $assigned;
+    }
+
     public function isFieldOfficer(): bool
     {
         return $this->hasRole('field_officer');
+    }
+
+    public function primaryRole(): ?string
+    {
+        $priority = ['super_admin', 'admin', 'manager', 'cashier', 'accountant', 'field_officer'];
+        foreach ($priority as $role) {
+            if ($this->hasRole($role)) {
+                return $role;
+            }
+        }
+
+        return $this->getRoleNames()->first();
     }
 
     public function scopeActive($query)

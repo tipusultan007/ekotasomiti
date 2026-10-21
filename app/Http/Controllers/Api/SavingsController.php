@@ -33,8 +33,11 @@ class SavingsController extends Controller
             'program:id,name,code,frequency',
             'area:id,code,name',
         ])
-            ->where('status', 'active')
-            ->whereIn('area_id', $request->user()->officerAreaIds());
+            ->where('status', 'active');
+
+        if (! $request->user()->hasAnyRole(['super_admin', 'admin'])) {
+            $query->whereIn('area_id', $request->user()->officerAreaIds());
+        }
 
         if ($request->filled('frequency')) {
             $query->whereHas('program', fn ($q) => $q->where('frequency', $request->input('frequency')));
@@ -61,7 +64,9 @@ class SavingsController extends Controller
     public function memberDetails(Request $request, Member $member): JsonResponse
     {
         $areaIds = $request->user()->officerAreaIds();
-        abort_unless(in_array($member->area_id, $areaIds, true), 403, 'Member area not assigned to officer.');
+        if (! $request->user()->hasAnyRole(['super_admin', 'admin', 'manager', 'cashier'])) {
+            abort_unless(in_array($member->area_id, $areaIds), 403, 'Member area not assigned to officer.');
+        }
 
         $member->load([
             'area:id,code,name',
@@ -119,7 +124,9 @@ class SavingsController extends Controller
         ]);
 
         $member = Member::findOrFail($validated['member_id']);
-        abort_unless(in_array((int) $member->area_id, $officerAreaIds, true), 403, 'Member area not assigned to officer.');
+        if (! $officer->hasAnyRole(['super_admin', 'admin', 'manager', 'cashier'])) {
+            abort_unless(in_array((int) $member->area_id, $officerAreaIds, true), 403, 'Member area not assigned to officer.');
+        }
 
         $program = SavingsProgram::findOrFail($validated['savings_program_id']);
         $area = Area::find($member->area_id);
@@ -167,8 +174,11 @@ class SavingsController extends Controller
             'fieldOfficer:id,name',
         ])
             ->where('status', 'posted')
-            ->whereIn('type', ['deposit', 'account_opening'])
-            ->whereIn('area_id', $request->user()->officerAreaIds());
+            ->whereIn('type', ['deposit', 'account_opening']);
+
+        if (! $request->user()->hasAnyRole(['super_admin', 'admin'])) {
+            $query->whereIn('area_id', $request->user()->officerAreaIds());
+        }
 
         if ($request->filled('date_from')) {
             $query->whereDate('txn_date', '>=', $request->input('date_from'));
@@ -191,7 +201,9 @@ class SavingsController extends Controller
     public function show(Request $request, SavingsAccount $account): JsonResponse
     {
         $areaIds = $request->user()->officerAreaIds();
-        abort_unless(in_array($account->area_id, $areaIds), 403);
+        if (! $request->user()->hasAnyRole(['super_admin', 'admin', 'manager', 'cashier', 'accountant'])) {
+            abort_unless(in_array($account->area_id, $areaIds), 403);
+        }
 
         $account->load([
             'member:id,member_no,name,name_bn,mobile,nid,address,status',

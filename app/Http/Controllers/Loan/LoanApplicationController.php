@@ -96,11 +96,26 @@ class LoanApplicationController extends Controller
         $data = $this->validateData($request);
 
         $product = LoanProduct::findOrFail($data['loan_product_id']);
+
+        $mode = $data['interest_mode'] ?? 'percentage';
+        $rate = $mode === 'percentage'
+            ? (float) ($data['interest_rate'] ?? $product->interest_rate)
+            : 0.0;
+        $fixed = $mode === 'fixed' ? (float) ($data['fixed_interest_amount'] ?? 0) : 0.0;
+
+        $loanPrototype = new \App\Models\Loan([
+            'interest_type' => $product->interest_type,
+            'interest_mode' => $mode,
+            'fixed_interest_amount' => $mode === 'fixed' ? $fixed : null,
+            'frequency' => $product->frequency,
+        ]);
+
         $calcInstallment = (new \App\Services\LoanScheduleService())->calculate(
-            new \App\Models\Loan(['interest_type' => $product->interest_type, 'frequency' => $product->frequency]),
+            $loanPrototype,
             (float) $data['requested_amount'],
             (int) $data['requested_term'],
-            (float) $product->interest_rate
+            $rate,
+            $fixed
         )[2];
 
         $installment = !empty($data['installment_amount']) && (float) $data['installment_amount'] > 0
@@ -108,11 +123,14 @@ class LoanApplicationController extends Controller
             : $calcInstallment;
 
         $data['installment_amount'] = $installment;
+        $data['interest_mode'] = $mode;
+        $data['interest_rate'] = $mode === 'percentage' ? $rate : null;
+        $data['fixed_interest_amount'] = $mode === 'fixed' ? $fixed : null;
         $data['application_no'] = app(AccountNumberService::class)->nextTransactionNumber('loan_application', 'LA-', true, $data['application_date']);
         $data['created_by'] = auth()->id();
         $data['status'] = 'approved';
         $data['approved_amount'] = $data['requested_amount'];
-        $data['approved_interest_rate'] = $product->interest_rate;
+        $data['approved_interest_rate'] = $mode === 'percentage' ? $rate : ($data['requested_amount'] > 0 ? round($fixed / (float) $data['requested_amount'] * 100, 2) : 0);
         $data['approved_term'] = $data['requested_term'];
         $data['approved_installment'] = $installment;
         $data['approved_by'] = auth()->id();
@@ -174,6 +192,9 @@ class LoanApplicationController extends Controller
             'loan_product_id' => 'required|exists:loan_products,id',
             'requested_amount' => 'required|numeric|gt:0',
             'requested_term' => 'required|integer|min:1',
+            'interest_mode' => 'nullable|in:percentage,fixed',
+            'interest_rate' => 'nullable|numeric|gte:0|max:100',
+            'fixed_interest_amount' => 'nullable|numeric|gte:0',
             'installment_amount' => 'nullable|numeric|gt:0',
             'purpose' => 'nullable|string|max:255',
             'area_id' => $areaRule,

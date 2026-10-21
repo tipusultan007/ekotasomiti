@@ -59,6 +59,8 @@ class SyncService extends StateNotifier<SyncStatusState> {
   final ApiClient _apiClient;
   final Box _pendingBox = Hive.box(HiveBoxes.pendingSync);
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
+  Timer? _periodicSyncTimer;
+  Timer? _debounceSyncTimer;
   bool _isDisposed = false;
 
   SyncService(this._apiClient)
@@ -71,14 +73,27 @@ class SyncService extends StateNotifier<SyncStatusState> {
 
   void _init() async {
     // 1. Initial connectivity check with Android cold-start recovery
-    await checkConnection();
+    final initialOnline = await checkConnection();
+    if (initialOnline && pendingCount > 0) {
+      _scheduleAutoSync(delay: const Duration(milliseconds: 500));
+    }
 
     // 2. Cold-start retry: Android network callbacks may take 600-1200ms to register
-    Future.delayed(const Duration(milliseconds: 700), () {
-      if (!_isDisposed) checkConnection();
+    Future.delayed(const Duration(milliseconds: 700), () async {
+      if (!_isDisposed) {
+        final online = await checkConnection();
+        if (online && pendingCount > 0) {
+          _scheduleAutoSync(delay: Duration.zero);
+        }
+      }
     });
-    Future.delayed(const Duration(milliseconds: 2000), () {
-      if (!_isDisposed) checkConnection();
+    Future.delayed(const Duration(milliseconds: 2000), () async {
+      if (!_isDisposed) {
+        final online = await checkConnection();
+        if (online && pendingCount > 0) {
+          _scheduleAutoSync(delay: Duration.zero);
+        }
+      }
     });
 
     // 3. Listen for network changes
@@ -90,11 +105,10 @@ class SyncService extends StateNotifier<SyncStatusState> {
         if (hasAdapter) {
           // Verify actual server reachability when network adapter connects
           final reachable = await _apiClient.checkReachability();
-          final wasOffline = !state.isOnline;
           state = state.copyWith(isOnline: reachable);
 
-          if (reachable && wasOffline && pendingCount > 0) {
-            syncPendingTransactions();
+          if (reachable && pendingCount > 0) {
+            _scheduleAutoSync(delay: const Duration(milliseconds: 300));
           }
         } else {
           state = state.copyWith(isOnline: false);
@@ -103,6 +117,29 @@ class SyncService extends StateNotifier<SyncStatusState> {
     } catch (e) {
       debugPrint('SyncService connectivity subscription error: $e');
     }
+
+    // 4. Background periodic auto-sync timer (every 15 seconds)
+    _periodicSyncTimer = Timer.periodic(const Duration(seconds: 15), (_) async {
+      if (_isDisposed) return;
+      if (pendingCount > 0 && !state.isSyncing) {
+        final online = await checkConnection();
+        if (online && pendingCount > 0 && !state.isSyncing) {
+          syncPendingTransactions();
+        }
+      }
+    });
+  }
+
+  /// Automatically schedules sync without blocking or waiting for user manual action
+  void _scheduleAutoSync({Duration delay = const Duration(milliseconds: 400)}) {
+    _debounceSyncTimer?.cancel();
+    _debounceSyncTimer = Timer(delay, () async {
+      if (_isDisposed || state.isSyncing || pendingCount == 0) return;
+      final online = await checkConnection();
+      if (online && pendingCount > 0 && !state.isSyncing) {
+        syncPendingTransactions();
+      }
+    });
   }
 
   /// Actively checks whether the device has internet and can reach the backend.
@@ -130,6 +167,9 @@ class SyncService extends StateNotifier<SyncStatusState> {
   void setOnline(bool online) {
     if (state.isOnline != online) {
       state = state.copyWith(isOnline: online);
+    }
+    if (online && pendingCount > 0 && !state.isSyncing) {
+      _scheduleAutoSync(delay: const Duration(milliseconds: 300));
     }
   }
 
@@ -168,6 +208,8 @@ class SyncService extends StateNotifier<SyncStatusState> {
       'status': 'pending',
     });
     state = state.copyWith(pendingCount: pendingCount);
+    // Auto-sync immediately without waiting for user action
+    _scheduleAutoSync(delay: const Duration(milliseconds: 300));
   }
 
   /// Sync all pending transactions. First attempts backend /collection/sync batch,
@@ -380,6 +422,8 @@ class SyncService extends StateNotifier<SyncStatusState> {
   void dispose() {
     _isDisposed = true;
     _connectivitySub?.cancel();
+    _periodicSyncTimer?.cancel();
+    _debounceSyncTimer?.cancel();
     super.dispose();
   }
 }

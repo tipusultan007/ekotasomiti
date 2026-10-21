@@ -330,7 +330,9 @@ class LoanController extends Controller
 
         if (! $hasRepayments) {
             $rules['principal_amount'] = 'required|numeric|gt:0';
-            $rules['interest_rate'] = 'required|numeric|gte:0';
+            $rules['interest_mode'] = 'nullable|in:percentage,fixed';
+            $rules['interest_rate'] = 'nullable|numeric|gte:0|max:100';
+            $rules['fixed_interest_amount'] = 'nullable|numeric|gte:0';
             $rules['term'] = 'required|integer|gt:0';
             $rules['installment_amount'] = 'nullable|numeric|gt:0';
         }
@@ -349,7 +351,13 @@ class LoanController extends Controller
 
             if (! $hasRepayments) {
                 $principal = (float) $data['principal_amount'];
-                $rate = (float) $data['interest_rate'];
+                $mode = $data['interest_mode'] ?? $loan->interest_mode ?? 'percentage';
+                $rate = $mode === 'percentage'
+                    ? (float) ($data['interest_rate'] ?? $loan->interest_rate ?? 0)
+                    : 0.0;
+                $fixed = $mode === 'fixed'
+                    ? (float) ($data['fixed_interest_amount'] ?? $loan->fixed_interest_amount ?? 0)
+                    : 0.0;
                 $term = (int) $data['term'];
                 $disbursementDate = $data['disbursement_date'];
                 $firstDueDate = $data['first_due_date'] ?? null;
@@ -359,8 +367,10 @@ class LoanController extends Controller
                     'field_officer_id' => $data['field_officer_id'] ?? null,
                     'principal_amount' => $principal,
                     'interest_rate' => $rate,
+                    'interest_mode' => $mode,
+                    'fixed_interest_amount' => $mode === 'fixed' ? $fixed : null,
                     'term' => $term,
-                    'installment_amount' => !empty($data['installment_amount']) ? (float) $data['installment_amount'] : $loan->installment_amount,
+                    'installment_amount' => !empty($data['installment_amount']) ? (float) $data['installment_amount'] : 0,
                     'disbursement_date' => $disbursementDate,
                     'first_due_date' => $firstDueDate,
                     'status' => $data['status'],

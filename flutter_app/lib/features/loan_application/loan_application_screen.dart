@@ -12,6 +12,9 @@ import '../../shared/helpers/currency_formatter.dart';
 import '../../shared/helpers/date_formatter.dart';
 import '../../shared/widgets/member_avatar.dart';
 import '../../shared/widgets/app_drawer.dart';
+import '../../shared/widgets/app_bottom_nav.dart';
+import '../loans/loans_list_screen.dart';
+import '../loans/loan_detail_screen.dart';
 
 final loanProductsProvider = FutureProvider<List<LoanProduct>>((ref) async {
   final api = ref.read(apiClientProvider);
@@ -94,7 +97,10 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
   final _purposeController = TextEditingController();
   final _remarksController = TextEditingController();
   final _searchController = TextEditingController();
+  final _interestRateController = TextEditingController();
+  final _fixedInterestController = TextEditingController();
 
+  String _interestMode = 'percentage'; // 'percentage' or 'fixed'
   bool _isInstallmentManuallyEdited = false;
   Timer? _debounce;
 
@@ -123,10 +129,32 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
     super.initState();
     _amountController.addListener(_onAmountOrTermChanged);
     _termController.addListener(_onAmountOrTermChanged);
+    _interestRateController.addListener(_onAmountOrTermChanged);
+    _fixedInterestController.addListener(_onAmountOrTermChanged);
     _installmentController.addListener(() => setState(() {}));
 
     if (widget.initialMemberId != null) {
       _selectedMemberId = widget.initialMemberId;
+      _loadInitialMember(widget.initialMemberId!);
+    }
+  }
+
+  Future<void> _loadInitialMember(int memberId) async {
+    try {
+      final api = ref.read(apiClientProvider);
+      final response = await api.dio.get('${ApiEndpoints.members}/$memberId');
+      final data = response.data;
+      final m = data['member'] as Map<String, dynamic>?;
+      if (m != null && mounted) {
+        setState(() {
+          _selectedMemberName = m['name'] ?? '';
+          _selectedMemberNo = m['member_no'] ?? '';
+          _selectedMemberPhone = m['mobile'];
+          _selectedMemberPhoto = m['photo_url'] ?? m['photo_path'];
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading initial member for loan: $e');
     }
   }
 
@@ -146,6 +174,8 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
     _purposeController.dispose();
     _remarksController.dispose();
     _searchController.dispose();
+    _interestRateController.dispose();
+    _fixedInterestController.dispose();
     for (final g in _guarantors) {
       g.dispose();
     }
@@ -278,7 +308,13 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
     final term = int.tryParse(_termController.text) ?? 0;
     if (amount <= 0 || term <= 0 || _selectedProduct == null) return 0.0;
 
-    final rate = _selectedProduct!.interestRate;
+    if (_interestMode == 'fixed') {
+      final fixedVal = double.tryParse(_fixedInterestController.text) ?? _selectedProduct!.fixedInterestAmount;
+      final totalPayable = amount + fixedVal;
+      return totalPayable / term;
+    }
+
+    final rate = double.tryParse(_interestRateController.text) ?? _selectedProduct!.interestRate;
     final isReducing = _selectedProduct!.interestType.toLowerCase() == 'reducing';
     final freq = _selectedProduct!.frequency.toLowerCase();
 
@@ -315,6 +351,14 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
       _selectedProduct = p;
       _isInstallmentManuallyEdited = false;
       if (p != null) {
+        _interestMode = p.interestMode;
+        if (p.interestMode == 'fixed') {
+          _fixedInterestController.text = p.fixedInterestAmount > 0 ? p.fixedInterestAmount.toStringAsFixed(2) : '0';
+          _interestRateController.clear();
+        } else {
+          _interestRateController.text = p.interestRate.toStringAsFixed(2);
+          _fixedInterestController.clear();
+        }
         if (_termController.text.isEmpty || int.tryParse(_termController.text) == 0) {
           _termController.text = '${p.minTerm}';
         }
@@ -395,6 +439,11 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
         MapEntry('requested_amount', requestedAmount.toString()),
         MapEntry('requested_term', requestedTerm.toString()),
         MapEntry('installment_amount', requestedInstallment.toStringAsFixed(2)),
+        MapEntry('interest_mode', _interestMode),
+        if (_interestMode == 'percentage')
+          MapEntry('interest_rate', _interestRateController.text.trim())
+        else
+          MapEntry('fixed_interest_amount', _fixedInterestController.text.trim()),
         MapEntry('purpose', _purposeController.text.trim()),
         MapEntry('remarks', _remarksController.text.trim()),
         MapEntry('application_date', DateFormatter.api(_applicationDate)),
@@ -434,6 +483,15 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
       final loanNo = response.data['loan_no'] ?? '';
       final appNo = response.data['application_no'] ?? '';
 
+      // Invalidate loan lists
+      ref.invalidate(loansProvider('daily'));
+      ref.invalidate(loansProvider('weekly'));
+      ref.invalidate(loansProvider('monthly'));
+
+      final loanId = response.data['loan_id'] as int? ??
+          (response.data['loan'] is Map ? response.data['loan']['id'] as int? : null) ??
+          0;
+
       if (mounted) {
         messenger.showSnackBar(
           SnackBar(
@@ -448,9 +506,16 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
             ),
             backgroundColor: const Color(0xFF059669),
             duration: const Duration(seconds: 4),
+            behavior: SnackBarBehavior.floating,
           ),
         );
-        nav.pop(true);
+        if (loanId > 0) {
+          nav.pushReplacement(
+            MaterialPageRoute(builder: (_) => LoanDetailScreen(loanId: loanId)),
+          );
+        } else {
+          nav.pop(true);
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -556,6 +621,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
           ],
         ),
       ),
+      bottomNavigationBar: const AppBottomNav(),
     );
   }
 
@@ -802,10 +868,16 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                 ),
                 items: products.map((p) {
                   final freqBn = p.frequency == 'daily' ? 'দৈনিক' : (p.frequency == 'weekly' ? 'সাপ্তাহিক' : 'মাসিক');
+                  final interestDisplay = p.interestMode == 'fixed'
+                      ? '৳${p.fixedInterestAmount.toStringAsFixed(0)} ফিক্সড'
+                      : '${p.interestRate.toStringAsFixed(1)}%';
+                  final label = p.name.contains(freqBn)
+                      ? '${p.name} ($interestDisplay)'
+                      : '${p.name} ($freqBn • $interestDisplay)';
                   return DropdownMenuItem<LoanProduct>(
                     value: p,
                     child: Text(
-                      '${p.name} ($freqBn • ${p.interestRate.toStringAsFixed(1)}%)',
+                      label,
                       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -834,8 +906,10 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                     runSpacing: 6,
                     children: [
                       _buildProductTag(
-                        icon: Icons.percent_rounded,
-                        text: '${_selectedProduct!.interestRate}% (${_selectedProduct!.interestType == 'flat' ? 'ফ্ল্যাট' : 'হ্রাসমান'})',
+                        icon: _selectedProduct!.interestMode == 'fixed' ? Icons.monetization_on_outlined : Icons.percent_rounded,
+                        text: _selectedProduct!.interestMode == 'fixed'
+                            ? '৳${CurrencyFormatter.simple(_selectedProduct!.fixedInterestAmount)} (ফিক্সড)'
+                            : '${_selectedProduct!.interestRate}% (${_selectedProduct!.interestType == 'flat' ? 'ফ্ল্যাট' : 'হ্রাসমান'})',
                       ),
                       _buildProductTag(
                         icon: Icons.repeat_rounded,
@@ -889,7 +963,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
   Widget _buildCalculationSection() {
     final amount = double.tryParse(_amountController.text) ?? 0.0;
     final term = int.tryParse(_termController.text) ?? 0;
-    final rate = _selectedProduct?.interestRate ?? 0.0;
+    final rate = double.tryParse(_interestRateController.text) ?? _selectedProduct?.interestRate ?? 0.0;
     final frequency = _selectedProduct?.frequency ?? 'monthly';
     final freqLabel = frequency == 'daily' ? 'দিন' : (frequency == 'weekly' ? 'সপ্তাহ' : 'মাস');
 
@@ -905,7 +979,10 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
     } else {
       final defaultInst = _calculateDefaultInstallment();
       finalInstallment = defaultInst;
-      if (_selectedProduct?.interestType.toLowerCase() == 'reducing' && term > 0 && defaultInst > 0) {
+      if (_interestMode == 'fixed') {
+        totalInterest = double.tryParse(_fixedInterestController.text) ?? _selectedProduct?.fixedInterestAmount ?? 0.0;
+        totalRepayable = amount + totalInterest;
+      } else if (_selectedProduct?.interestType.toLowerCase() == 'reducing' && term > 0 && defaultInst > 0) {
         totalRepayable = defaultInst * term;
         totalInterest = math.max(0.0, totalRepayable - amount);
       } else {
@@ -936,12 +1013,139 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
               Icon(Icons.calculate_outlined, color: Color(0xFF2563EB), size: 18),
               SizedBox(width: 8),
               Text(
-                'লোনের পরিমাণ ও কিস্তির বিবরণ *',
+                'লোনের পরিমাণ ও মুনাফার হিসাব *',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
+
+          // Interest Mode Choice: Percentage (%) vs Fixed (৳)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'মুনাফা / সুদের ধরণ (Interest Type) *',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      onTap: () {
+                        setState(() {
+                          _interestMode = 'percentage';
+                          _onAmountOrTermChanged();
+                        });
+                      },
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: _interestMode == 'percentage' ? const Color(0xFFEFF6FF) : const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: _interestMode == 'percentage' ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+                            width: _interestMode == 'percentage' ? 1.5 : 1,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.percent_rounded, size: 16, color: _interestMode == 'percentage' ? const Color(0xFF2563EB) : const Color(0xFF64748B)),
+                            const SizedBox(width: 6),
+                            Text(
+                              'শতকরা (%)',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: _interestMode == 'percentage' ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: InkWell(
+                      onTap: () {
+                        setState(() {
+                          _interestMode = 'fixed';
+                          _onAmountOrTermChanged();
+                        });
+                      },
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: _interestMode == 'fixed' ? const Color(0xFFEFF6FF) : const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: _interestMode == 'fixed' ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+                            width: _interestMode == 'fixed' ? 1.5 : 1,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.monetization_on_outlined, size: 16, color: _interestMode == 'fixed' ? const Color(0xFF2563EB) : const Color(0xFF64748B)),
+                            const SizedBox(width: 6),
+                            Text(
+                              'নির্দিষ্ট টাকা (৳)',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: _interestMode == 'fixed' ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (_interestMode == 'percentage')
+                TextFormField(
+                  controller: _interestRateController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: 'সুদের হার (%) *',
+                    hintText: 'যেমন: 10.0',
+                    suffixText: '%',
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAFC),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  ),
+                )
+              else
+                TextFormField(
+                  controller: _fixedInterestController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: 'নির্দিষ্ট সুদের পরিমাণ (৳) *',
+                    hintText: 'যেমন: 500.00',
+                    prefixText: '৳ ',
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAFC),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  ),
+                ),
+            ],
+          ),
+
+          const SizedBox(height: 14),
+
           Row(
             children: [
               Expanded(
@@ -1091,7 +1295,12 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('মুনাফা / সুদ ($rate%)', style: const TextStyle(color: Colors.white60, fontSize: 10)),
+                        Text(
+                          _interestMode == 'fixed'
+                              ? 'নির্দিষ্ট মুনাফা / সুদ (ফিক্সড)'
+                              : 'মুনাফা / সুদ (${_interestRateController.text.isNotEmpty ? _interestRateController.text : rate}%)',
+                          style: const TextStyle(color: Colors.white60, fontSize: 10),
+                        ),
                         const SizedBox(height: 2),
                         Text(
                           CurrencyFormatter.simple(totalInterest),
@@ -1176,6 +1385,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: _paymentMethod,
             decoration: InputDecoration(
               labelText: 'পেমেন্ট মাধ্যম *',
@@ -1264,23 +1474,21 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
-                children: [
-                  Icon(Icons.people_outline_rounded, color: Color(0xFF2563EB), size: 18),
-                  SizedBox(width: 8),
-                  Text(
-                    'জামিনদারগণ (ঐচ্ছিক)',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
-                  ),
-                ],
+              const Icon(Icons.people_outline_rounded, color: Color(0xFF2563EB), size: 18),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'জামিনদারগণ (ঐচ্ছিক)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               if (_guarantors.length < 5)
                 TextButton.icon(
                   onPressed: _addGuarantor,
                   icon: const Icon(Icons.add_circle_outline_rounded, size: 14),
-                  label: const Text('জামিনদার যোগ করুন', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  label: const Text('যোগ করুন', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   style: TextButton.styleFrom(
                     padding: EdgeInsets.zero,
                     minimumSize: Size.zero,
@@ -1393,23 +1601,21 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
-                children: [
-                  Icon(Icons.attach_file_rounded, color: Color(0xFF2563EB), size: 18),
-                  SizedBox(width: 8),
-                  Text(
-                    'লোন ডকুমেন্টস / কাগজপত্র (ঐচ্ছিক)',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
-                  ),
-                ],
+              const Icon(Icons.attach_file_rounded, color: Color(0xFF2563EB), size: 18),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'লোন ডকুমেন্টস (ঐচ্ছিক)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               if (_documents.length < 10)
                 TextButton.icon(
                   onPressed: _addDocument,
                   icon: const Icon(Icons.add_circle_outline_rounded, size: 14),
-                  label: const Text('ডকুমেন্ট যোগ করুন', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  label: const Text('যোগ করুন', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   style: TextButton.styleFrom(
                     padding: EdgeInsets.zero,
                     minimumSize: Size.zero,
@@ -1455,6 +1661,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: _documents[i].type,
                     decoration: _inputDeco('ডকুমেন্টের ধরণ', 'নির্বাচন করুন'),
                     items: const [

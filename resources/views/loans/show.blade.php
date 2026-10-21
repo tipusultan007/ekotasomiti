@@ -60,7 +60,7 @@
                     <tr><td style="width:40%;">{{ __('Member') }}</td><td class="fw-semibold"><a href="{{ route('members.show', $loan->member) }}">{{ $loan->member->name }}</a></td></tr>
                     <tr><td>{{ __('Product') }}</td><td>{{ $loan->product->name }}</td></tr>
                     <tr><td>{{ __('Principal') }}</td><td>৳{{ number_format($loan->principal_amount, 2) }}</td></tr>
-                    <tr><td>{{ __('Interest Rate') }}</td><td>{{ $loan->interest_rate }}% ({{ $loan->interest_type }})</td></tr>
+                    <tr><td>{{ __('Interest Rate') }}</td><td>@if(($loan->interest_mode ?? 'percentage') === 'fixed'){{ __('Fixed') }} ৳{{ number_format($loan->fixed_interest_amount ?? 0, 2) }} ({{ $loan->interest_type }})@else{{ $loan->interest_rate }}% ({{ $loan->interest_type }})@endif</td></tr>
                     <tr><td>{{ __('Term / Frequency') }}</td><td>{{ $loan->term }} {{ $loan->frequency }}</td></tr>
                     <tr><td>{{ __('Installment') }}</td><td class="fw-bold">৳{{ number_format($loan->installment_amount, 2) }}</td></tr>
                     <tr><td>{{ __('Total Payable') }}</td><td>৳{{ number_format($loan->total_payable, 2) }}</td></tr>

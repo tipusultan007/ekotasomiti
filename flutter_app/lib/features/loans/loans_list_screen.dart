@@ -14,7 +14,9 @@ import '../../shared/widgets/app_error_widget.dart';
 import '../../shared/helpers/error_handler.dart';
 import '../../shared/widgets/connectivity_banner.dart';
 import '../../shared/widgets/app_drawer.dart';
+import '../../shared/widgets/app_bottom_nav.dart';
 import 'loan_detail_screen.dart';
+import '../loan_application/loan_application_screen.dart';
 
 final loansProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, frequency) async {
   final api = ref.read(apiClientProvider);
@@ -75,6 +77,14 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
         ),
         elevation: 0,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.post_add_rounded),
+            tooltip: isBn ? 'নতুন লোন আবেদন' : 'Apply for Loan',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const LoanApplicationScreen()),
+            ),
+          ),
           const ConnectivityBanner(compact: true),
           Builder(
             builder: (ctx) => IconButton(
@@ -180,6 +190,20 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: const Color(0xFF0F172A),
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.monetization_on_rounded, size: 20),
+        label: Text(
+          isBn ? 'নতুন লোন আবেদন' : 'Apply Loan',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+        ),
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const LoanApplicationScreen()),
+        ),
+      ),
+      bottomNavigationBar: const AppBottomNav(currentIndex: 2),
     );
   }
 

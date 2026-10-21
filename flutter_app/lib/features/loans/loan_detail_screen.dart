@@ -12,6 +12,7 @@ import '../../shared/widgets/app_loading_indicator.dart';
 import '../../shared/widgets/app_error_widget.dart';
 import '../../shared/widgets/connectivity_banner.dart';
 import '../../shared/widgets/app_drawer.dart';
+import '../../shared/widgets/app_bottom_nav.dart';
 
 final loanDetailProvider = FutureProvider.family<Map<String, dynamic>, int>((ref, id) async {
   final api = ref.read(apiClientProvider);
@@ -92,6 +93,7 @@ class LoanDetailScreen extends ConsumerWidget {
           );
         },
       ),
+      bottomNavigationBar: const AppBottomNav(currentIndex: 2),
     );
   }
 

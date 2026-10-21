@@ -15,8 +15,14 @@ class SettlementController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = FieldOfficerSettlement::with(['officer:id,name', 'receiver:id,name'])
-            ->where('field_officer_id', $request->user()->id);
+        $officer = $request->user();
+        $isFieldOfficer = $officer->isFieldOfficer() && ! $officer->hasAnyRole(['super_admin', 'admin', 'manager', 'cashier']);
+
+        $query = FieldOfficerSettlement::with(['officer:id,name', 'receiver:id,name']);
+
+        if ($isFieldOfficer) {
+            $query->where('field_officer_id', $officer->id);
+        }
 
         if ($request->filled('date')) {
             $query->whereDate('settlement_date', $request->input('date'));
@@ -59,7 +65,12 @@ class SettlementController extends Controller
 
     public function show(Request $request, FieldOfficerSettlement $settlement): JsonResponse
     {
-        abort_unless($settlement->field_officer_id === $request->user()->id, 403);
+        $officer = $request->user();
+        $isFieldOfficer = $officer->isFieldOfficer() && ! $officer->hasAnyRole(['super_admin', 'admin', 'manager', 'cashier']);
+
+        if ($isFieldOfficer) {
+            abort_unless($settlement->field_officer_id === $officer->id, 403);
+        }
 
         $settlement->load(['officer:id,name', 'receiver:id,name']);
 

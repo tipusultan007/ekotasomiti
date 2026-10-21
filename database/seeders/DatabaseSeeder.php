@@ -30,13 +30,12 @@ class DatabaseSeeder extends Seeder
             'manage members', 'view members',
             'manage savings programs', 'manage savings accounts', 'make deposits',
             'manage withdrawals', 'approve withdrawals',
-            'manage loan products', 'manage loan applications',
+            'manage loan products', 'manage loan applications', 'manage loans',
             'approve loans', 'disburse loans', 'collect repayments', 'write off loans',
             'manage cash', 'manage settlements', 'close cash register',
             'manage expenses', 'manage income',
             'manage bank accounts', 'manage users', 'manage settings',
-            'view audit logs', 'reverse transactions', 'manage loans',
-            'view audit logs', 'reverse transactions', 'manage loans', 'manage funds',
+            'view audit logs', 'reverse transactions', 'manage funds',
         ];
 
         foreach ($permissions as $permission) {
@@ -59,7 +58,6 @@ class DatabaseSeeder extends Seeder
                 'manage cash', 'manage settlements', 'close cash register',
                 'manage expenses', 'manage income',
                 'manage bank accounts', 'manage settings',
-                'view audit logs', 'reverse transactions',
                 'view audit logs', 'reverse transactions', 'manage funds',
             ],
             'field_officer' => [
@@ -74,7 +72,6 @@ class DatabaseSeeder extends Seeder
             'accountant' => [
                 'view dashboard', 'view reports', 'view members',
                 'manage expenses', 'manage income', 'manage bank accounts',
-                'view audit logs', 'manage cash',
                 'view audit logs', 'manage cash', 'manage funds',
             ],
         ];
@@ -132,10 +129,32 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        \App\Models\Fund::firstOrCreate(
+            ['code' => 'DRF'],
+            [
+                'name' => 'Disaster Relief Fund',
+                'type' => 'emergency',
+                'description' => 'Emergency grant assistance for flood, fire, and natural disasters',
+                'current_balance' => 0,
+                'status' => 'active',
+            ]
+        );
+
+        \App\Models\Fund::firstOrCreate(
+            ['code' => 'ETF'],
+            [
+                'name' => 'Education & Skill Fund',
+                'type' => 'development',
+                'description' => 'Scholarship and vocational development for members families',
+                'current_balance' => 0,
+                'status' => 'active',
+            ]
+        );
+
         $programs = [
-            ['code' => 'DS', 'name' => 'Daily Savings', 'frequency' => 'daily', 'prefix' => 'DS', 'min_deposit' => 100, 'expected_deposit' => 100],
-            ['code' => 'WS', 'name' => 'Weekly Savings', 'frequency' => 'weekly', 'prefix' => 'WS', 'min_deposit' => 500, 'expected_deposit' => 500],
-            ['code' => 'MS', 'name' => 'Monthly Savings', 'frequency' => 'monthly', 'prefix' => 'MS', 'min_deposit' => 3000, 'expected_deposit' => 3000, 'fund_id' => $welfareFund->id, 'fund_contribution' => 50],
+            ['code' => 'DS', 'name' => 'দৈনিক সঞ্চয়', 'frequency' => 'daily', 'prefix' => 'DS', 'min_deposit' => 100, 'expected_deposit' => 100],
+            ['code' => 'WS', 'name' => 'সাপ্তাহিক সঞ্চয়', 'frequency' => 'weekly', 'prefix' => 'WS', 'min_deposit' => 500, 'expected_deposit' => 500],
+            ['code' => 'MS', 'name' => 'মাসিক সঞ্চয়', 'frequency' => 'monthly', 'prefix' => 'MS', 'min_deposit' => 3000, 'expected_deposit' => 3000, 'fund_id' => $welfareFund->id, 'fund_contribution' => 50],
         ];
 
         foreach ($programs as $program) {
@@ -144,27 +163,48 @@ class DatabaseSeeder extends Seeder
 
         $loanProducts = [
             [
-                'code' => 'DL', 'name' => 'Daily Loan', 'frequency' => 'daily', 'prefix' => 'DL',
+                'code' => 'DL', 'name' => 'দৈনিক ঋণ', 'frequency' => 'daily', 'prefix' => 'DL',
                 'min_amount' => 1000, 'max_amount' => 500000, 'interest_rate' => 10,
-                'interest_type' => 'flat', 'processing_fee' => 0, 'insurance_fee' => 0,
+                'interest_type' => 'flat', 'interest_mode' => 'percentage', 'processing_fee' => 0, 'insurance_fee' => 0,
                 'min_term' => 10, 'max_term' => 365,
+                'status' => 'active',
             ],
             [
-                'code' => 'WL', 'name' => 'Weekly Loan', 'frequency' => 'weekly', 'prefix' => 'WL',
+                'code' => 'WL', 'name' => 'সাপ্তাহিক ঋণ', 'frequency' => 'weekly', 'prefix' => 'WL',
                 'min_amount' => 5000, 'max_amount' => 1000000, 'interest_rate' => 20,
-                'interest_type' => 'flat', 'processing_fee' => 0, 'insurance_fee' => 0,
+                'interest_type' => 'flat', 'interest_mode' => 'percentage', 'processing_fee' => 0, 'insurance_fee' => 0,
                 'min_term' => 4, 'max_term' => 260,
+                'status' => 'active',
             ],
             [
-                'code' => 'ML', 'name' => 'Monthly Loan', 'frequency' => 'monthly', 'prefix' => 'ML',
+                'code' => 'ML', 'name' => 'মাসিক ঋণ', 'frequency' => 'monthly', 'prefix' => 'ML',
                 'min_amount' => 10000, 'max_amount' => 5000000, 'interest_rate' => 20,
-                'interest_type' => 'flat', 'processing_fee' => 0, 'insurance_fee' => 0,
+                'interest_type' => 'flat', 'interest_mode' => 'percentage', 'processing_fee' => 0, 'insurance_fee' => 0,
                 'min_term' => 3, 'max_term' => 60,
+                'status' => 'active',
+            ],
+            [
+                'code' => 'FL', 'name' => 'উৎসব ঋণ (ফিক্সড)', 'frequency' => 'weekly', 'prefix' => 'FL',
+                'min_amount' => 5000, 'max_amount' => 50000, 'interest_rate' => 0,
+                'interest_type' => 'flat', 'interest_mode' => 'fixed', 'fixed_interest_amount' => 1500,
+                'processing_fee' => 0, 'insurance_fee' => 0,
+                'min_term' => 10, 'max_term' => 25,
+                'status' => 'inactive',
+            ],
+            [
+                'code' => 'SME', 'name' => 'ক্ষুদ্র উদ্যোক্তা ঋণ (SME)', 'frequency' => 'monthly', 'prefix' => 'SME',
+                'min_amount' => 50000, 'max_amount' => 1000000, 'interest_rate' => 15,
+                'interest_type' => 'reducing', 'interest_mode' => 'percentage',
+                'processing_fee' => 500, 'insurance_fee' => 200,
+                'min_term' => 6, 'max_term' => 36,
+                'status' => 'inactive',
             ],
         ];
 
         foreach ($loanProducts as $product) {
-            LoanProduct::firstOrCreate(['code' => $product['code']], $product + ['status' => 'active']);
+            $status = $product['status'] ?? 'active';
+            unset($product['status']);
+            LoanProduct::updateOrCreate(['code' => $product['code']], $product + ['status' => $status]);
         }
 
         $areas = [

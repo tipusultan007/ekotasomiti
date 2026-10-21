@@ -12,8 +12,8 @@
     <div class="col-md-4">
         <select name="status" class="form-select">
             <option value="">{{ __('All Statuses') }}</option>
-            @foreach (['approved', 'disbursed'] as $status)
-                <option value="{{ $status }}" @selected(request('status') === $status)>{{ __(ucwords($status)) }}</option>
+            @foreach (['submitted', 'under_review', 'approved', 'disbursed', 'rejected'] as $status)
+                <option value="{{ $status }}" @selected(request('status') === $status)>{{ __(ucwords(str_replace('_', ' ', $status))) }}</option>
             @endforeach
         </select>
     </div>
@@ -41,7 +41,16 @@
                         <td class="amount">{{ $application->approved_installment ? '৳' . number_format($application->approved_installment, 2) : '—' }}</td>
                         <td>{{ $application->application_date->format('d-m-Y') }}</td>
                         <td>
-                            <span class="badge {{ $application->status === 'disbursed' ? 'bg-dark text-white' : 'bg-success-subtle text-success' }}">
+                            @php
+                                $badgeClass = match($application->status) {
+                                    'disbursed' => 'bg-dark text-white',
+                                    'approved' => 'bg-success-subtle text-success',
+                                    'rejected' => 'bg-danger-subtle text-danger',
+                                    'submitted', 'under_review' => 'bg-warning-subtle text-warning-emphasis',
+                                    default => 'bg-secondary text-white',
+                                };
+                            @endphp
+                            <span class="badge {{ $badgeClass }}">
                                 {{ __(ucwords(str_replace('_', ' ', $application->status))) }}
                             </span>
                         </td>

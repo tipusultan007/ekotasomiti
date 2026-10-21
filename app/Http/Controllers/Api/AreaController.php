@@ -12,14 +12,8 @@ class AreaController extends Controller
     {
         $officer = $request->user();
 
-        $areas = $officer->areas()
-            ->where('areas.status', 'active')
-            ->select('areas.id', 'areas.code', 'areas.name')
-            ->orderBy('areas.name')
-            ->get();
-
         return response()->json([
-            'areas' => $areas,
+            'areas' => $officer->accessibleAreas(),
         ]);
     }
 }

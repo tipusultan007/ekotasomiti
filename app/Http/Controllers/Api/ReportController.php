@@ -13,6 +13,7 @@ class ReportController extends Controller
     public function collections(Request $request): JsonResponse
     {
         $officer = $request->user();
+        $isFieldOfficer = $officer->isFieldOfficer() && ! $officer->hasAnyRole(['super_admin', 'admin', 'manager', 'cashier', 'accountant']);
         $dateFrom = $request->input('date_from', now()->startOfMonth()->toDateString());
         $dateTo = $request->input('date_to', now()->toDateString());
         $type = $request->input('type', 'both');
@@ -21,15 +22,22 @@ class ReportController extends Controller
             ->where('status', 'posted')
             ->whereIn('type', ['deposit', 'account_opening'])
             ->whereDate('txn_date', '>=', $dateFrom)
-            ->whereDate('txn_date', '<=', $dateTo)
-            ->where(fn ($q) => $q->where('field_officer_id', $officer->id)->orWhere('received_by', $officer->id));
+            ->whereDate('txn_date', '<=', $dateTo);
 
         $loanQuery = LoanTransaction::with(['loan.member', 'loan.product', 'member'])
             ->where('status', 'posted')
             ->where('type', 'repayment')
             ->whereDate('txn_date', '>=', $dateFrom)
-            ->whereDate('txn_date', '<=', $dateTo)
-            ->where(fn ($q) => $q->where('field_officer_id', $officer->id)->orWhere('received_by', $officer->id));
+            ->whereDate('txn_date', '<=', $dateTo);
+
+        if ($isFieldOfficer) {
+            $savingsQuery->where(fn ($q) => $q->where('field_officer_id', $officer->id)->orWhere('received_by', $officer->id));
+            $loanQuery->where(fn ($q) => $q->where('field_officer_id', $officer->id)->orWhere('received_by', $officer->id));
+        } elseif ($request->filled('officer_id')) {
+            $targetOfficerId = (int) $request->input('officer_id');
+            $savingsQuery->where(fn ($q) => $q->where('field_officer_id', $targetOfficerId)->orWhere('received_by', $targetOfficerId));
+            $loanQuery->where(fn ($q) => $q->where('field_officer_id', $targetOfficerId)->orWhere('received_by', $targetOfficerId));
+        }
 
         $savingsTotal = 0;
         $loanTotal = 0;

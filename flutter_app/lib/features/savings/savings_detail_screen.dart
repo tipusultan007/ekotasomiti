@@ -13,6 +13,7 @@ import '../../shared/widgets/app_loading_indicator.dart';
 import '../../shared/widgets/connectivity_banner.dart';
 import '../../shared/widgets/status_badge.dart';
 import '../../shared/widgets/app_drawer.dart';
+import '../../shared/widgets/app_bottom_nav.dart';
 
 final savingsDetailProvider = FutureProvider.family<SavingsAccount, int>((ref, id) async {
   final api = ref.read(apiClientProvider);
@@ -90,6 +91,7 @@ class SavingsDetailScreen extends ConsumerWidget {
           );
         },
       ),
+      bottomNavigationBar: const AppBottomNav(currentIndex: 1),
     );
   }
 

@@ -125,6 +125,79 @@
         .topbar-search #topbarSearchResults.show {
             display: block !important;
         }
+
+        /* Floating Quick Actions */
+        .quick-fab {
+            position: fixed;
+            right: 22px;
+            bottom: 26px;
+            z-index: 1040;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 10px;
+        }
+        .quick-fab-actions {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 10px;
+            opacity: 0;
+            transform: translateY(10px) scale(.98);
+            pointer-events: none;
+            transition: opacity .18s ease, transform .18s ease;
+        }
+        .quick-fab.open .quick-fab-actions {
+            opacity: 1;
+            transform: none;
+            pointer-events: auto;
+        }
+        .quick-fab-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+        .quick-fab-label {
+            background: #0f172a;
+            color: #fff;
+            font-size: .8rem;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 50rem;
+            box-shadow: 0 6px 18px rgba(0,0,0,.22);
+            white-space: nowrap;
+        }
+        .quick-fab-btn {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 1.2rem;
+            box-shadow: 0 8px 22px rgba(0,0,0,.25);
+            border: none;
+            text-decoration: none;
+        }
+        .quick-fab-btn:hover { color: #fff; filter: brightness(1.05); }
+        .quick-fab-main {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            font-size: 1.6rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 26px rgba(37,99,235,.45);
+            border: none;
+        }
+        .quick-fab-main i { transition: transform .2s ease; }
+        .quick-fab.open .quick-fab-main i { transform: rotate(45deg); }
+        @media (max-width: 991px) {
+            body.is-field-officer .quick-fab { bottom: 92px; }
+        }
     </style>
     @stack('styles')
 </head>
@@ -221,6 +294,39 @@
             @yield('content')
         </div>
     </div>
+
+    {{-- Floating Quick Actions: Onboarding / Member / Savings / Loan --}}
+    @auth
+    <div class="quick-fab d-print-none" id="quickFab">
+        <div class="quick-fab-actions">
+            @can('manage members')
+                <a href="{{ route('onboarding.create') }}" class="quick-fab-item">
+                    <span class="quick-fab-label">{{ __('New Onboarding') }}</span>
+                    <span class="quick-fab-btn bg-dark"><i class="bi bi-stars"></i></span>
+                </a>
+                <a href="{{ route('members.create') }}" class="quick-fab-item">
+                    <span class="quick-fab-label">{{ __('New Member') }}</span>
+                    <span class="quick-fab-btn bg-success"><i class="bi bi-person-plus"></i></span>
+                </a>
+            @endcan
+            @canany(['manage savings accounts', 'make deposits'])
+                <a href="{{ route('savings.accounts.create') }}" class="quick-fab-item">
+                    <span class="quick-fab-label">{{ __('New Savings') }}</span>
+                    <span class="quick-fab-btn bg-info"><i class="bi bi-wallet2"></i></span>
+                </a>
+            @endcanany
+            @canany(['manage loans', 'manage loan applications', 'disburse loans'])
+                <a href="{{ route('loans.applications.create') }}" class="quick-fab-item">
+                    <span class="quick-fab-label">{{ __('New Loan') }}</span>
+                    <span class="quick-fab-btn bg-warning text-dark"><i class="bi bi-cash-coin"></i></span>
+                </a>
+            @endcanany
+        </div>
+        <button type="button" class="quick-fab-main btn btn-primary" id="quickFabMain" aria-label="{{ __('Quick Actions') }}" title="{{ __('Quick Actions') }}">
+            <i class="bi bi-plus-lg"></i>
+        </button>
+    </div>
+    @endauth
 
     @if (auth()->check() && auth()->user()->isFieldOfficer())
         <nav class="fo-bottom-nav d-lg-none d-print-none">
@@ -563,6 +669,23 @@
                 if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
                     hideDropdown();
                 }
+            });
+        })();
+
+        // Floating Quick Actions toggle
+        (function() {
+            const fab = document.getElementById('quickFab');
+            const main = document.getElementById('quickFabMain');
+            if (!fab || !main) return;
+            main.addEventListener('click', function(e) {
+                e.stopPropagation();
+                fab.classList.toggle('open');
+            });
+            document.addEventListener('click', function(e) {
+                if (!fab.contains(e.target)) fab.classList.remove('open');
+            });
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') fab.classList.remove('open');
             });
         })();
     </script>

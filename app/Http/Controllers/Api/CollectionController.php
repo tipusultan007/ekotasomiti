@@ -28,10 +28,15 @@ class CollectionController extends Controller
         $date = $request->input('date', now()->toDateString());
         $officer = $request->user();
 
-        $accounts = SavingsAccount::with(['member:id,member_no,name,mobile', 'program:id,name,code,frequency', 'transactions' => fn ($q) => $q->where('status', 'posted')->whereDate('txn_date', '<=', $date)])
+        $accountsQuery = SavingsAccount::with(['member:id,member_no,name,mobile', 'program:id,name,code,frequency', 'transactions' => fn ($q) => $q->where('status', 'posted')->whereDate('txn_date', '<=', $date)])
             ->where('status', 'active')
-            ->whereHas('program', fn ($q) => $q->where('frequency', $frequency))
-            ->whereIn('area_id', $officer->officerAreaIds())
+            ->whereHas('program', fn ($q) => $q->where('frequency', $frequency));
+
+        if (! $officer->hasAnyRole(['super_admin', 'admin'])) {
+            $accountsQuery->whereIn('area_id', $officer->officerAreaIds());
+        }
+
+        $accounts = $accountsQuery
             ->when($request->filled('area_id'), fn ($q) => $q->where('area_id', $request->input('area_id')))
             ->orderBy('account_no')
             ->get();
@@ -46,12 +51,17 @@ class CollectionController extends Controller
             'collected_count' => $rows->where('status', '!=', 'due')->count(),
         ];
 
-        $transactions = SavingsTransaction::with(['account.member', 'account.program', 'fieldOfficer', 'receiver'])
+        $txnQuery = SavingsTransaction::with(['account.member', 'account.program', 'fieldOfficer', 'receiver'])
             ->where('status', 'posted')
             ->whereIn('type', ['deposit', 'account_opening'])
             ->whereDate('txn_date', $date)
-            ->whereHas('account', fn ($q) => $q->whereHas('program', fn ($p) => $p->where('frequency', $frequency)))
-            ->where(fn ($sq) => $sq->where('field_officer_id', $officer->id)->orWhere('received_by', $officer->id))
+            ->whereHas('account', fn ($q) => $q->whereHas('program', fn ($p) => $p->where('frequency', $frequency)));
+
+        if ($officer->isFieldOfficer() && ! $officer->hasAnyRole(['super_admin', 'admin', 'manager'])) {
+            $txnQuery->where(fn ($sq) => $sq->where('field_officer_id', $officer->id)->orWhere('received_by', $officer->id));
+        }
+
+        $transactions = $txnQuery
             ->when($request->filled('area_id'), fn ($q) => $q->where('area_id', $request->input('area_id')))
             ->orderByDesc('txn_date')
             ->get();
@@ -75,7 +85,7 @@ class CollectionController extends Controller
         $month = $parsedDate->month;
         $year = $parsedDate->year;
 
-        $loans = Loan::with(['member:id,member_no,name,mobile', 'product:id,name,code,frequency', 'schedules', 'transactions' => fn ($q) => $q->where('type', 'repayment')->where('status', 'posted')->whereDate('txn_date', '<=', $date)])
+        $loansQuery = Loan::with(['member:id,member_no,name,mobile', 'product:id,name,code,frequency', 'schedules', 'transactions' => fn ($q) => $q->where('type', 'repayment')->where('status', 'posted')->whereDate('txn_date', '<=', $date)])
             ->whereIn('status', ['disbursed', 'active', 'overdue'])
             ->where('frequency', $frequency)
             ->whereHas('schedules', function ($q) use ($date, $frequency, $month, $year) {
@@ -86,8 +96,13 @@ class CollectionController extends Controller
                 } else {
                     $q->where('due_date', '<=', $date);
                 }
-            })
-            ->whereIn('area_id', $officer->officerAreaIds())
+            });
+
+        if (! $officer->hasAnyRole(['super_admin', 'admin'])) {
+            $loansQuery->whereIn('area_id', $officer->officerAreaIds());
+        }
+
+        $loans = $loansQuery
             ->when($request->filled('area_id'), fn ($q) => $q->where('area_id', $request->input('area_id')))
             ->orderBy('loan_no')
             ->get();
@@ -101,12 +116,17 @@ class CollectionController extends Controller
             'total_due' => $rows->sum('total_due'),
         ];
 
-        $transactions = LoanTransaction::with(['loan.member', 'loan.product', 'fieldOfficer', 'receiver'])
+        $loanTxnQuery = LoanTransaction::with(['loan.member', 'loan.product', 'fieldOfficer', 'receiver'])
             ->where('status', 'posted')
             ->where('type', 'repayment')
             ->whereDate('txn_date', $date)
-            ->whereHas('loan', fn ($q) => $q->where('frequency', $frequency))
-            ->where(fn ($sq) => $sq->where('field_officer_id', $officer->id)->orWhere('received_by', $officer->id))
+            ->whereHas('loan', fn ($q) => $q->where('frequency', $frequency));
+
+        if ($officer->isFieldOfficer() && ! $officer->hasAnyRole(['super_admin', 'admin', 'manager'])) {
+            $loanTxnQuery->where(fn ($sq) => $sq->where('field_officer_id', $officer->id)->orWhere('received_by', $officer->id));
+        }
+
+        $transactions = $loanTxnQuery
             ->when($request->filled('area_id'), fn ($q) => $q->where('area_id', $request->input('area_id')))
             ->orderByDesc('txn_date')
             ->get();
@@ -127,7 +147,9 @@ class CollectionController extends Controller
         $account = SavingsAccount::findOrFail($data['account_id']);
         $officer = $request->user();
 
-        abort_unless(in_array($account->area_id, $officer->officerAreaIds()), 403);
+        if (! $officer->hasAnyRole(['super_admin', 'admin', 'manager', 'cashier'])) {
+            abort_unless(in_array($account->area_id, $officer->officerAreaIds()), 403);
+        }
 
         $payload = [
             'amount' => $data['amount'],
@@ -164,7 +186,9 @@ class CollectionController extends Controller
         $loan = Loan::findOrFail($data['loan_id']);
         $officer = $request->user();
 
-        abort_unless(in_array($loan->area_id, $officer->officerAreaIds()), 403);
+        if (! $officer->hasAnyRole(['super_admin', 'admin', 'manager', 'cashier'])) {
+            abort_unless(in_array($loan->area_id, $officer->officerAreaIds()), 403);
+        }
 
         $payload = [
             'amount' => $data['amount'],
@@ -197,6 +221,7 @@ class CollectionController extends Controller
     public function syncBatch(Request $request): JsonResponse
     {
         $officer = $request->user();
+        $isStaff = $officer->hasAnyRole(['super_admin', 'admin', 'manager', 'cashier']);
         $officerAreaIds = $officer->officerAreaIds();
 
         $request->validate([
@@ -231,7 +256,7 @@ class CollectionController extends Controller
                     if (! $account) {
                         throw new \RuntimeException("Savings account #{$item['account_id']} not found.");
                     }
-                    if (! in_array($account->area_id, $officerAreaIds, true)) {
+                    if (! $isStaff && ! in_array($account->area_id, $officerAreaIds, true)) {
                         throw new \RuntimeException("Account {$account->account_no} is outside your assigned area.");
                     }
 
@@ -263,7 +288,7 @@ class CollectionController extends Controller
                     if (! $loan) {
                         throw new \RuntimeException("Loan #{$item['loan_id']} not found.");
                     }
-                    if (! in_array($loan->area_id, $officerAreaIds, true)) {
+                    if (! $isStaff && ! in_array($loan->area_id, $officerAreaIds, true)) {
                         throw new \RuntimeException("Loan {$loan->loan_no} is outside your assigned area.");
                     }
 

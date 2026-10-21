@@ -15,8 +15,11 @@ class MemberController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Member::with(['area:id,code,name', 'fieldOfficer:id,name'])
-            ->whereIn('area_id', $request->user()->officerAreaIds());
+        $query = Member::with(['area:id,code,name', 'fieldOfficer:id,name']);
+
+        if (! $request->user()->hasAnyRole(['super_admin', 'admin'])) {
+            $query->whereIn('area_id', $request->user()->officerAreaIds());
+        }
 
         if ($request->filled('search')) {
             $search = $request->input('search');
@@ -54,8 +57,11 @@ class MemberController extends Controller
             'fieldOfficer:id,name',
             'savingsAccounts' => fn ($q) => $q->select('id', 'member_id', 'account_no', 'status', 'current_balance', 'savings_program_id')->with('program:id,name,code,frequency')->where('status', 'active'),
             'loans' => fn ($q) => $q->select('id', 'member_id', 'loan_no', 'status', 'outstanding', 'installment_amount', 'loan_product_id')->with('product:id,name,code,frequency')->whereIn('status', ['active', 'disbursed', 'overdue']),
-        ])
-            ->whereIn('area_id', $request->user()->officerAreaIds());
+        ]);
+
+        if (! $request->user()->hasAnyRole(['super_admin', 'admin'])) {
+            $query->whereIn('area_id', $request->user()->officerAreaIds());
+        }
 
         $query->where(function ($q) use ($term) {
             $q->where('member_no', 'like', "%{$term}%")
@@ -148,7 +154,9 @@ class MemberController extends Controller
             'nominees.*.percentage' => 'nullable|numeric|min:0|max:100',
         ]);
 
-        abort_unless(in_array((int) $validated['area_id'], $officerAreaIds, true), 403, 'Area not assigned to this field officer.');
+        if (! $officer->hasAnyRole(['super_admin', 'admin', 'manager'])) {
+            abort_unless(in_array((int) $validated['area_id'], $officerAreaIds, true), 403, 'Area not assigned to this field officer.');
+        }
 
         $validated['member_no'] = app(AccountNumberService::class)->nextMemberNumber();
         $validated['created_by'] = $officer->id;
@@ -180,7 +188,9 @@ class MemberController extends Controller
     public function show(Request $request, Member $member): JsonResponse
     {
         $areaIds = $request->user()->officerAreaIds();
-        abort_unless(in_array($member->area_id, $areaIds), 403);
+        if (! $request->user()->hasAnyRole(['super_admin', 'admin', 'manager', 'cashier', 'accountant'])) {
+            abort_unless(in_array($member->area_id, $areaIds), 403);
+        }
 
         $member->load([
             'area:id,code,name',
@@ -237,7 +247,9 @@ class MemberController extends Controller
     public function update(Request $request, Member $member): JsonResponse
     {
         $areaIds = $request->user()->officerAreaIds();
-        abort_unless(in_array($member->area_id, $areaIds), 403);
+        if (! $request->user()->hasAnyRole(['super_admin', 'admin', 'manager'])) {
+            abort_unless(in_array($member->area_id, $areaIds), 403);
+        }
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -276,7 +288,9 @@ class MemberController extends Controller
     public function uploadPhoto(Request $request, Member $member): JsonResponse
     {
         $areaIds = $request->user()->officerAreaIds();
-        abort_unless(in_array($member->area_id, $areaIds), 403);
+        if (! $request->user()->hasAnyRole(['super_admin', 'admin', 'manager'])) {
+            abort_unless(in_array($member->area_id, $areaIds), 403);
+        }
 
         $request->validate([
             'photo' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120',
@@ -302,7 +316,9 @@ class MemberController extends Controller
     public function documents(Request $request, Member $member): JsonResponse
     {
         $areaIds = $request->user()->officerAreaIds();
-        abort_unless(in_array($member->area_id, $areaIds), 403);
+        if (! $request->user()->hasAnyRole(['super_admin', 'admin', 'manager', 'cashier', 'accountant'])) {
+            abort_unless(in_array($member->area_id, $areaIds), 403);
+        }
 
         return response()->json([
             'documents' => $member->documents()->latest()->get()->map(fn ($doc) => [
@@ -319,7 +335,9 @@ class MemberController extends Controller
     public function storeDocument(Request $request, Member $member): JsonResponse
     {
         $areaIds = $request->user()->officerAreaIds();
-        abort_unless(in_array($member->area_id, $areaIds), 403);
+        if (! $request->user()->hasAnyRole(['super_admin', 'admin', 'manager'])) {
+            abort_unless(in_array($member->area_id, $areaIds), 403);
+        }
 
         $request->validate([
             'type' => 'required|in:nid,photo,signature,other',
@@ -352,7 +370,9 @@ class MemberController extends Controller
     public function destroyDocument(Request $request, Member $member, MemberDocument $document): JsonResponse
     {
         $areaIds = $request->user()->officerAreaIds();
-        abort_unless(in_array($member->area_id, $areaIds), 403);
+        if (! $request->user()->hasAnyRole(['super_admin', 'admin', 'manager'])) {
+            abort_unless(in_array($member->area_id, $areaIds), 403);
+        }
         abort_unless($document->member_id === $member->id, 404);
 
         if ($document->file_path && Storage::disk('public')->exists($document->file_path)) {

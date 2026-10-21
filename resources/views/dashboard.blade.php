@@ -139,6 +139,60 @@
         </div>
     </div>
 
+    {{-- This Month (MTD) Performance --}}
+    <div class="row g-3 mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="dash-section-title"><i class="bi bi-calendar-check text-primary me-2"></i>{{ __('This Month\'s Performance (MTD)') }} — {{ now()->translatedFormat('F Y') }}</span>
+                <span class="badge bg-light text-dark border">{{ __('Month-to-Date') }}</span>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card kpi-card">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="kpi-icon bg-purple bg-opacity-10 text-purple" style="background:#f3e8ff;color:#7c3aed;"><i class="bi bi-box-arrow-up-right"></i></div>
+                    <div>
+                        <div class="kpi-value">৳{{ number_format($monthLoanGiven, 0) }}</div>
+                        <div class="kpi-label">{{ __('Month Loan Given') }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card kpi-card">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="kpi-icon bg-success bg-opacity-10 text-success"><i class="bi bi-check-circle"></i></div>
+                    <div>
+                        <div class="kpi-value">৳{{ number_format($monthLoanCollection, 0) }}</div>
+                        <div class="kpi-label">{{ __('Month Loan Collection') }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card kpi-card">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="kpi-icon bg-info bg-opacity-10 text-info"><i class="bi bi-piggy-bank"></i></div>
+                    <div>
+                        <div class="kpi-value">৳{{ number_format($monthSavingsCollection, 0) }}</div>
+                        <div class="kpi-label">{{ __('Month Savings Deposit') }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card kpi-card">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="kpi-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-wallet"></i></div>
+                    <div>
+                        <div class="kpi-value">৳{{ number_format($monthSavingsWithdraw, 0) }}</div>
+                        <div class="kpi-label">{{ __('Month Savings Withdraw') }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="row g-3 mb-4">
         <div class="col-lg-7">
             <div class="card chart-card h-100">
@@ -156,16 +210,28 @@
                 <div class="card-body">
                     <table class="table table-sm mb-0">
                         <tr>
-                            <td><span class="d-inline-block me-2" style="width:10px;height:10px;border-radius:50%;background:#0ea5e9;"></span>{{ __('Savings Collection') }}</td>
-                            <td class="amount">৳{{ number_format($todaySavingsCollection, 2) }}</td>
+                            <td><span class="d-inline-block me-2" style="width:10px;height:10px;border-radius:50%;background:#0ea5e9;"></span>{{ __('Savings Deposit') }}</td>
+                            <td class="amount text-end">৳{{ number_format($todaySavingsCollection, 2) }}</td>
                         </tr>
+                        @if ($todaySavingsWithdraw > 0)
+                        <tr>
+                            <td><span class="d-inline-block me-2" style="width:10px;height:10px;border-radius:50%;background:#ef4444;"></span>{{ __('Savings Withdraw') }}</td>
+                            <td class="amount text-end text-danger">-৳{{ number_format($todaySavingsWithdraw, 2) }}</td>
+                        </tr>
+                        @endif
                         <tr>
                             <td><span class="d-inline-block me-2" style="width:10px;height:10px;border-radius:50%;background:#10b981;"></span>{{ __('Loan Collection') }}</td>
-                            <td class="amount">৳{{ number_format($todayLoanCollection, 2) }}</td>
+                            <td class="amount text-end">৳{{ number_format($todayLoanCollection, 2) }}</td>
                         </tr>
+                        @if ($todayDisbursement > 0)
+                        <tr>
+                            <td><span class="d-inline-block me-2" style="width:10px;height:10px;border-radius:50%;background:#8b5cf6;"></span>{{ __('Loan Given') }}</td>
+                            <td class="amount text-end text-primary">৳{{ number_format($todayDisbursement, 2) }}</td>
+                        </tr>
+                        @endif
                         <tr class="fw-bold border-top">
-                            <td>{{ __('Total') }}</td>
-                            <td class="amount">৳{{ number_format($todayCollection, 2) }}</td>
+                            <td>{{ __('Total Inflow Collection') }}</td>
+                            <td class="amount text-end">৳{{ number_format($todayCollection, 2) }}</td>
                         </tr>
                     </table>
                     @if ($pendingSettlement)
@@ -263,6 +329,60 @@
         </div>
     </div>
 
+    {{-- Admin This Month (MTD) Performance --}}
+    <div class="row g-3 mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="dash-section-title"><i class="bi bi-calendar-check text-primary me-2"></i>{{ __('This Month\'s Performance (MTD)') }} — {{ now()->translatedFormat('F Y') }}</span>
+                <span class="badge bg-light text-dark border">{{ __('Month-to-Date') }}</span>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card kpi-card">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="kpi-icon bg-purple bg-opacity-10 text-purple" style="background:#f3e8ff;color:#7c3aed;"><i class="bi bi-box-arrow-up-right"></i></div>
+                    <div>
+                        <div class="kpi-value">৳{{ number_format($monthLoanGiven, 0) }}</div>
+                        <div class="kpi-label">{{ __('Month Loan Given') }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card kpi-card">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="kpi-icon bg-success bg-opacity-10 text-success"><i class="bi bi-check-circle"></i></div>
+                    <div>
+                        <div class="kpi-value">৳{{ number_format($monthLoanCollection, 0) }}</div>
+                        <div class="kpi-label">{{ __('Month Loan Repaid') }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card kpi-card">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="kpi-icon bg-info bg-opacity-10 text-info"><i class="bi bi-piggy-bank"></i></div>
+                    <div>
+                        <div class="kpi-value">৳{{ number_format($monthSavingsCollection, 0) }}</div>
+                        <div class="kpi-label">{{ __('Month Savings Deposit') }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card kpi-card">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="kpi-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-wallet"></i></div>
+                    <div>
+                        <div class="kpi-value">৳{{ number_format($monthSavingsWithdraw, 0) }}</div>
+                        <div class="kpi-label">{{ __('Month Savings Withdraw') }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="row g-3 mb-4">
         <div class="col-lg-8">
             <div class="card chart-card h-100">
@@ -296,6 +416,63 @@
         </div>
     </div>
 
+    {{-- Executive Metrics & Quality Bar (Web Only) --}}
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card kpi-card border-0 bg-white">
+                <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="kpi-label mb-1 text-muted">{{ __('Recovery Rate') }}</div>
+                        <div class="kpi-value text-success">{{ $recoveryRate }}%</div>
+                        <div class="small text-muted mt-1">{{ __('Total Paid') }} / {{ __('Total with Interest') }}</div>
+                    </div>
+                    <div class="kpi-icon bg-success bg-opacity-10 text-success rounded-3"><i class="bi bi-shield-check"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card kpi-card border-0 bg-white">
+                <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="kpi-label mb-1 text-muted">{{ __('Portfolio at Risk (PAR)') }}</div>
+                        <div class="kpi-value {{ $parRatio > 5 ? 'text-danger' : 'text-primary' }}">{{ $parRatio }}%</div>
+                        <div class="small text-muted mt-1">{{ __('Overdue Amount') }}: ৳{{ number_format($overdueInstallmentsAmount, 0) }}</div>
+                    </div>
+                    <div class="kpi-icon {{ $parRatio > 5 ? 'bg-danger bg-opacity-10 text-danger' : 'bg-primary bg-opacity-10 text-primary' }} rounded-3"><i class="bi bi-graph-down-arrow"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card kpi-card border-0 bg-white">
+                <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="kpi-label mb-1 text-muted">{{ __('Savings to Loan Ratio') }}</div>
+                        <div class="kpi-value text-info">{{ $savingsToLoanRatio }}%</div>
+                        <div class="small text-muted mt-1">{{ __('Total Savings') }} / {{ __('Outstanding') }}</div>
+                    </div>
+                    <div class="kpi-icon bg-info bg-opacity-10 text-info rounded-3"><i class="bi bi-percent"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card kpi-card border-0 bg-white">
+                <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="kpi-label mb-1 text-muted">{{ __('Today\'s Net Cash Surplus') }}</div>
+                        <div class="kpi-value {{ $todayNetSurplus >= 0 ? 'text-success' : 'text-danger' }}">
+                            {{ $todayNetSurplus >= 0 ? '+' : '' }}৳{{ number_format($todayNetSurplus, 0) }}
+                        </div>
+                        <div class="small text-muted mt-1">{{ __('Month\'s Net Surplus') }}: ৳{{ number_format($monthNetSurplus, 0) }}</div>
+                    </div>
+                    <div class="kpi-icon {{ $todayNetSurplus >= 0 ? 'bg-success bg-opacity-10 text-success' : 'bg-danger bg-opacity-10 text-danger' }} rounded-3">
+                        <i class="bi {{ $todayNetSurplus >= 0 ? 'bi-cash-coin' : 'bi-exclamation-circle' }}"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Today's Cash Flow Breakdown Chips --}}
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
             <div class="today-chip bg-success bg-opacity-10">
@@ -319,6 +496,105 @@
             <div class="today-chip bg-danger bg-opacity-10">
                 <div class="chip-label">{{ __('Today\'s Expenses') }}</div>
                 <div class="chip-value text-danger">৳{{ number_format($todayExpense, 0) }}</div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Comprehensive Operational Statistics (Web Version Specific) --}}
+    <div class="row g-3 mb-4">
+        {{-- Membership Analytics --}}
+        <div class="col-lg-4">
+            <div class="card chart-card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="dash-section-title"><i class="bi bi-people text-primary me-2"></i>{{ __('Member Overview') }}</span>
+                    <span class="badge bg-primary-subtle text-primary">{{ $totalMembers }} {{ __('Total Registered') }}</span>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush small">
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <span><i class="bi bi-person-check text-success me-2"></i>{{ __('Active') }}</span>
+                            <span class="fw-bold text-success">{{ $activeMembers }}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <span><i class="bi bi-person-plus text-primary me-2"></i>{{ __('New This Month') }}</span>
+                            <span class="fw-bold text-primary">+{{ $newMembersMonth }}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <span><i class="bi bi-person-x text-muted me-2"></i>{{ __('Inactive Members') }}</span>
+                            <span class="fw-bold text-muted">{{ $inactiveMembers }}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <span><i class="bi bi-wallet2 text-info me-2"></i>{{ __('Active Savings Accounts') }}</span>
+                            <span class="fw-bold text-info">{{ $activeSavingsCount }}</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        {{-- Loan Portfolio Analytics --}}
+        <div class="col-lg-4">
+            <div class="card chart-card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="dash-section-title"><i class="bi bi-briefcase text-warning me-2"></i>{{ __('Loan Portfolio Quality') }}</span>
+                    <span class="badge bg-warning-subtle text-warning">{{ $activeLoans }} {{ __('active loans') }}</span>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush small">
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <span><i class="bi bi-check2-circle text-success me-2"></i>{{ __('Fully Settled Loans') }}</span>
+                            <span class="fw-bold text-success">{{ $paidLoans }}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <span><i class="bi bi-exclamation-triangle text-danger me-2"></i>{{ __('Overdue Loans') }}</span>
+                            <span class="fw-bold text-danger">{{ $totalOverdue }}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <span><i class="bi bi-cash text-danger me-2"></i>{{ __('Overdue Amount') }}</span>
+                            <span class="fw-bold text-danger">৳{{ number_format($overdueInstallmentsAmount, 2) }}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <span><i class="bi bi-clock-history text-secondary me-2"></i>{{ __('Delinquent Portfolio') }}</span>
+                            <span class="fw-bold text-secondary">৳{{ number_format($overdueOutstanding, 2) }}</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        {{-- Today's Net Operations & Liquidity Summary --}}
+        <div class="col-lg-4">
+            <div class="card chart-card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="dash-section-title"><i class="bi bi-cash-stack text-success me-2"></i>{{ __('Financial Operations (Today)') }}</span>
+                    <span class="badge {{ $todayNetSurplus >= 0 ? 'bg-success' : 'bg-danger' }}">
+                        {{ $todayNetSurplus >= 0 ? __('Surplus') : __('Deficit') }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush small">
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <span><i class="bi bi-arrow-down-left text-success me-2"></i>{{ __('Total Inflow') }}</span>
+                            <span class="fw-bold text-success">৳{{ number_format($todayCollection, 2) }}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <span><i class="bi bi-arrow-up-right text-danger me-2"></i>{{ __('Total Outflow') }}</span>
+                            <span class="fw-bold text-danger">৳{{ number_format($todayTotalOutflow, 2) }}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2 border-top">
+                            <span class="fw-semibold">{{ __('Today\'s Net Cashflow') }}</span>
+                            <span class="fw-bold {{ $todayNetSurplus >= 0 ? 'text-success' : 'text-danger' }}">
+                                {{ $todayNetSurplus >= 0 ? '+' : '' }}৳{{ number_format($todayNetSurplus, 2) }}
+                            </span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                            <span class="fw-semibold">{{ __('Month Net Cashflow') }}</span>
+                            <span class="fw-bold {{ $monthNetSurplus >= 0 ? 'text-primary' : 'text-danger' }}">
+                                {{ $monthNetSurplus >= 0 ? '+' : '' }}৳{{ number_format($monthNetSurplus, 2) }}
+                            </span>
+                        </li>
+                    </ul>
+                </div>
             </div>
         </div>
     </div>

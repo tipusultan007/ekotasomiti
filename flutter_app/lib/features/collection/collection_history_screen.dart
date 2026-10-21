@@ -13,6 +13,7 @@ import '../../shared/widgets/app_error_widget.dart';
 import '../../shared/helpers/error_handler.dart';
 import '../../shared/widgets/connectivity_banner.dart';
 import '../../shared/widgets/app_drawer.dart';
+import '../../shared/widgets/app_bottom_nav.dart';
 
 class CollectionHistoryFilter {
   final String dateFrom;
@@ -142,6 +143,7 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
           ),
         ],
       ),
+      bottomNavigationBar: const AppBottomNav(),
     );
   }
 

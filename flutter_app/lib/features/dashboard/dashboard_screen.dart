@@ -18,8 +18,11 @@ import '../collection/collection_history_screen.dart';
 import '../settlement/settlement_screen.dart';
 import '../collection_sheet/collection_sheet_screen.dart';
 import '../loan_application/loan_application_screen.dart';
+import '../members/member_create_screen.dart';
+import '../savings/savings_create_screen.dart';
 import '../savings/savings_list_screen.dart';
 import '../loans/loans_list_screen.dart';
+import '../onboarding/onboarding_screen.dart';
 
 final dashboardProvider = FutureProvider<Map<String, dynamic>>((ref) async {
   final api = ref.read(apiClientProvider);
@@ -186,6 +189,12 @@ class DashboardScreen extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   children: [
                     _buildHeroOfficerCard(context, userName, data, isBn),
+                    const SizedBox(height: 16),
+                    _buildTodayKpiSection(context, data, isBn),
+                    const SizedBox(height: 16),
+                    _buildMonthKpiSection(context, data, isBn),
+                    const SizedBox(height: 16),
+                    _buildCreationHub(context, isBn),
                     const SizedBox(height: 16),
                     _buildCollectionHub(context, isBn),
                     const SizedBox(height: 16),
@@ -416,6 +425,192 @@ class DashboardScreen extends ConsumerWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildCreationHub(BuildContext context, bool isBn) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.add_circle_outline_rounded, size: 18, color: Color(0xFF0F172A)),
+            const SizedBox(width: 6),
+            Text(
+              isBn ? 'নতুন এন্ট্রি ও সেবা' : 'New Registration & Apply',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        // Unified Onboarding Highlight Card
+        InkWell(
+          onTap: () => _navigate(context, const OnboardingScreen()),
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF0F172A), Color(0xFF1E3A8A)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF1E3A8A).withValues(alpha: 0.2),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.how_to_reg_rounded, color: Colors.white, size: 20),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            isBn ? 'মেম্বার অনবোর্ডিং' : 'Member Onboarding',
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF38BDF8),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              isBn ? 'অল-ইন-ওয়ান' : 'All-in-One',
+                              style: const TextStyle(color: Color(0xFF0F172A), fontSize: 9, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        isBn ? 'এক ধাপে সদস্য নিবন্ধন, সঞ্চয় ও ঋণ হিসাব চালু' : 'Register member & open accounts in 1-step',
+                        style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white70, size: 14),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _buildCreateTile(
+                context,
+                title: isBn ? 'সদস্য নিবন্ধন' : 'New Member',
+                subtitle: isBn ? 'নতুন সদস্য' : 'Register',
+                icon: Icons.person_add_rounded,
+                color: const Color(0xFF2563EB),
+                bgColor: const Color(0xFFEFF6FF),
+                onTap: () => _navigate(context, const MemberCreateScreen()),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildCreateTile(
+                context,
+                title: isBn ? 'সঞ্চয় হিসাব' : 'Open Savings',
+                subtitle: isBn ? 'নতুন হিসাব' : 'New Account',
+                icon: Icons.account_balance_wallet_rounded,
+                color: const Color(0xFF0D9488),
+                bgColor: const Color(0xFFF0FDFA),
+                onTap: () => _navigate(context, const SavingsCreateScreen()),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildCreateTile(
+                context,
+                title: isBn ? 'লোন আবেদন' : 'Apply Loan',
+                subtitle: isBn ? 'নতুন লোন' : 'Application',
+                icon: Icons.monetization_on_rounded,
+                color: const Color(0xFF7C3AED),
+                bgColor: const Color(0xFFF5F3FF),
+                onTap: () => _navigate(context, const LoanApplicationScreen()),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCreateTile(
+    BuildContext context, {
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color color,
+    required Color bgColor,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.02),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: bgColor,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color, size: 20),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF0F172A)),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -665,17 +860,360 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildKpiMetricsGrid(BuildContext context, Map<String, dynamic> data, bool isBn) {
-    final assignedMembers = data['assigned_members'] ?? 0;
-    final activeSavings = data['active_savings_accounts'] ?? 0;
-    final overdueLoans = data['overdue_loans'] ?? 0;
+  Widget _buildTodayKpiSection(BuildContext context, Map<String, dynamic> data, bool isBn) {
+    final todayLoanGiven = (data['today_loan_given'] ?? 0).toDouble();
+    final todayLoanCollection = (data['today_loan_collection'] ?? 0).toDouble();
+    final todaySavingsCollection = (data['today_savings_collection'] ?? 0).toDouble();
+    final todaySavingsWithdraw = (data['today_savings_withdraw'] ?? 0).toDouble();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          isBn ? 'পোর্টফোলিও একনজরে' : 'Portfolio Overview',
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.bolt_rounded, size: 20, color: Color(0xFF2563EB)),
+                const SizedBox(width: 6),
+                Text(
+                  isBn ? 'আজকের কার্যক্রম ও লেনদেন' : "Today's Activities",
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                ),
+              ],
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEFF6FF),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFBFDBFE)),
+              ),
+              child: Text(
+                isBn ? 'আজকের হিসাব' : 'Today',
+                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _buildExecutiveKpiCard(
+                title: isBn ? 'ঋণ বিতরণ' : 'Loan Given',
+                subtitle: isBn ? 'আজকে বিতরণ' : "Disbursed",
+                amount: todayLoanGiven,
+                icon: Icons.outbox_rounded,
+                accentColor: const Color(0xFF7C3AED),
+                bgColor: const Color(0xFFF5F3FF),
+                borderColor: const Color(0xFFDDD6FE),
+                onTap: () => _navigate(context, const LoansListScreen()),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildExecutiveKpiCard(
+                title: isBn ? 'ঋণ আদায়' : 'Loan Collection',
+                subtitle: isBn ? 'আজকে কিস্তি আদায়' : "Repayment",
+                amount: todayLoanCollection,
+                icon: Icons.payments_rounded,
+                accentColor: const Color(0xFF059669),
+                bgColor: const Color(0xFFECFDF5),
+                borderColor: const Color(0xFFA7F3D0),
+                onTap: () => _navigate(context, const LoansListScreen()),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _buildExecutiveKpiCard(
+                title: isBn ? 'সঞ্চয় জমা' : 'Savings Deposit',
+                subtitle: isBn ? 'আজকে সঞ্চয় আদায়' : "Deposit",
+                amount: todaySavingsCollection,
+                icon: Icons.savings_rounded,
+                accentColor: const Color(0xFF2563EB),
+                bgColor: const Color(0xFFEFF6FF),
+                borderColor: const Color(0xFFBFDBFE),
+                onTap: () => _navigate(context, const SavingsListScreen()),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildExecutiveKpiCard(
+                title: isBn ? 'সঞ্চয় উত্তোলন' : 'Savings Withdraw',
+                subtitle: isBn ? 'আজকে উত্তোলন' : "Withdrawal",
+                amount: todaySavingsWithdraw,
+                icon: Icons.account_balance_wallet_outlined,
+                accentColor: const Color(0xFFEA580C),
+                bgColor: const Color(0xFFFFF7ED),
+                borderColor: const Color(0xFFFED7AA),
+                onTap: () => _navigate(context, const SavingsListScreen()),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMonthKpiSection(BuildContext context, Map<String, dynamic> data, bool isBn) {
+    final monthLoanGiven = (data['month_loan_given'] ?? 0).toDouble();
+    final monthLoanCollection = (data['month_loan_collection'] ?? 0).toDouble();
+    final monthSavingsCollection = (data['month_savings_collection'] ?? 0).toDouble();
+    final monthSavingsWithdraw = (data['month_savings_withdraw'] ?? 0).toDouble();
+    final monthNetSavings = (data['month_net_savings'] ?? (monthSavingsCollection - monthSavingsWithdraw)).toDouble();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.calendar_month_rounded, size: 20, color: Color(0xFF4F46E5)),
+                const SizedBox(width: 6),
+                Text(
+                  isBn ? 'চলতি মাসের সারসংক্ষেপ (MTD)' : "This Month's Summary",
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                ),
+              ],
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEEF2FF),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFC7D2FE)),
+              ),
+              child: Text(
+                isBn ? 'চলতি মাস' : 'Month-to-Date',
+                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF4F46E5)),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _buildExecutiveKpiCard(
+                title: isBn ? 'মাসে ঋণ বিতরণ' : 'Month Loan Given',
+                subtitle: isBn ? 'মোট বিতরণকৃত ঋণ' : 'Disbursed MTD',
+                amount: monthLoanGiven,
+                icon: Icons.trending_up_rounded,
+                accentColor: const Color(0xFF6D28D9),
+                bgColor: const Color(0xFFF5F3FF),
+                borderColor: const Color(0xFFDDD6FE),
+                onTap: () => _navigate(context, const LoansListScreen()),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildExecutiveKpiCard(
+                title: isBn ? 'মাসে ঋণ আদায়' : 'Month Loan Repaid',
+                subtitle: isBn ? 'মোট কিস্তি আদায়' : 'Repaid MTD',
+                amount: monthLoanCollection,
+                icon: Icons.check_circle_outline_rounded,
+                accentColor: const Color(0xFF059669),
+                bgColor: const Color(0xFFECFDF5),
+                borderColor: const Color(0xFFA7F3D0),
+                onTap: () => _navigate(context, const LoansListScreen()),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _buildExecutiveKpiCard(
+                title: isBn ? 'মাসে সঞ্চয় জমা' : 'Month Savings',
+                subtitle: isBn ? 'মোট সঞ্চয় আদায়' : 'Savings MTD',
+                amount: monthSavingsCollection,
+                icon: Icons.account_balance_wallet_rounded,
+                accentColor: const Color(0xFF0284C7),
+                bgColor: const Color(0xFFF0F9FF),
+                borderColor: const Color(0xFFBAE6FD),
+                onTap: () => _navigate(context, const SavingsListScreen()),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildExecutiveKpiCard(
+                title: isBn ? 'মাসে উত্তোলন' : 'Month Withdraw',
+                subtitle: isBn ? 'মোট সঞ্চয় ফেরত' : 'Withdrawn MTD',
+                amount: monthSavingsWithdraw,
+                icon: Icons.arrow_circle_down_rounded,
+                accentColor: const Color(0xFFDC2626),
+                bgColor: const Color(0xFFFEF2F2),
+                borderColor: const Color(0xFFFECACA),
+                onTap: () => _navigate(context, const SavingsListScreen()),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        // Net Savings Growth Banner
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: monthNetSavings >= 0
+                  ? [const Color(0xFFECFDF5), const Color(0xFFD1FAE5)]
+                  : [const Color(0xFFFEF2F2), const Color(0xFFFEE2E2)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: monthNetSavings >= 0 ? const Color(0xFFA7F3D0) : const Color(0xFFFECACA),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: monthNetSavings >= 0 ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      monthNetSavings >= 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded,
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isBn ? 'চলতি মাসে নিট সঞ্চয় প্রবৃদ্ধি' : 'Net Savings Growth (MTD)',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF0F172A)),
+                      ),
+                      Text(
+                        isBn ? 'জমা - উত্তোলন = নিট স্থিতি বৃদ্ধি' : 'Deposits - Withdrawals = Net Gain',
+                        style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              Text(
+                (monthNetSavings >= 0 ? '+' : '') + CurrencyFormatter.simple(monthNetSavings),
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                  color: monthNetSavings >= 0 ? const Color(0xFF047857) : const Color(0xFFB91C1C),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildExecutiveKpiCard({
+    required String title,
+    required String subtitle,
+    required double amount,
+    required IconData icon,
+    required Color accentColor,
+    required Color bgColor,
+    required Color borderColor,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: borderColor),
+          boxShadow: [
+            BoxShadow(
+              color: accentColor.withValues(alpha: 0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: bgColor,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, color: accentColor, size: 18),
+                ),
+                Icon(Icons.chevron_right_rounded, color: Colors.grey.shade400, size: 16),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              CurrencyFormatter.simple(amount),
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+                color: accentColor,
+                letterSpacing: -0.3,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF0F172A)),
+            ),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildKpiMetricsGrid(BuildContext context, Map<String, dynamic> data, bool isBn) {
+    final assignedMembers = data['assigned_members'] ?? 0;
+    final activeSavings = data['active_savings_accounts'] ?? 0;
+    final overdueLoans = data['overdue_loans'] ?? 0;
+    final totalSavings = (data['total_savings_balance'] ?? 0).toDouble();
+    final totalOutstanding = (data['total_loan_outstanding'] ?? 0).toDouble();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.pie_chart_rounded, size: 18, color: Color(0xFF0F172A)),
+            const SizedBox(width: 6),
+            Text(
+              isBn ? 'সার্বিক পোর্টফোলিও স্থিতি' : 'Portfolio Overview',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+            ),
+          ],
         ),
         const SizedBox(height: 10),
         Row(
@@ -683,26 +1221,26 @@ class DashboardScreen extends ConsumerWidget {
             Expanded(
               child: _buildMetricTile(
                 context,
-                title: isBn ? 'সদস্যবৃন্দ' : 'Members',
-                value: '$assignedMembers',
-                subtitle: isBn ? 'নিবন্ধিত সদস্য' : 'Assigned Members',
-                icon: Icons.people_alt_rounded,
-                color: const Color(0xFF2563EB),
-                bgColor: const Color(0xFFEFF6FF),
-                onTap: () => _navigate(context, const MembersScreen()),
+                title: isBn ? 'মোট সঞ্চয় স্থিতি' : 'Total Savings',
+                value: CurrencyFormatter.simple(totalSavings),
+                subtitle: '$activeSavings ${isBn ? "টি সক্রিয় হিসাব" : "active accounts"}',
+                icon: Icons.account_balance_wallet_rounded,
+                color: const Color(0xFF0D9488),
+                bgColor: const Color(0xFFF0FDFA),
+                onTap: () => _navigate(context, const SavingsListScreen()),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: _buildMetricTile(
                 context,
-                title: isBn ? 'সঞ্চয় হিসাব' : 'Savings Accs',
-                value: '$activeSavings',
-                subtitle: isBn ? 'সক্রিয় একাউন্ট' : 'Active Accounts',
-                icon: Icons.account_balance_wallet_rounded,
-                color: const Color(0xFF059669),
-                bgColor: const Color(0xFFECFDF5),
-                onTap: () => _navigate(context, const SavingsListScreen()),
+                title: isBn ? 'মোট ঋণ স্থিতি' : 'Loan Portfolio',
+                value: CurrencyFormatter.simple(totalOutstanding),
+                subtitle: isBn ? 'বকেয়া ঋণের পরিমাণ' : 'Outstanding portfolio',
+                icon: Icons.monetization_on_rounded,
+                color: const Color(0xFF7C3AED),
+                bgColor: const Color(0xFFF5F3FF),
+                onTap: () => _navigate(context, const LoansListScreen()),
               ),
             ),
           ],
@@ -713,28 +1251,28 @@ class DashboardScreen extends ConsumerWidget {
             Expanded(
               child: _buildMetricTile(
                 context,
-                title: isBn ? 'খেলাপি লোন' : 'Overdue Loans',
-                value: '$overdueLoans',
-                subtitle: overdueLoans > 0
-                    ? (isBn ? 'জরুরি ব্যবস্থা নিন' : 'Action Required')
-                    : (isBn ? 'সকল লোন নিয়মিত' : 'All loans on track'),
-                icon: Icons.warning_amber_rounded,
-                color: overdueLoans > 0 ? const Color(0xFFDC2626) : const Color(0xFF64748B),
-                bgColor: overdueLoans > 0 ? const Color(0xFFFEF2F2) : const Color(0xFFF1F5F9),
-                onTap: () => _navigate(context, const LoansListScreen()),
+                title: isBn ? 'নিবন্ধিত সদস্য' : 'Members',
+                value: '$assignedMembers',
+                subtitle: isBn ? 'দায়িত্বপ্রাপ্ত সদস্য' : 'Assigned Members',
+                icon: Icons.people_alt_rounded,
+                color: const Color(0xFF2563EB),
+                bgColor: const Color(0xFFEFF6FF),
+                onTap: () => _navigate(context, const MembersScreen()),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: _buildMetricTile(
                 context,
-                title: isBn ? 'নতুন আবেদন' : 'Loan Apply',
-                value: '+',
-                subtitle: isBn ? 'সদস্য লোন আবেদন' : 'Apply for member',
-                icon: Icons.post_add_rounded,
-                color: const Color(0xFF7C3AED),
-                bgColor: const Color(0xFFF5F3FF),
-                onTap: () => _navigate(context, const LoanApplicationScreen()),
+                title: isBn ? 'খেলাপি ঋণ' : 'Overdue Loans',
+                value: '$overdueLoans',
+                subtitle: overdueLoans > 0
+                    ? (isBn ? 'জরুরি ব্যবস্থা নিন' : 'Action Required')
+                    : (isBn ? 'সকল ঋণ নিয়মিত' : 'All loans regular'),
+                icon: Icons.warning_amber_rounded,
+                color: overdueLoans > 0 ? const Color(0xFFDC2626) : const Color(0xFF64748B),
+                bgColor: overdueLoans > 0 ? const Color(0xFFFEF2F2) : const Color(0xFFF1F5F9),
+                onTap: () => _navigate(context, const LoansListScreen()),
               ),
             ),
           ],

@@ -32,8 +32,22 @@
                     <input type="text" name="prefix" class="form-control" value="{{ old('prefix', $product->prefix) }}" placeholder="{{ __('e.g. DL') }}">
                 </div>
                 <div class="col-md-4">
+                    <label class="form-label">{{ __('Interest Mode') }} <span class="text-danger">*</span></label>
+                    @php $pMode = old('interest_mode', $product->interest_mode ?? 'percentage'); @endphp
+                    <div class="btn-group w-100" role="group">
+                        <input type="radio" class="btn-check" name="interest_mode" id="p_mode_pct" value="percentage" @checked($pMode === 'percentage') autocomplete="off">
+                        <label class="btn btn-outline-primary" for="p_mode_pct">{{ __('Percentage (%)') }}</label>
+                        <input type="radio" class="btn-check" name="interest_mode" id="p_mode_fixed" value="fixed" @checked($pMode === 'fixed') autocomplete="off">
+                        <label class="btn btn-outline-primary" for="p_mode_fixed">{{ __('Fixed (৳)') }}</label>
+                    </div>
+                </div>
+                <div class="col-md-4" id="p-rate-wrap">
                     <label class="form-label">{{ __('Interest Rate (%)') }} <span class="text-danger">*</span></label>
-                    <input type="number" step="0.01" name="interest_rate" class="form-control" value="{{ old('interest_rate', $product->interest_rate) }}">
+                    <input type="number" step="0.01" min="0" max="100" name="interest_rate" class="form-control" value="{{ old('interest_rate', $product->interest_rate) }}">
+                </div>
+                <div class="col-md-4" id="p-fixed-wrap" style="display: none;">
+                    <label class="form-label">{{ __('Fixed Interest (৳)') }}</label>
+                    <input type="number" step="0.01" min="0" name="fixed_interest_amount" class="form-control" value="{{ old('fixed_interest_amount', $product->fixed_interest_amount) }}">
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">{{ __('Interest Type') }}</label>
@@ -87,3 +101,20 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    (function () {
+        const pct = document.getElementById('p_mode_pct');
+        const rateWrap = document.getElementById('p-rate-wrap');
+        const fixedWrap = document.getElementById('p-fixed-wrap');
+        function sync() {
+            const isFixed = document.querySelector('input[name="interest_mode"]:checked')?.value === 'fixed';
+            if (rateWrap) rateWrap.style.display = isFixed ? 'none' : '';
+            if (fixedWrap) fixedWrap.style.display = isFixed ? '' : 'none';
+        }
+        document.querySelectorAll('input[name="interest_mode"]').forEach(r => r.addEventListener('change', sync));
+        sync();
+    })();
+</script>
+@endpush

@@ -19,7 +19,7 @@ class LoanController extends Controller
     public function products(): JsonResponse
     {
         $products = LoanProduct::where('status', 'active')
-            ->select('id', 'code', 'name', 'frequency', 'interest_rate', 'interest_type', 'min_amount', 'max_amount', 'min_term', 'max_term', 'processing_fee', 'insurance_fee', 'description')
+            ->select('id', 'code', 'name', 'frequency', 'interest_rate', 'interest_type', 'interest_mode', 'fixed_interest_amount', 'min_amount', 'max_amount', 'min_term', 'max_term', 'processing_fee', 'insurance_fee', 'description')
             ->orderBy('name')
             ->get();
 
@@ -29,7 +29,9 @@ class LoanController extends Controller
     public function memberDetails(Request $request, Member $member): JsonResponse
     {
         $areaIds = $request->user()->officerAreaIds();
-        abort_unless(in_array($member->area_id, $areaIds, true), 403, 'Member area not assigned to officer.');
+        if (! $request->user()->hasAnyRole(['super_admin', 'admin', 'manager'])) {
+            abort_unless(in_array($member->area_id, $areaIds, true), 403, 'Member area not assigned to officer.');
+        }
 
         $member->load([
             'area:id,code,name',
@@ -92,10 +94,13 @@ class LoanController extends Controller
             'product:id,name,code,frequency',
             'area:id,code,name',
             'fieldOfficer:id,name',
-            'latestRepayment:id,loan_id,txn_no,amount,txn_date,payment_method',
+            'latestRepayment',
         ])
-            ->whereIn('status', ['disbursed', 'active', 'overdue'])
-            ->whereIn('area_id', $request->user()->officerAreaIds());
+            ->whereIn('status', ['disbursed', 'active', 'overdue']);
+
+        if (! $request->user()->hasAnyRole(['super_admin', 'admin'])) {
+            $query->whereIn('area_id', $request->user()->officerAreaIds());
+        }
 
         if ($request->filled('frequency')) {
             $query->where('frequency', $request->input('frequency'));
@@ -122,7 +127,9 @@ class LoanController extends Controller
     public function show(Request $request, Loan $loan): JsonResponse
     {
         $areaIds = $request->user()->officerAreaIds();
-        abort_unless(in_array($loan->area_id, $areaIds), 403);
+        if (! $request->user()->hasAnyRole(['super_admin', 'admin', 'manager', 'cashier', 'accountant'])) {
+            abort_unless(in_array($loan->area_id, $areaIds), 403);
+        }
 
         $loan->load([
             'member:id,member_no,name,mobile',
@@ -139,7 +146,9 @@ class LoanController extends Controller
     public function schedule(Request $request, Loan $loan): JsonResponse
     {
         $areaIds = $request->user()->officerAreaIds();
-        abort_unless(in_array($loan->area_id, $areaIds), 403);
+        if (! $request->user()->hasAnyRole(['super_admin', 'admin', 'manager', 'cashier', 'accountant'])) {
+            abort_unless(in_array($loan->area_id, $areaIds), 403);
+        }
 
         $loan->load([
             'member:id,member_no,name',
@@ -171,25 +180,46 @@ class LoanController extends Controller
         $data = $request->validated();
 
         $member = Member::findOrFail($data['member_id']);
+        if (! $officer->hasAnyRole(['super_admin', 'admin', 'manager'])) {
+            abort_unless(in_array((int) $member->area_id, $officer->officerAreaIds(), true), 403, 'Member area not assigned to officer.');
+        }
         $product = LoanProduct::findOrFail($data['loan_product_id']);
 
-        $calcInstallment = (new LoanScheduleService())->calculate(
-            new Loan(['interest_type' => $product->interest_type, 'frequency' => $product->frequency]),
-            (float) $data['requested_amount'],
-            (int) $data['requested_term'],
-            (float) $product->interest_rate
-        )[2];
+        $interestMode = $data['interest_mode'] ?? $product->interest_mode ?? 'percentage';
+        $interestRate = isset($data['interest_rate']) && $data['interest_rate'] !== null && $data['interest_rate'] !== ''
+            ? (float) $data['interest_rate']
+            : (float) $product->interest_rate;
+        $fixedInterestAmount = isset($data['fixed_interest_amount']) && $data['fixed_interest_amount'] !== null && $data['fixed_interest_amount'] !== ''
+            ? (float) $data['fixed_interest_amount']
+            : (float) ($product->fixed_interest_amount ?? 0);
+
+        if ($interestMode === 'fixed') {
+            $totalPayable = (float) $data['requested_amount'] + $fixedInterestAmount;
+            $calcInstallment = (int) $data['requested_term'] > 0
+                ? round($totalPayable / (int) $data['requested_term'], 2)
+                : 0;
+        } else {
+            $calcInstallment = (new LoanScheduleService())->calculate(
+                new Loan(['interest_type' => $product->interest_type, 'frequency' => $product->frequency]),
+                (float) $data['requested_amount'],
+                (int) $data['requested_term'],
+                $interestRate
+            )[2];
+        }
 
         $installment = !empty($data['installment_amount']) && (float) $data['installment_amount'] > 0
             ? (float) $data['installment_amount']
             : $calcInstallment;
 
+        $data['interest_mode'] = $interestMode;
+        $data['interest_rate'] = $interestMode === 'fixed' ? 0 : $interestRate;
+        $data['fixed_interest_amount'] = $interestMode === 'fixed' ? $fixedInterestAmount : null;
         $data['installment_amount'] = $installment;
         $data['application_no'] = app(\App\Services\AccountNumberService::class)->nextTransactionNumber('loan_application', 'LA-', true, $data['application_date']);
         $data['created_by'] = $officer->id;
         $data['status'] = 'approved';
         $data['approved_amount'] = $data['requested_amount'];
-        $data['approved_interest_rate'] = $product->interest_rate;
+        $data['approved_interest_rate'] = $interestMode === 'fixed' ? 0 : $interestRate;
         $data['approved_term'] = $data['requested_term'];
         $data['approved_installment'] = $installment;
         $data['approved_by'] = $officer->id;
@@ -197,7 +227,8 @@ class LoanController extends Controller
         $data['area_id'] = $member->area_id;
         $data['field_officer_id'] = $officer->id;
 
-        $loan = \Illuminate\Support\Facades\DB::transaction(function () use ($data, $request) {
+        $application = null;
+        $loan = \Illuminate\Support\Facades\DB::transaction(function () use ($data, $request, $installment, &$application) {
             $application = LoanApplication::create($data);
 
             if (! empty($request->input('guarantors'))) {
@@ -210,6 +241,9 @@ class LoanController extends Controller
 
             $loan = app(LoanDisbursementService::class)->disburse($application, [
                 'installment_amount' => $installment,
+                'interest_mode' => $data['interest_mode'],
+                'interest_rate' => $data['interest_rate'],
+                'fixed_interest_amount' => $data['fixed_interest_amount'],
                 'disbursement_date' => $data['disbursement_date'],
                 'first_due_date' => $data['first_due_date'],
                 'payment_method' => $data['payment_method'],
@@ -222,8 +256,10 @@ class LoanController extends Controller
 
         return response()->json([
             'message' => 'Loan application submitted and disbursed successfully.',
-            'application_no' => $application->application_no,
+            'application_no' => $application?->application_no,
             'loan_no' => $loan->loan_no,
+            'loan_id' => $loan->id,
+            'loan' => $loan,
         ], 201);
     }
 

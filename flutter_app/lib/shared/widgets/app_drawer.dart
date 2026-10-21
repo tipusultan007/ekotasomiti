@@ -11,6 +11,9 @@ import '../../features/loans/loans_list_screen.dart';
 import '../../features/collection/collection_history_screen.dart';
 import '../../features/collection_sheet/collection_sheet_screen.dart';
 import '../../features/loan_application/loan_application_screen.dart';
+import '../../features/members/member_create_screen.dart';
+import '../../features/savings/savings_create_screen.dart';
+import '../../features/onboarding/onboarding_screen.dart';
 import '../../shared/helpers/date_formatter.dart';
 import '../../core/offline/sync_service.dart';
 
@@ -36,7 +39,7 @@ class AppDrawer extends ConsumerWidget {
       child: Column(
         children: [
           // Executive Gradient Header
-          _buildHeader(context, userName, userPhone, l10n),
+          _buildHeader(context, userName, userPhone, user?.role, l10n),
           // Scrollable Menu List
           Expanded(
             child: ListView(
@@ -56,6 +59,21 @@ class AppDrawer extends ConsumerWidget {
                   icon: Icons.people_alt_rounded,
                   color: const Color(0xFF4F46E5),
                   onTap: () => _selectTab(context, ref, 3),
+                ),
+                _buildDrawerItem(
+                  context,
+                  title: l10n.memberOnboarding,
+                  icon: Icons.how_to_reg_rounded,
+                  color: const Color(0xFF0284C7),
+                  badge: context.isBn ? 'একত্রে' : 'All-in-1',
+                  onTap: () => _push(context, const OnboardingScreen()),
+                ),
+                _buildDrawerItem(
+                  context,
+                  title: l10n.createMember,
+                  icon: Icons.person_add_rounded,
+                  color: const Color(0xFF2563EB),
+                  onTap: () => _push(context, const MemberCreateScreen()),
                 ),
 
                 const SizedBox(height: 12),
@@ -109,6 +127,13 @@ class AppDrawer extends ConsumerWidget {
                 ),
                 _buildDrawerItem(
                   context,
+                  title: l10n.createSavings,
+                  icon: Icons.account_balance_wallet_rounded,
+                  color: const Color(0xFF0D9488),
+                  onTap: () => _push(context, const SavingsCreateScreen()),
+                ),
+                _buildDrawerItem(
+                  context,
                   title: l10n.activeLoans,
                   icon: Icons.assessment_outlined,
                   color: const Color(0xFFEA580C),
@@ -155,7 +180,26 @@ class AppDrawer extends ConsumerWidget {
     );
   }
 
-  Widget _buildHeader(BuildContext context, String userName, String userPhone, AppStrings l10n) {
+  String _formatRole(String role, AppStrings l10n) {
+    switch (role.toLowerCase()) {
+      case 'super_admin':
+        return 'Super Admin';
+      case 'admin':
+        return 'Admin';
+      case 'manager':
+        return 'Manager';
+      case 'cashier':
+        return 'Cashier';
+      case 'accountant':
+        return 'Accountant';
+      case 'field_officer':
+        return l10n.fieldOfficer;
+      default:
+        return role.replaceAll('_', ' ').toUpperCase();
+    }
+  }
+
+  Widget _buildHeader(BuildContext context, String userName, String userPhone, String? userRole, AppStrings l10n) {
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
@@ -201,7 +245,7 @@ class AppDrawer extends ConsumerWidget {
                   border: Border.all(color: const Color(0xFF3B82F6).withValues(alpha: 0.4)),
                 ),
                 child: Text(
-                  l10n.fieldOfficer,
+                  userRole != null ? _formatRole(userRole, l10n) : l10n.fieldOfficer,
                   style: const TextStyle(color: Color(0xFF93C5FD), fontSize: 10, fontWeight: FontWeight.bold),
                 ),
               ),

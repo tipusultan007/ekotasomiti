@@ -13,8 +13,9 @@ class LoanScheduleService
         $principal = (float) $loan->principal_amount;
         $term = (int) $loan->term;
         $rate = (float) $loan->interest_rate;
+        $fixed = (float) ($loan->fixed_interest_amount ?? 0);
 
-        [$calcInterest, $calcPayable, $calcInstallment] = $this->calculate($loan, $principal, $term, $rate);
+        [$calcInterest, $calcPayable, $calcInstallment] = $this->calculate($loan, $principal, $term, $rate, $fixed);
 
         // If installment_amount was manually specified (> 0), use it; otherwise use calculated installment
         if ((float) $loan->installment_amount > 0) {
@@ -61,8 +62,20 @@ class LoanScheduleService
         }
     }
 
-    public function calculate(Loan $loan, float $principal, int $term, float $rate): array
+    public function calculate(Loan $loan, float $principal, int $term, float $rate, ?float $fixedAmount = null): array
     {
+        $mode = $loan->interest_mode ?? 'percentage';
+        $fixed = $fixedAmount ?? (float) ($loan->fixed_interest_amount ?? 0);
+
+        // Fixed interest: total interest is a flat Taka amount, split evenly.
+        if ($mode === 'fixed') {
+            $totalInterest = max(0, $fixed);
+            $totalPayable = $principal + $totalInterest;
+            $installment = $term > 0 ? $totalPayable / $term : 0;
+
+            return [round($totalInterest, 2), round($totalPayable, 2), round($installment, 2)];
+        }
+
         if ($loan->interest_type === 'reducing') {
             $periodRate = $this->periodRate($loan, $rate) / 100;
             if ($periodRate > 0) {
@@ -76,7 +89,7 @@ class LoanScheduleService
 
         $totalInterest = $principal * $rate / 100;
         $totalPayable = $principal + $totalInterest;
-        $installment = $totalPayable / $term;
+        $installment = $term > 0 ? $totalPayable / $term : 0;
 
         return [round($totalInterest, 2), round($totalPayable, 2), round($installment, 2)];
     }

@@ -30,6 +30,7 @@ class LoanProductController extends Controller
     public function store(Request $request)
     {
         $data = $this->validateData($request);
+        $data['interest_mode'] ??= 'percentage';
 
         $product = LoanProduct::create($data);
         AuditLog::record('loan_product.created', $product, [], $product->toArray());
@@ -45,6 +46,7 @@ class LoanProductController extends Controller
     public function update(Request $request, LoanProduct $product)
     {
         $data = $this->validateData($request);
+        $data['interest_mode'] ??= $product->interest_mode ?? 'percentage';
 
         $before = $product->toArray();
         $product->update($data);
@@ -74,8 +76,10 @@ class LoanProductController extends Controller
             'prefix' => 'required|string|max:10',
             'min_amount' => 'nullable|numeric|min:0',
             'max_amount' => 'nullable|numeric|min:0',
-            'interest_rate' => 'required|numeric|min:0|max:100',
+            'interest_rate' => 'nullable|numeric|min:0|max:100',
             'interest_type' => 'required|in:flat,reducing',
+            'interest_mode' => 'nullable|in:percentage,fixed',
+            'fixed_interest_amount' => 'nullable|numeric|min:0',
             'processing_fee' => 'nullable|numeric|min:0',
             'insurance_fee' => 'nullable|numeric|min:0',
             'min_term' => 'nullable|integer|min:1',

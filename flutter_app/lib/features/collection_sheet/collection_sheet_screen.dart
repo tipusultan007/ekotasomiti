@@ -15,6 +15,7 @@ import '../../shared/widgets/app_error_widget.dart';
 import '../../shared/widgets/status_badge.dart';
 import '../../shared/widgets/connectivity_banner.dart';
 import '../../shared/widgets/app_drawer.dart';
+import '../../shared/widgets/app_bottom_nav.dart';
 
 final collectionSheetProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, cacheKey) async {
   final api = ref.read(apiClientProvider);
@@ -345,6 +346,7 @@ class _CollectionSheetScreenState extends ConsumerState<CollectionSheetScreen> {
           ),
         ],
       ),
+      bottomNavigationBar: const AppBottomNav(),
     );
   }
 

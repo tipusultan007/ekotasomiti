@@ -138,7 +138,7 @@ class SavingsAccountController extends Controller
 
         AuditLog::record('savings_account.created', $account, [], $account->toArray());
 
-        return redirect()->route('savings.accounts.index')->with('success', __('Savings account :no opened successfully.', ['no' => $account->account_no]));
+        return redirect()->route('savings.accounts.show', $account)->with('success', __('Savings account :no opened successfully.', ['no' => $account->account_no]));
     }
 
     public function edit(SavingsAccount $account)

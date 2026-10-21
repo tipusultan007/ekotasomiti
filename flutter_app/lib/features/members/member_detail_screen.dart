@@ -13,7 +13,10 @@ import '../../shared/widgets/app_error_widget.dart';
 import '../../shared/widgets/connectivity_banner.dart';
 import '../../shared/widgets/member_avatar.dart';
 import '../../shared/widgets/app_drawer.dart';
+import '../../shared/widgets/app_bottom_nav.dart';
 import 'member_edit_screen.dart';
+import '../savings/savings_create_screen.dart';
+import '../loan_application/loan_application_screen.dart';
 
 final memberDetailProvider = FutureProvider.family<Map<String, dynamic>, int>((ref, id) async {
   final api = ref.read(apiClientProvider);
@@ -98,16 +101,14 @@ class MemberDetailScreen extends ConsumerWidget {
                 _buildHeroProfile(context, m),
                 const SizedBox(height: 14),
                 _buildFinancialSummary(totalSavings, totalLoanOutstanding),
+                const SizedBox(height: 14),
+                _buildMemberActionButtons(context, m),
                 const SizedBox(height: 16),
                 _buildPersonalInfoCard(context, m),
-                if (m.savingsAccounts != null && m.savingsAccounts!.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  _buildSavingsSection(context, m.savingsAccounts!),
-                ],
-                if (m.loans != null && m.loans!.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  _buildLoansSection(context, m.loans!),
-                ],
+                const SizedBox(height: 16),
+                _buildSavingsSection(context, m.id, m.savingsAccounts ?? []),
+                const SizedBox(height: 16),
+                _buildLoansSection(context, m.id, m.loans ?? []),
                 if (transactions.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   _buildTransactionsSection(context, transactions),
@@ -118,6 +119,7 @@ class MemberDetailScreen extends ConsumerWidget {
           );
         },
       ),
+      bottomNavigationBar: const AppBottomNav(currentIndex: 3),
     );
   }
 
@@ -453,7 +455,49 @@ class MemberDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildSavingsSection(BuildContext context, List<SavingsAccountInfo> accounts) {
+  Widget _buildMemberActionButtons(BuildContext context, Member m) {
+    return Row(
+      children: [
+        Expanded(
+          child: ElevatedButton.icon(
+            icon: const Icon(Icons.savings_rounded, size: 16),
+            label: const Text('সঞ্চয় হিসাব খুলুন', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF2563EB),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              elevation: 1,
+            ),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => SavingsCreateScreen(initialMemberId: m.id)),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: ElevatedButton.icon(
+            icon: const Icon(Icons.monetization_on_rounded, size: 16),
+            label: const Text('লোন আবেদন', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF0D9488),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              elevation: 1,
+            ),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => LoanApplicationScreen(initialMemberId: m.id)),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSavingsSection(BuildContext context, int memberId, List<SavingsAccountInfo> accounts) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -464,72 +508,145 @@ class MemberDetailScreen extends ConsumerWidget {
               'সঞ্চয় হিসাবসমূহ',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF0F172A)),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                '${accounts.length}টি সক্রিয়',
-                style: const TextStyle(color: Color(0xFF2563EB), fontSize: 11, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        ...accounts.map((a) => Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Row(
-                children: [
+            Row(
+              children: [
+                if (accounts.isNotEmpty) ...[
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '${accounts.length}টি সক্রিয়',
+                      style: const TextStyle(color: Color(0xFF2563EB), fontSize: 11, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                InkWell(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => SavingsCreateScreen(initialMemberId: memberId)),
+                  ),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: const Color(0xFFEFF6FF),
                       borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFBFDBFE)),
                     ),
-                    child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF2563EB), size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
+                        Icon(Icons.add_rounded, size: 14, color: Color(0xFF2563EB)),
+                        SizedBox(width: 2),
                         Text(
-                          a.accountNo,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1D4ED8)),
-                        ),
-                        Text(
-                          a.programName ?? 'সঞ্চয় স্কিম',
-                          style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                          'নতুন হিসাব',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
                         ),
                       ],
                     ),
                   ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        CurrencyFormatter.simple(a.currentBalance),
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF059669)),
-                      ),
-                      Text('ব্যালেন্স', style: TextStyle(fontSize: 10, color: Colors.grey.shade500)),
-                    ],
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (accounts.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              children: [
+                Icon(Icons.account_balance_wallet_outlined, size: 36, color: Colors.grey.shade400),
+                const SizedBox(height: 8),
+                const Text(
+                  'কোনো সঞ্চয় হিসাব নেই',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'এই সদস্যের জন্য নতুন সঞ্চয় হিসাব খুলুন',
+                  style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.add_rounded, size: 16),
+                  label: const Text('হিসাব খুলুন'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF2563EB),
+                    side: const BorderSide(color: Color(0xFF2563EB)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
-                ],
-              ),
-            )),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => SavingsCreateScreen(initialMemberId: memberId)),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          ...accounts.map((a) => Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF2563EB), size: 20),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            a.accountNo,
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1D4ED8)),
+                          ),
+                          Text(
+                            a.programName ?? 'সঞ্চয় স্কিম',
+                            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          CurrencyFormatter.simple(a.currentBalance),
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF059669)),
+                        ),
+                        Text('ব্যালেন্স', style: TextStyle(fontSize: 10, color: Colors.grey.shade500)),
+                      ],
+                    ),
+                  ],
+                ),
+              )),
       ],
     );
   }
 
-  Widget _buildLoansSection(BuildContext context, List<LoanInfo> loans) {
+  Widget _buildLoansSection(BuildContext context, int memberId, List<LoanInfo> loans) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -540,79 +657,152 @@ class MemberDetailScreen extends ConsumerWidget {
               'লোন হিসাব বিবরণী',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF0F172A)),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF0FDFA),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                '${loans.length}টি লোন',
-                style: const TextStyle(color: Color(0xFF0D9488), fontSize: 11, fontWeight: FontWeight.bold),
-              ),
+            Row(
+              children: [
+                if (loans.isNotEmpty) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF0FDFA),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '${loans.length}টি লোন',
+                      style: const TextStyle(color: Color(0xFF0D9488), fontSize: 11, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                InkWell(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => LoanApplicationScreen(initialMemberId: memberId)),
+                  ),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF0FDFA),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFF99F6E4)),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.add_rounded, size: 14, color: Color(0xFF0D9488)),
+                        SizedBox(width: 2),
+                        Text(
+                          'নতুন লোন',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0D9488)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
         const SizedBox(height: 10),
-        ...loans.map((l) => Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF0FDFA),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(Icons.monetization_on_rounded, color: Color(0xFF0D9488), size: 20),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l.loanNo,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0F766E)),
-                            ),
-                            Text(
-                              l.productName ?? 'লোন প্রোডাক্ট',
-                              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                            ),
-                          ],
-                        ),
-                      ),
-                      StatusBadge(status: l.status, isSmall: true),
-                    ],
+        if (loans.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              children: [
+                Icon(Icons.monetization_on_outlined, size: 36, color: Colors.grey.shade400),
+                const SizedBox(height: 8),
+                const Text(
+                  'কোনো সক্রিয় লোন নেই',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'এই সদস্যের জন্য নতুন লোন আবেদন করুন',
+                  style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.post_add_rounded, size: 16),
+                  label: const Text('লোন আবেদন করুন'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF0D9488),
+                    side: const BorderSide(color: Color(0xFF0D9488)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
-                  const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => LoanApplicationScreen(initialMemberId: memberId)),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          ...loans.map((l) => Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        _buildLoanSubStat('মূল ঋণ', CurrencyFormatter.simple(l.principalAmount)),
-                        _buildLoanSubStat('কিস্তির পরিমাণ', CurrencyFormatter.simple(l.installmentAmount)),
-                        _buildLoanSubStat('অবশিষ্ট বকেয়া', CurrencyFormatter.simple(l.outstanding), isPrimary: true),
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF0FDFA),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(Icons.monetization_on_rounded, color: Color(0xFF0D9488), size: 20),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l.loanNo,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0F766E)),
+                              ),
+                              Text(
+                                l.productName ?? 'লোন প্রোডাক্ট',
+                                style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                              ),
+                            ],
+                          ),
+                        ),
+                        StatusBadge(status: l.status, isSmall: true),
                       ],
                     ),
-                  ),
-                ],
-              ),
-            )),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          _buildLoanSubStat('মূল ঋণ', CurrencyFormatter.simple(l.principalAmount)),
+                          _buildLoanSubStat('কিস্তির পরিমাণ', CurrencyFormatter.simple(l.installmentAmount)),
+                          _buildLoanSubStat('অবশিষ্ট বকেয়া', CurrencyFormatter.simple(l.outstanding), isPrimary: true),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              )),
       ],
     );
   }

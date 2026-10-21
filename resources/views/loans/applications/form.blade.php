@@ -35,33 +35,60 @@
                                     <option value="{{ $product->id }}"
                                         data-rate="{{ $product->interest_rate }}"
                                         data-type="{{ $product->interest_type ?? 'flat' }}"
+                                        data-mode="{{ $product->interest_mode ?? 'percentage' }}"
+                                        data-fixed="{{ $product->fixed_interest_amount ?? 0 }}"
                                         data-frequency="{{ $product->frequency }}"
                                         data-min-amount="{{ $product->min_amount }}"
                                         data-max-amount="{{ $product->max_amount }}"
                                         data-min-term="{{ $product->min_term }}"
                                         data-max-term="{{ $product->max_term }}"
                                         @selected(old('loan_product_id') == $product->id)>
-                                        {{ __($product->name) }} ({{ __(ucfirst($product->frequency)) }} • {{ $product->interest_rate }}%)
+                                        {{ __($product->name) }} ({{ __(ucfirst($product->frequency)) }} • {{ ($product->interest_mode ?? 'percentage') === 'fixed' ? '৳'.number_format($product->fixed_interest_amount ?? 0, 0).' fixed' : $product->interest_rate.'%' }})
                                     </option>
                                 @endforeach
                             </select>
                         </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ __('Interest Type') }} <span class="text-danger">*</span></label>
+                            @php $oldMode = old('interest_mode', 'percentage'); @endphp
+                            <div class="btn-group w-100" role="group" aria-label="{{ __('Interest type') }}">
+                                <input type="radio" class="btn-check" name="interest_mode" id="mode_percentage" value="percentage" @checked($oldMode === 'percentage') autocomplete="off">
+                                <label class="btn btn-outline-primary" for="mode_percentage"><i class="bi bi-percent me-1"></i>{{ __('Percentage (%)') }}</label>
+                                <input type="radio" class="btn-check" name="interest_mode" id="mode_fixed" value="fixed" @checked($oldMode === 'fixed') autocomplete="off">
+                                <label class="btn btn-outline-primary" for="mode_fixed"><i class="bi bi-cash me-1"></i>{{ __('Fixed (৳)') }}</label>
+                            </div>
+                        </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold">{{ __('Requested Amount') }} <span class="text-danger">*</span></label>
+                            <label class="form-label fw-semibold">{{ __('Principal') }} <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text">৳</span>
                                 <input type="number" step="0.01" min="0.01" name="requested_amount" id="requested_amount" class="form-control" value="{{ old('requested_amount') }}" placeholder="0.00" required>
                             </div>
                         </div>
-                        <div class="col-md-3">
-                            <label class="form-label fw-semibold">{{ __('Requested Term') }} <span class="text-danger">*</span></label>
-                            <input type="number" min="1" name="requested_term" id="requested_term" class="form-control" value="{{ old('requested_term') }}" placeholder="{{ __('Installments count') }}" required>
+                        <div class="col-md-3" id="interest-rate-wrap">
+                            <label class="form-label fw-semibold">{{ __('Interest Rate') }} <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input type="number" step="0.01" min="0" max="100" name="interest_rate" id="interest_rate" class="form-control" value="{{ old('interest_rate') }}" placeholder="0.00">
+                                <span class="input-group-text">%</span>
+                            </div>
+                            <div class="form-text" id="product-rate-hint"></div>
+                        </div>
+                        <div class="col-md-3" id="fixed-amount-wrap" style="display: none;">
+                            <label class="form-label fw-semibold">{{ __('Fixed Interest') }} <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text">৳</span>
+                                <input type="number" step="0.01" min="0" name="fixed_interest_amount" id="fixed_interest_amount" class="form-control" value="{{ old('fixed_interest_amount') }}" placeholder="0.00">
+                            </div>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label fw-semibold text-primary">{{ __('Installment Amount') }} <span class="text-danger">*</span></label>
+                            <label class="form-label fw-semibold">{{ __('Installments (Count)') }} <span class="text-danger">*</span></label>
+                            <input type="number" min="1" name="requested_term" id="requested_term" class="form-control" value="{{ old('requested_term') }}" placeholder="{{ __('e.g. 12') }}" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold text-primary">{{ __('Per Installment') }}</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-primary-subtle text-primary fw-bold">৳</span>
-                                <input type="number" step="0.01" min="0.01" name="installment_amount" id="installment_amount" class="form-control fw-bold text-primary" value="{{ old('installment_amount') }}" placeholder="0.00" required>
+                                <input type="number" step="0.01" min="0.01" name="installment_amount" id="installment_amount" class="form-control fw-bold text-primary" value="{{ old('installment_amount') }}" placeholder="{{ __('Auto') }}">
                             </div>
                         </div>
                         <div class="col-md-3">
@@ -69,17 +96,17 @@
                             <input type="date" name="application_date" class="form-control" value="{{ old('application_date', now()->toDateString()) }}" required>
                         </div>
 
-                        {{-- Live Loan Repayment Calculation Breakdown --}}
+                        {{-- Live Total with Interest --}}
                         <div id="loan-calculation-summary" class="col-12" style="display: none;">
                             <div class="card border-0 shadow-sm" style="background: linear-gradient(135deg, #f0f7ff 0%, #e6f0fa 100%); border-radius: 12px; border: 1px solid #bfdbfe !important;">
                                 <div class="card-body p-3">
                                     <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
                                         <div class="d-flex align-items-center gap-2">
-                                            <span class="badge bg-primary text-white px-2 py-1"><i class="bi bi-calculator me-1"></i>{{ __('Repayment Summary') }}</span>
+                                            <span class="badge bg-primary text-white px-2 py-1"><i class="bi bi-calculator me-1"></i>{{ __('Total with Interest') }}</span>
                                             <span class="text-secondary small fw-medium" id="calc-interest-rate"></span>
                                         </div>
                                         <div class="small text-muted">
-                                            <i class="bi bi-info-circle me-1"></i>{{ __('Auto-calculated based on principal and interest rate') }}
+                                            <i class="bi bi-info-circle me-1"></i>{{ __('Auto-updates as you type principal, interest, count') }}
                                         </div>
                                     </div>
                                     <div class="row g-2 text-center">
@@ -293,135 +320,190 @@
         }
     })();
 
-    // Live Loan Repayment Calculation
+    // Live Total with Interest: principal + interest mode toggle + term/installment sync
     (function () {
         const productSelect = document.getElementById('loan_product_id');
         const amountInput = document.getElementById('requested_amount');
         const termInput = document.getElementById('requested_term');
         const installmentInput = document.getElementById('installment_amount');
+        const rateInput = document.getElementById('interest_rate');
+        const fixedInput = document.getElementById('fixed_interest_amount');
+        const rateWrap = document.getElementById('interest-rate-wrap');
+        const fixedWrap = document.getElementById('fixed-amount-wrap');
+        const rateHint = document.getElementById('product-rate-hint');
         const summaryBox = document.getElementById('loan-calculation-summary');
 
         if (!productSelect || !amountInput || !termInput || !summaryBox) return;
 
-        function updateCalculation(fromManualInstallment = false) {
-            const selectedOption = productSelect.options[productSelect.selectedIndex];
+        const modeRadios = document.querySelectorAll('input[name="interest_mode"]');
+        const getMode = () => (document.querySelector('input[name="interest_mode"]:checked')?.value || 'percentage');
+
+        function syncModeUI() {
+            const mode = getMode();
+            const isFixed = mode === 'fixed';
+            if (rateWrap) rateWrap.style.display = isFixed ? 'none' : '';
+            if (fixedWrap) fixedWrap.style.display = isFixed ? '' : 'none';
+            if (rateInput) rateInput.required = !isFixed;
+            if (fixedInput) fixedInput.required = isFixed;
+        }
+
+        function currentProduct() {
+            const opt = productSelect.options[productSelect.selectedIndex];
+            if (!opt || !opt.value) return null;
+            return {
+                rate: parseFloat(opt.dataset.rate) || 0,
+                type: opt.dataset.type || 'flat',
+                mode: opt.dataset.mode || 'percentage',
+                fixed: parseFloat(opt.dataset.fixed) || 0,
+                frequency: opt.dataset.frequency || 'monthly',
+                minTerm: opt.dataset.minTerm || '',
+            };
+        }
+
+        function calcFromInputs() {
             const principal = parseFloat(amountInput.value) || 0;
             const term = parseInt(termInput.value, 10) || 0;
+            const mode = getMode();
+            const product = currentProduct();
+            const type = product?.type || 'flat';
+            const frequency = product?.frequency || 'monthly';
+            const rate = parseFloat(rateInput?.value) || 0;
+            const fixed = parseFloat(fixedInput?.value) || 0;
 
-            if (!selectedOption || !selectedOption.value || principal <= 0) {
-                summaryBox.style.display = 'none';
-                return;
-            }
+            let totalInterest = 0, totalPayable = 0, calcInstall = 0;
 
-            const rate = parseFloat(selectedOption.dataset.rate) || 0;
-            const type = selectedOption.dataset.type || 'flat';
-            const frequency = selectedOption.dataset.frequency || 'monthly';
-
-            let totalInterest = 0;
-            let totalPayable = 0;
-            let calculatedInstallment = 0;
-
-            if (type === 'reducing') {
-                let periodDivider = 12;
-                if (frequency === 'daily') periodDivider = 365;
-                else if (frequency === 'weekly') periodDivider = 52;
-
-                const periodRate = (rate / periodDivider) / 100;
-                if (periodRate > 0 && term > 0) {
-                    const factor = Math.pow(1 + periodRate, term);
-                    calculatedInstallment = principal * periodRate * factor / (factor - 1);
-                    totalPayable = calculatedInstallment * term;
+            if (mode === 'fixed') {
+                totalInterest = Math.max(0, fixed);
+                totalPayable = principal + totalInterest;
+                calcInstall = term > 0 ? totalPayable / term : 0;
+            } else if (type === 'reducing') {
+                let divider = 12;
+                if (frequency === 'daily') divider = 365;
+                else if (frequency === 'weekly') divider = 52;
+                const pr = (rate / divider) / 100;
+                if (pr > 0 && term > 0) {
+                    const f = Math.pow(1 + pr, term);
+                    calcInstall = principal * pr * f / (f - 1);
+                    totalPayable = calcInstall * term;
                     totalInterest = totalPayable - principal;
                 } else {
                     totalInterest = principal * (rate / 100);
                     totalPayable = principal + totalInterest;
-                    calculatedInstallment = term > 0 ? (totalPayable / term) : 0;
+                    calcInstall = term > 0 ? totalPayable / term : 0;
                 }
             } else {
-                // Flat interest calculation: Principal * Rate%
                 totalInterest = principal * (rate / 100);
                 totalPayable = principal + totalInterest;
-                calculatedInstallment = term > 0 ? (totalPayable / term) : 0;
+                calcInstall = term > 0 ? totalPayable / term : 0;
             }
 
-            let finalInstallment = calculatedInstallment;
+            return { principal, term, mode, type, frequency, rate, fixed, totalInterest, totalPayable, calcInstall };
+        }
 
-            if (fromManualInstallment && installmentInput) {
+        function fmt(n) {
+            return '৳' + (n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function updateCalculation(fromManualInstallment = false) {
+            const principal = parseFloat(amountInput.value) || 0;
+
+            if (principal <= 0) {
+                summaryBox.style.display = 'none';
+                return;
+            }
+
+            let c = calcFromInputs();
+            let finalInstall = c.calcInstall;
+
+            if (installmentInput) {
                 const manual = parseFloat(installmentInput.value) || 0;
-                if (manual > 0) {
-                    finalInstallment = manual;
-                    if (term > 0) {
-                        totalPayable = manual * term;
-                        totalInterest = Math.max(0, totalPayable - principal);
+                if (fromManualInstallment && manual > 0 && c.term > 0) {
+                    // User typed installment -> back-calculate total + interest
+                    finalInstall = manual;
+                    c.totalPayable = manual * c.term;
+                    c.totalInterest = Math.max(0, c.totalPayable - principal);
+                    // Reverse-sync the interest field so saved value matches
+                    if (c.mode === 'fixed') {
+                        if (fixedInput && document.activeElement !== fixedInput) fixedInput.value = c.totalInterest.toFixed(2);
+                        c.fixed = c.totalInterest;
+                    } else {
+                        const impliedRate = principal > 0 ? (c.totalInterest / principal * 100) : 0;
+                        if (rateInput && document.activeElement !== rateInput) rateInput.value = impliedRate.toFixed(2);
+                        c.rate = impliedRate;
                     }
-                }
-            } else if (installmentInput) {
-                // Only auto-fill if not manually edited or if input is empty
-                if (!installmentInput.dataset.manualEdited || !installmentInput.value) {
-                    if (calculatedInstallment > 0) {
-                        installmentInput.value = calculatedInstallment.toFixed(2);
-                    }
-                } else {
-                    const manual = parseFloat(installmentInput.value) || 0;
-                    if (manual > 0) {
-                        finalInstallment = manual;
-                        if (term > 0) {
-                            totalPayable = manual * term;
-                            totalInterest = Math.max(0, totalPayable - principal);
-                        }
-                    }
+                } else if (!installmentInput.dataset.manualEdited || !installmentInput.value) {
+                    if (c.calcInstall > 0) installmentInput.value = c.calcInstall.toFixed(2);
+                    finalInstall = c.calcInstall;
+                } else if (manual > 0 && c.term > 0) {
+                    finalInstall = manual;
+                    c.totalPayable = manual * c.term;
+                    c.totalInterest = Math.max(0, c.totalPayable - principal);
                 }
             }
 
-            const typeLabel = type === 'reducing' ? 'Reducing' : 'Flat';
-            const freqLabel = frequency ? frequency.charAt(0).toUpperCase() + frequency.slice(1) : '';
+            document.getElementById('calc-principal').textContent = fmt(principal);
+            document.getElementById('calc-total-interest').textContent = fmt(Math.max(0, c.totalInterest));
+            document.getElementById('calc-total-payable').textContent = fmt(Math.max(0, c.totalPayable));
 
-            document.getElementById('calc-principal').textContent = '৳' + principal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            document.getElementById('calc-interest-rate').textContent = rate.toFixed(2) + '% • ' + typeLabel + ' (' + freqLabel + ')';
-            document.getElementById('calc-total-interest').textContent = '৳' + Math.max(0, totalInterest).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            document.getElementById('calc-total-payable').textContent = '৳' + Math.max(0, totalPayable).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const label = c.mode === 'fixed'
+                ? '৳' + (c.fixed || 0).toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' fixed'
+                : (c.rate || 0).toFixed(2) + '% • ' + (c.type === 'reducing' ? 'Reducing' : 'Flat') + ' (' + (c.frequency.charAt(0).toUpperCase() + c.frequency.slice(1)) + ')';
+            document.getElementById('calc-interest-rate').textContent = label;
 
-            if (term > 0) {
-                document.getElementById('calc-installment').textContent = '৳' + finalInstallment.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                document.getElementById('calc-installment-note').textContent = term + ' installments';
+            if (c.term > 0) {
+                document.getElementById('calc-installment').textContent = fmt(finalInstall);
+                document.getElementById('calc-installment-note').textContent = c.term + ' installments';
             } else {
                 document.getElementById('calc-installment').textContent = '-';
-                document.getElementById('calc-installment-note').textContent = '{{ __("Enter term") }}';
+                document.getElementById('calc-installment-note').textContent = '{{ __("Enter count") }}';
             }
 
             summaryBox.style.display = 'block';
         }
 
-        $(productSelect).on('change', function () {
-            const opt = this.options[this.selectedIndex];
-            if (opt && opt.value && !termInput.value && opt.dataset.minTerm) {
-                termInput.value = opt.dataset.minTerm;
+        function applyProductDefaults(fillEmptyOnly = false) {
+            const p = currentProduct();
+            if (!p) return;
+            // Switch toggler to product mode only when user hasn't typed a custom value
+            const rateEmpty = !rateInput?.value;
+            const fixedEmpty = !fixedInput?.value;
+            if (!fillEmptyOnly || (rateEmpty && fixedEmpty)) {
+                const target = document.querySelector(`input[name="interest_mode"][value="${p.mode}"]`);
+                if (target) target.checked = true;
+                syncModeUI();
             }
-            if (installmentInput) {
-                installmentInput.dataset.manualEdited = '';
+            if (p.mode === 'fixed') {
+                if (!fillEmptyOnly || !fixedInput.value) fixedInput.value = p.fixed ? p.fixed.toFixed(2) : '';
+            } else {
+                if (!fillEmptyOnly || !rateInput.value) {
+                    rateInput.value = p.rate ? Number(p.rate).toFixed(2) : '';
+                    if (rateHint) rateHint.textContent = p.rate ? '{{ __("Product default") }}: ' + Number(p.rate).toFixed(2) + '% (' + p.type + ')' : '';
+                }
             }
-            updateCalculation(false);
+            if (!termInput.value && p.minTerm) termInput.value = p.minTerm;
+            if (installmentInput) installmentInput.dataset.manualEdited = '';
+        }
+
+        modeRadios.forEach(r => r.addEventListener('change', () => { syncModeUI(); if (installmentInput) installmentInput.dataset.manualEdited = ''; updateCalculation(false); }));
+        $(productSelect).on('change', function () { applyProductDefaults(false); updateCalculation(false); });
+
+        ['input', 'change'].forEach(ev => {
+            amountInput.addEventListener(ev, () => { if (installmentInput && ev === 'input') { /* keep manual */ } updateCalculation(false); });
+            termInput.addEventListener(ev, () => updateCalculation(false));
+            rateInput?.addEventListener(ev, () => { if (installmentInput) installmentInput.dataset.manualEdited = ''; updateCalculation(false); });
+            fixedInput?.addEventListener(ev, () => { if (installmentInput) installmentInput.dataset.manualEdited = ''; updateCalculation(false); });
         });
 
-        amountInput.addEventListener('input', () => updateCalculation(false));
-        amountInput.addEventListener('change', () => updateCalculation(false));
-        termInput.addEventListener('input', () => updateCalculation(false));
-        termInput.addEventListener('change', () => updateCalculation(false));
-
         if (installmentInput) {
-            installmentInput.addEventListener('input', function () {
-                this.dataset.manualEdited = 'true';
-                updateCalculation(true);
-            });
-            installmentInput.addEventListener('change', function () {
-                this.dataset.manualEdited = 'true';
-                updateCalculation(true);
-            });
+            installmentInput.addEventListener('input', function () { this.dataset.manualEdited = this.value ? 'true' : ''; updateCalculation(true); });
+            installmentInput.addEventListener('change', function () { this.dataset.manualEdited = this.value ? 'true' : ''; updateCalculation(true); });
         }
 
-        if (productSelect.value && amountInput.value) {
-            updateCalculation(false);
-        }
+        syncModeUI();
+        // Prefill rate from product on first load so total shows immediately
+        if (productSelect.value && !rateInput.value && !fixedInput?.value) applyProductDefaults(true);
+        else syncModeUI();
+        updateCalculation(false);
     })();
 
     // Guarantors & Documents Dynamic Rows

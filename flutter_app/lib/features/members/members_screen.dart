@@ -14,6 +14,8 @@ import '../../shared/widgets/connectivity_banner.dart';
 import '../../shared/widgets/member_avatar.dart';
 import '../../shared/widgets/app_drawer.dart';
 import 'member_detail_screen.dart';
+import 'member_create_screen.dart';
+import '../onboarding/onboarding_screen.dart';
 
 final membersProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, search) async {
   final api = ref.read(apiClientProvider);
@@ -86,6 +88,22 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
         elevation: 0,
         actions: [
           const ConnectivityBanner(compact: true),
+          IconButton(
+            icon: const Icon(Icons.how_to_reg_rounded),
+            tooltip: isBn ? 'মেম্বার অনবোর্ডিং' : 'Member Onboarding',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.person_add_rounded),
+            tooltip: isBn ? 'নতুন সদস্য নিবন্ধন' : 'Register Member',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const MemberCreateScreen()),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
             tooltip: isBn ? 'রিফ্রেশ করুন' : 'Refresh',
@@ -200,6 +218,19 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
             ),
           ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: const Color(0xFF0F172A),
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.person_add_rounded, size: 20),
+        label: Text(
+          isBn ? 'নতুন সদস্য' : 'New Member',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+        ),
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const MemberCreateScreen()),
+        ),
       ),
     );
   }

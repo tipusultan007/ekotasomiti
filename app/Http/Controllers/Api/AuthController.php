@@ -41,8 +41,8 @@ class AuthController extends Controller
                 'name' => $user->name,
                 'phone' => $user->phone,
                 'email' => $user->email,
-                'role' => $user->getRoleNames()->first(),
-                'areas' => $user->areas()->select('areas.id', 'areas.code', 'areas.name')->get(),
+                'role' => $user->primaryRole(),
+                'areas' => $user->accessibleAreas(),
             ],
         ]);
     }
@@ -63,8 +63,8 @@ class AuthController extends Controller
             'name' => $user->name,
             'phone' => $user->phone,
             'email' => $user->email,
-            'role' => $user->getRoleNames()->first(),
-            'areas' => $user->areas()->select('areas.id', 'areas.code', 'areas.name')->get(),
+            'role' => $user->primaryRole(),
+            'areas' => $user->accessibleAreas(),
         ]);
     }
 
@@ -86,8 +86,8 @@ class AuthController extends Controller
                 'name' => $user->name,
                 'phone' => $user->phone,
                 'email' => $user->email,
-                'role' => $user->getRoleNames()->first(),
-                'areas' => $user->areas()->select('areas.id', 'areas.code', 'areas.name')->get(),
+                'role' => $user->primaryRole(),
+                'areas' => $user->accessibleAreas(),
             ],
         ]);
     }

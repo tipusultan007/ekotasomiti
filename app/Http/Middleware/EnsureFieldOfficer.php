@@ -10,8 +10,8 @@ class EnsureFieldOfficer
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->user() || ! $request->user()->isFieldOfficer()) {
-            return response()->json(['message' => 'Unauthorized. Field officer access required.'], 403);
+        if (! $request->user() || ! $request->user()->canAccessMobileApp()) {
+            return response()->json(['message' => 'Unauthorized. Staff or field officer access required.'], 403);
         }
 
         return $next($request);

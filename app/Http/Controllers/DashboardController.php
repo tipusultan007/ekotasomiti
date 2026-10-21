@@ -26,29 +26,111 @@ class DashboardController extends Controller
     protected function adminDashboard($user): \Illuminate\View\View
     {
         $today = now()->toDateString();
+        $startOfMonth = now()->startOfMonth()->toDateString();
+        $endOfMonth = now()->endOfMonth()->toDateString();
+
+        $todaySavingsCollection = (float) \App\Models\SavingsTransaction::whereDate('txn_date', $today)
+            ->whereIn('type', ['deposit', 'account_opening'])->where('status', 'posted')->sum('amount');
+        $todaySavingsWithdraw = (float) \App\Models\SavingsTransaction::whereDate('txn_date', $today)
+            ->where('type', 'withdrawal')->where('status', 'posted')->sum('amount');
+
+        $todayLoanCollection = (float) \App\Models\LoanTransaction::whereDate('txn_date', $today)
+            ->where('type', 'repayment')->where('status', 'posted')->sum('amount');
+        $todayDisbursement = (float) \App\Models\LoanTransaction::whereDate('txn_date', $today)
+            ->where('type', 'disbursement')->where('status', 'posted')->sum('amount');
+
+        $monthLoanGiven = (float) \App\Models\LoanTransaction::whereBetween('txn_date', [$startOfMonth, $endOfMonth])
+            ->where('type', 'disbursement')->where('status', 'posted')->sum('amount');
+        $monthLoanCollection = (float) \App\Models\LoanTransaction::whereBetween('txn_date', [$startOfMonth, $endOfMonth])
+            ->where('type', 'repayment')->where('status', 'posted')->sum('amount');
+        $monthSavingsCollection = (float) \App\Models\SavingsTransaction::whereBetween('txn_date', [$startOfMonth, $endOfMonth])
+            ->whereIn('type', ['deposit', 'account_opening'])->where('status', 'posted')->sum('amount');
+        $monthSavingsWithdraw = (float) \App\Models\SavingsTransaction::whereBetween('txn_date', [$startOfMonth, $endOfMonth])
+            ->where('type', 'withdrawal')->where('status', 'posted')->sum('amount');
+
+        $monthExpense = (float) \App\Models\Expense::whereBetween('expense_date', [$startOfMonth, $endOfMonth])
+            ->where('status', 'posted')->sum('amount');
+        $todayExpense = (float) \App\Models\Expense::whereDate('expense_date', $today)
+            ->where('status', 'posted')->sum('amount');
+
+        $totalMembers = Member::count();
+        $activeMembers = Member::where('status', 'active')->count();
+        $newMembersMonth = Member::whereBetween('membership_date', [$startOfMonth, $endOfMonth])->count();
+        $inactiveMembers = Member::whereIn('status', ['inactive', 'suspended', 'closed'])->count();
+
+        $totalSavings = (float) SavingsAccount::where('status', 'active')->sum('current_balance');
+        $activeSavingsCount = SavingsAccount::where('status', 'active')->count();
+        $closedSavingsCount = SavingsAccount::where('status', 'closed')->count();
+
+        $totalOutstanding = (float) Loan::whereIn('status', ['disbursed', 'active', 'overdue'])->sum('outstanding');
+        $activeLoansCount = Loan::whereIn('status', ['disbursed', 'active'])->count();
+        $paidLoansCount = Loan::where('status', 'paid')->count();
+        $totalOverdue = Loan::where('status', 'overdue')->count();
+        $overdueOutstanding = (float) Loan::where('status', 'overdue')->sum('outstanding');
+        $overdueInstallmentsAmount = (float) \App\Models\LoanSchedule::where('status', 'overdue')->sum(DB::raw('total - paid'));
+
+        $totalPayableAllTime = (float) Loan::sum('total_payable');
+        $totalPaidAllTime = (float) Loan::sum('total_paid');
+        $recoveryRate = $totalPayableAllTime > 0 ? min(100, round(($totalPaidAllTime / $totalPayableAllTime) * 100, 1)) : 0;
+        $parRatio = $totalOutstanding > 0 ? min(100, round(($overdueOutstanding / $totalOutstanding) * 100, 1)) : 0;
+        $savingsToLoanRatio = $totalOutstanding > 0 ? round(($totalSavings / $totalOutstanding) * 100, 1) : 0;
+
+        $todayTotalInflow = $todaySavingsCollection + $todayLoanCollection;
+        $todayTotalOutflow = $todayDisbursement + $todaySavingsWithdraw + $todayExpense;
+        $todayNetSurplus = $todayTotalInflow - $todayTotalOutflow;
+
+        $monthTotalInflow = $monthSavingsCollection + $monthLoanCollection;
+        $monthTotalOutflow = $monthLoanGiven + $monthSavingsWithdraw + $monthExpense;
+        $monthNetSurplus = $monthTotalInflow - $monthTotalOutflow;
 
         $data = [
-            'totalMembers' => Member::count(),
-            'activeMembers' => Member::where('status', 'active')->count(),
-            'totalSavings' => SavingsAccount::where('status', 'active')->sum('current_balance'),
-            'todaySavingsCollection' => \App\Models\SavingsTransaction::whereDate('txn_date', $today)
-                ->where('type', 'deposit')->where('status', 'posted')->sum('amount'),
-            'totalOutstanding' => Loan::whereIn('status', ['disbursed', 'active', 'overdue'])->sum('outstanding'),
-            'todayLoanCollection' => \App\Models\LoanTransaction::whereDate('txn_date', $today)
-                ->where('type', 'repayment')->where('status', 'posted')->sum('amount'),
-            'todayDisbursement' => \App\Models\LoanTransaction::whereDate('txn_date', $today)
-                ->where('type', 'disbursement')->where('status', 'posted')->sum('amount'),
-            'totalOverdue' => Loan::where('status', 'overdue')->count(),
-            'todayExpense' => \App\Models\Expense::whereDate('expense_date', $today)
-                ->where('status', 'posted')->sum('amount'),
+            'totalMembers' => $totalMembers,
+            'activeMembers' => $activeMembers,
+            'newMembersMonth' => $newMembersMonth,
+            'inactiveMembers' => $inactiveMembers,
+
+            'totalSavings' => $totalSavings,
+            'activeSavingsCount' => $activeSavingsCount,
+            'closedSavingsCount' => $closedSavingsCount,
+            'todaySavingsCollection' => $todaySavingsCollection,
+            'todaySavingsWithdraw' => $todaySavingsWithdraw,
+
+            'totalOutstanding' => $totalOutstanding,
+            'activeLoans' => $activeLoansCount,
+            'paidLoans' => $paidLoansCount,
+            'totalOverdue' => $totalOverdue,
+            'overdueOutstanding' => $overdueOutstanding,
+            'overdueInstallmentsAmount' => $overdueInstallmentsAmount,
+
+            'recoveryRate' => $recoveryRate,
+            'parRatio' => $parRatio,
+            'savingsToLoanRatio' => $savingsToLoanRatio,
+
+            'todayLoanCollection' => $todayLoanCollection,
+            'todayDisbursement' => $todayDisbursement,
+            'todayExpense' => $todayExpense,
+            'todayCollection' => $todayTotalInflow,
+            'todayTotalOutflow' => $todayTotalOutflow,
+            'todayNetSurplus' => $todayNetSurplus,
+
+            // Month KPIs
+            'monthLoanGiven' => $monthLoanGiven,
+            'monthLoanCollection' => $monthLoanCollection,
+            'monthSavingsCollection' => $monthSavingsCollection,
+            'monthSavingsWithdraw' => $monthSavingsWithdraw,
+            'monthNetSavings' => $monthSavingsCollection - $monthSavingsWithdraw,
+            'monthExpense' => $monthExpense,
+            'monthTotalInflow' => $monthTotalInflow,
+            'monthTotalOutflow' => $monthTotalOutflow,
+            'monthNetSurplus' => $monthNetSurplus,
+
             'cashBalance' => $this->currentCashBalance(),
-            'activeLoans' => Loan::whereIn('status', ['disbursed', 'active', 'overdue'])->count(),
             'weekLabels' => $this->weekLabels(),
             'weekSavings' => $this->dailyCollection('savings', 7),
             'weekLoans' => $this->dailyCollection('loans', 7),
             'portfolio' => [
-                'savings' => SavingsAccount::where('status', 'active')->sum('current_balance'),
-                'loans' => Loan::whereIn('status', ['disbursed', 'active', 'overdue'])->sum('outstanding'),
+                'savings' => $totalSavings,
+                'loans' => $totalOutstanding,
             ],
         ];
 
@@ -61,17 +143,60 @@ class DashboardController extends Controller
     {
         $officer = $user;
         $today = now()->toDateString();
+        $startOfMonth = now()->startOfMonth()->toDateString();
+        $endOfMonth = now()->endOfMonth()->toDateString();
         $areaIds = $officer->officerAreaIds();
 
-        $todayCollections = \App\Models\SavingsTransaction::where('status', 'posted')
-            ->where(fn ($q) => $q->where('field_officer_id', $officer->id)->orWhere('received_by', $officer->id))
-            ->whereDate('txn_date', $today)->sum('amount');
+        $scope = function ($q) use ($officer, $areaIds) {
+            $q->where(fn ($sub) => $sub->where('field_officer_id', $officer->id)->orWhere('received_by', $officer->id)->orWhereIn('area_id', $areaIds));
+        };
 
-        $todayLoanCollections = \App\Models\LoanTransaction::where('type', 'repayment')->where('status', 'posted')
-            ->where(fn ($q) => $q->where('field_officer_id', $officer->id)->orWhere('received_by', $officer->id))
-            ->whereDate('txn_date', $today)->sum('amount');
+        $todaySavingsQuery = \App\Models\SavingsTransaction::where('status', 'posted')
+            ->whereIn('type', ['deposit', 'account_opening'])
+            ->whereDate('txn_date', $today);
+        $scope($todaySavingsQuery);
+        $todaySavingsCollection = (float) $todaySavingsQuery->sum('amount');
 
-        $todayTotal = $todayCollections + $todayLoanCollections;
+        $todaySavingsWithdrawQuery = \App\Models\SavingsTransaction::where('status', 'posted')
+            ->where('type', 'withdrawal')
+            ->whereDate('txn_date', $today);
+        $scope($todaySavingsWithdrawQuery);
+        $todaySavingsWithdraw = (float) $todaySavingsWithdrawQuery->sum('amount');
+
+        $todayLoanRepayQuery = \App\Models\LoanTransaction::where('type', 'repayment')->where('status', 'posted')
+            ->whereDate('txn_date', $today);
+        $scope($todayLoanRepayQuery);
+        $todayLoanCollection = (float) $todayLoanRepayQuery->sum('amount');
+
+        $todayDisbursementQuery = \App\Models\LoanTransaction::where('type', 'disbursement')->where('status', 'posted')
+            ->whereDate('txn_date', $today);
+        $scope($todayDisbursementQuery);
+        $todayDisbursement = (float) $todayDisbursementQuery->sum('amount');
+
+        // Month
+        $monthLoanGivenQuery = \App\Models\LoanTransaction::where('type', 'disbursement')->where('status', 'posted')
+            ->whereBetween('txn_date', [$startOfMonth, $endOfMonth]);
+        $scope($monthLoanGivenQuery);
+        $monthLoanGiven = (float) $monthLoanGivenQuery->sum('amount');
+
+        $monthLoanRepayQuery = \App\Models\LoanTransaction::where('type', 'repayment')->where('status', 'posted')
+            ->whereBetween('txn_date', [$startOfMonth, $endOfMonth]);
+        $scope($monthLoanRepayQuery);
+        $monthLoanCollection = (float) $monthLoanRepayQuery->sum('amount');
+
+        $monthSavingsDepQuery = \App\Models\SavingsTransaction::where('status', 'posted')
+            ->whereIn('type', ['deposit', 'account_opening'])
+            ->whereBetween('txn_date', [$startOfMonth, $endOfMonth]);
+        $scope($monthSavingsDepQuery);
+        $monthSavingsCollection = (float) $monthSavingsDepQuery->sum('amount');
+
+        $monthSavingsWithdrawQuery = \App\Models\SavingsTransaction::where('status', 'posted')
+            ->where('type', 'withdrawal')
+            ->whereBetween('txn_date', [$startOfMonth, $endOfMonth]);
+        $scope($monthSavingsWithdrawQuery);
+        $monthSavingsWithdraw = (float) $monthSavingsWithdrawQuery->sum('amount');
+
+        $todayTotal = $todaySavingsCollection + $todayLoanCollection;
 
         $expectedToday = \App\Models\SavingsAccount::where('status', 'active')
             ->whereIn('area_id', $areaIds)->sum('expected_deposit');
@@ -95,10 +220,22 @@ class DashboardController extends Controller
             'officer' => $officer,
             'assignedMembers' => Member::whereIn('area_id', $areaIds)->count(),
             'activeSavingsAccounts' => SavingsAccount::whereIn('area_id', $areaIds)->where('status', 'active')->count(),
+            'totalSavings' => SavingsAccount::whereIn('area_id', $areaIds)->where('status', 'active')->sum('current_balance'),
+            'totalOutstanding' => Loan::whereIn('area_id', $areaIds)->whereIn('status', ['disbursed', 'active', 'overdue'])->sum('outstanding'),
             'expectedToday' => $expectedToday,
-            'todaySavingsCollection' => $todayCollections,
-            'todayLoanCollection' => $todayLoanCollections,
+            'todaySavingsCollection' => $todaySavingsCollection,
+            'todaySavingsWithdraw' => $todaySavingsWithdraw,
+            'todayLoanCollection' => $todayLoanCollection,
+            'todayDisbursement' => $todayDisbursement,
             'todayCollection' => $todayTotal,
+
+            // Month KPIs
+            'monthLoanGiven' => $monthLoanGiven,
+            'monthLoanCollection' => $monthLoanCollection,
+            'monthSavingsCollection' => $monthSavingsCollection,
+            'monthSavingsWithdraw' => $monthSavingsWithdraw,
+            'monthNetSavings' => $monthSavingsCollection - $monthSavingsWithdraw,
+
             'overdueLoans' => $overdueLoans,
             'pendingSettlement' => $pendingSettlement,
             'cashInHand' => max(0, $collectedTotal - $submitted),
