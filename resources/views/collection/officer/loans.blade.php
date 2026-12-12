@@ -135,6 +135,9 @@
                 </div>
             </div>
             <div class="d-flex align-items-center gap-2">
+                <a href="{{ route('collection.loans.repay', $frequency) }}" class="btn btn-sm btn-light text-success rounded-pill px-3 fw-semibold">
+                    <i class="bi bi-plus-circle me-1"></i>{{ __('Repayment Form') }}
+                </a>
                 <a href="{{ route('collection.loans.print', $frequency) }}?date={{ $date }}" class="btn btn-sm btn-light text-success rounded-pill px-3 fw-semibold">
                     <i class="bi bi-printer me-1"></i>{{ __('Print Sheet') }}
                 </a>
@@ -187,7 +190,7 @@
         $percent = $targetTotal > 0 ? min(100, round(($totals['collected'] / $targetTotal) * 100)) : 0;
     @endphp
     <div class="row g-2 mb-3">
-        <div class="col-6 col-md-3">
+        <div class="col-6 col-md">
             <div class="fo-stat-card">
                 <div class="d-flex align-items-center justify-content-between mb-1">
                     <span class="text-muted small fw-semibold">{{ $frequency === 'monthly' ? __('Due This Month') : __('Due Today') }}</span>
@@ -196,16 +199,33 @@
                 <div class="fs-4 fw-bold text-dark">৳{{ number_format($totals['due_today'], 0) }}</div>
             </div>
         </div>
-        <div class="col-6 col-md-3">
+        <div class="col-6 col-md">
             <div class="fo-stat-card">
                 <div class="d-flex align-items-center justify-content-between mb-1">
-                    <span class="text-muted small fw-semibold">{{ __('Collected Today') }}</span>
+                    <span class="text-muted small fw-semibold">{{ $frequency === 'monthly' ? __('Collected This Month') : __('Collected Today') }}</span>
                     <span class="badge bg-success-subtle text-success"><i class="bi bi-check-circle"></i></span>
                 </div>
                 <div class="fs-4 fw-bold text-success">৳{{ number_format($totals['collected'], 0) }}</div>
+                @if (($totals['fund'] ?? 0) > 0)
+                    <div class="text-muted small" style="font-size: 0.72rem;">{{ __('Gross') }}: ৳{{ number_format($totals['gross_collected'], 0) }}</div>
+                @endif
             </div>
         </div>
-        <div class="col-6 col-md-3">
+        <div class="col-6 col-md">
+            <div class="fo-stat-card">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                    <span class="text-muted small fw-semibold">{{ __('Welfare Fund') }}</span>
+                    <span class="badge bg-warning-subtle text-warning"><i class="bi bi-heart-fill"></i></span>
+                </div>
+                <div class="fs-4 fw-bold text-warning">৳{{ number_format($totals['fund'] ?? 0, 0) }}</div>
+                @if ($frequency === 'monthly' && ($totals['month_fund'] ?? 0) > ($totals['fund'] ?? 0))
+                    <div class="text-muted small" style="font-size: 0.72rem;">{{ __('This Month') }}: ৳{{ number_format($totals['month_fund'], 0) }}</div>
+                @else
+                    <div class="text-muted small" style="font-size: 0.72rem;">{{ __('Fund collected') }}</div>
+                @endif
+            </div>
+        </div>
+        <div class="col-6 col-md">
             <div class="fo-stat-card">
                 <div class="d-flex align-items-center justify-content-between mb-1">
                     <span class="text-muted small fw-semibold">{{ __('Overdue') }}</span>
@@ -214,7 +234,7 @@
                 <div class="fs-4 fw-bold {{ $totals['overdue'] > 0 ? 'text-danger' : 'text-muted' }}">৳{{ number_format($totals['overdue'], 0) }}</div>
             </div>
         </div>
-        <div class="col-6 col-md-3">
+        <div class="col-6 col-md">
             <div class="fo-stat-card">
                 <div class="d-flex align-items-center justify-content-between mb-1">
                     <span class="text-muted small fw-semibold">{{ __('Total Due') }}</span>
@@ -270,7 +290,7 @@
                         <div class="col-8 col-md-5">
                             <div class="d-flex gap-1 overflow-x-auto pb-1" style="scrollbar-width: none;">
                                 <span class="fo-chip active" data-filter="all">{{ __('All') }} ({{ $rows->count() }})</span>
-                                <span class="fo-chip" data-filter="due">{{ $frequency === 'monthly' ? __('Due This Month') : __('Due Today') }} ({{ $rows->where('due_today', '>', 0)->count() }})</span>
+                                <span class="fo-chip" data-filter="due">{{ $frequency === 'monthly' ? __('Due This Month') : __('Due Today') }} ({{ $rows->where('total_due', '>', 0)->count() }})</span>
                                 <span class="fo-chip" data-filter="overdue">{{ __('Overdue') }} ({{ $rows->where('overdue', '>', 0)->count() }})</span>
                                 <span class="fo-chip" data-filter="paid">{{ __('Collected') }} ({{ $rows->where('collected', '>', 0)->count() }})</span>
                             </div>
@@ -316,7 +336,7 @@
                                         $loan = $row->loan;
                                         $mem = $loan->member;
                                         $isPaid = $row->total_due == 0 && $row->collected > 0;
-                                        $hasDueToday = $row->due_today > 0;
+                                        $hasDueToday = $row->total_due > 0 && ! $isPaid;
                                         $isOverdue = $row->overdue > 0;
                                         $suggestedAmount = $row->total_due > 0 ? $row->total_due : ($row->due_today > 0 ? $row->due_today : (float)$loan->installment_amount);
                                     @endphp
@@ -412,7 +432,7 @@
                             $loan = $row->loan;
                             $mem = $loan->member;
                             $isPaid = $row->total_due == 0 && $row->collected > 0;
-                            $hasDueToday = $row->due_today > 0;
+                            $hasDueToday = $row->total_due > 0 && ! $isPaid;
                             $isOverdue = $row->overdue > 0;
                             $suggestedAmount = $row->total_due > 0 ? $row->total_due : ($row->due_today > 0 ? $row->due_today : (float)$loan->installment_amount);
                         @endphp
@@ -591,7 +611,7 @@
                                                         data-notes="{{ $txn->notes }}" title="{{ __('Edit') }}">
                                                         <i class="bi bi-pencil"></i>
                                                     </button>
-                                                    <form method="POST" action="{{ route('collection.loans.transactions.destroy', $txn) }}" class="d-inline" onsubmit="return confirm('{{ __('Delete repayment :no? The repayment will be permanently removed, the loan schedule restored, and the linked cash entry removed.', ['no' => $txn->txn_no]) }}');">
+                                                    <form method="POST" action="{{ route('collection.loans.transactions.destroy', $txn) }}" class="d-inline" data-confirm="{{ __('Delete repayment :no? The repayment will be permanently removed, the loan schedule restored, and the linked cash entry removed.', ['no' => $txn->txn_no]) }}">
                                                         @csrf
                                                         <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1" title="{{ __('Delete') }}"><i class="bi bi-trash"></i></button>
                                                     </form>
@@ -629,7 +649,7 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <form method="POST" action="{{ route('collection.loans.store', $frequency) }}" id="foRepayForm">
-                @csrf
+                @csrf @idempotencyKey
                 <input type="hidden" name="loan_id" id="modalLoanId">
                 <input type="hidden" name="txn_date" value="{{ $date }}">
                 <input type="hidden" name="field_officer_id" value="{{ $officer->id }}">

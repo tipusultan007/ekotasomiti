@@ -108,7 +108,13 @@ class _CollectionSheetScreenState extends ConsumerState<CollectionSheetScreen> {
             final expected = (rows[i]['expected'] ?? 0).toDouble();
             final newCollected = prevCollected + amount;
             final newDue = (expected - newCollected).clamp(0.0, double.infinity);
-            final currentBal = (rows[i]['current_balance'] ?? 0).toDouble() + amount;
+            // For monthly savings, 50 tk is deducted per 3000 tk deposit for welfare fund
+            double balanceIncrement = amount;
+            if (_frequency == 'monthly' && amount >= 3000) {
+              final units = (amount / 3000).floor();
+              balanceIncrement = amount - (units * 50);
+            }
+            final currentBal = (rows[i]['current_balance'] ?? 0).toDouble() + balanceIncrement;
 
             rows[i]['collected'] = newCollected;
             rows[i]['due'] = newDue;
@@ -149,7 +155,8 @@ class _CollectionSheetScreenState extends ConsumerState<CollectionSheetScreen> {
     try {
       final api = ref.read(apiClientProvider);
       final syncService = ref.read(syncServiceProvider.notifier);
-      final data = {
+      final data = <String, dynamic>{
+        'local_id': syncService.newLocalId(),
         'account_id': accountId,
         'amount': amount,
         'txn_date': _date,
@@ -227,6 +234,7 @@ class _CollectionSheetScreenState extends ConsumerState<CollectionSheetScreen> {
     setState(() => _submittingAll = true);
     int successCount = 0;
     int offlineCount = 0;
+    int failedCount = 0;
     try {
       final api = ref.read(apiClientProvider);
       final syncService = ref.read(syncServiceProvider.notifier);
@@ -245,7 +253,8 @@ class _CollectionSheetScreenState extends ConsumerState<CollectionSheetScreen> {
         final amount = double.tryParse(controller?.text.trim() ?? '') ?? 0;
         if (amount <= 0) continue;
 
-        final data = {
+        final data = <String, dynamic>{
+          'local_id': syncService.newLocalId(),
           'account_id': accountId,
           'amount': amount,
           'txn_date': _date,
@@ -257,7 +266,15 @@ class _CollectionSheetScreenState extends ConsumerState<CollectionSheetScreen> {
         try {
           await api.dio.post(ApiEndpoints.savingsDeposit, data: data);
           successCount++;
-        } catch (e) {
+        } on DioException catch (e) {
+          final code = e.response?.statusCode;
+          final isNetwork = code == null || code >= 500;
+          if (!isNetwork) {
+            // Validation/business error (e.g. closed account): queuing it would
+            // only fail again on every sync. Keep the amount so the officer can fix it.
+            failedCount++;
+            continue;
+          }
           await syncService.addToPending(
             endpoint: ApiEndpoints.savingsDeposit,
             data: data,
@@ -271,7 +288,17 @@ class _CollectionSheetScreenState extends ConsumerState<CollectionSheetScreen> {
       _refresh();
       if (mounted) {
         final totalDone = successCount + offlineCount;
-        if (totalDone > 0) {
+        if (failedCount > 0) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(totalDone > 0
+                  ? '$totalDone টি সম্পন্ন, $failedCount টি জমা হয়নি। যেগুলোর পরিমাণ এখনো আছে সেগুলো যাচাই করুন।'
+                  : '$failedCount টি কালেকশন জমা হয়নি। পরিমাণ ও হিসাব যাচাই করুন।'),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        } else if (totalDone > 0) {
           final msg = offlineCount > 0
               ? 'মোট $totalDone টি কালেকশন সম্পন্ন ($offlineCount টি অফলাইনে সংরক্ষিত)'
               : 'সকল $totalDone টি কালেকশন সফলভাবে সম্পন্ন হয়েছে!';
@@ -514,7 +541,10 @@ class _CollectionSheetScreenState extends ConsumerState<CollectionSheetScreen> {
       final collected = (row['collected'] ?? 0).toDouble();
       final overdue = (row['overdue'] ?? 0).toDouble();
       final due = (row['due'] ?? 0).toDouble();
-      final isPaid = status == 'paid' || (expected > 0 && collected >= expected) || (due <= 0 && collected > 0);
+      final isMonthlyFull = _frequency == 'monthly' &&
+          expected > 0 &&
+          (collected >= expected || (collected + 50 >= expected && (collected >= 2950 || due <= 50)));
+      final isPaid = status == 'paid' || (expected > 0 && collected >= expected) || isMonthlyFull || (due <= 0 && collected > 0);
 
       if (_statusFilter == 'due' && isPaid) return false;
       if (_statusFilter == 'paid' && !isPaid) return false;
@@ -536,7 +566,10 @@ class _CollectionSheetScreenState extends ConsumerState<CollectionSheetScreen> {
       final c = (r['collected'] ?? 0).toDouble();
       final e = (r['expected'] ?? 0).toDouble();
       final d = (r['due'] ?? 0).toDouble();
-      return !(s == 'paid' || (e > 0 && c >= e) || (d <= 0 && c > 0));
+      final isMonthlyFull = _frequency == 'monthly' &&
+          e > 0 &&
+          (c >= e || (c + 50 >= e && (c >= 2950 || d <= 50)));
+      return !(s == 'paid' || (e > 0 && c >= e) || isMonthlyFull || (d <= 0 && c > 0));
     }).toList();
 
     final dueCount = dueRows.length;
@@ -732,11 +765,15 @@ class _CollectionSheetScreenState extends ConsumerState<CollectionSheetScreen> {
     final accountNo = (row['account_no'] ?? '').toString();
     final phone = (row['phone'] ?? row['mobile'] ?? '').toString();
 
-    final isPaid = (status == 'paid' || (expected > 0 && collected >= expected) || (due <= 0 && collected > 0)) &&
+    final isMonthlyFull = _frequency == 'monthly' &&
+        expected > 0 &&
+        (collected >= expected || (collected + 50 >= expected && (collected >= 2950 || due <= 50)));
+
+    final isPaid = (status == 'paid' || (expected > 0 && collected >= expected) || isMonthlyFull || (due <= 0 && collected > 0)) &&
         !_forceShowInputIds.contains(accountId);
     final isSubmittingThis = _submittingIds.contains(accountId);
 
-    final suggestedAmount = due > 0 ? due : expected;
+    final suggestedAmount = isMonthlyFull ? 0.0 : (due > 0 ? due : expected);
     _amountControllers.putIfAbsent(
       accountId,
       () => TextEditingController(

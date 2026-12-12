@@ -123,7 +123,7 @@ class User extends Authenticatable
 
     public function isFieldOfficer(): bool
     {
-        return $this->hasRole('field_officer');
+        return $this->hasRole('field_officer') && ! $this->hasAnyRole(['super_admin', 'admin', 'manager', 'cashier', 'accountant']);
     }
 
     public function primaryRole(): ?string

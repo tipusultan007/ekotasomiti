@@ -33,6 +33,7 @@ class LoanRepayRequest extends FormRequest
             'txn_date' => 'nullable|date',
             'payment_method' => 'nullable|in:cash,bank,bkash,nagad,other',
             'notes' => 'nullable|string|max:255',
+            'local_id' => 'nullable|string|max:150',
         ];
     }
 }

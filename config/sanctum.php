@@ -50,7 +50,9 @@ return [
     |
     */
 
-    'expiration' => null,
+    // Mobile API tokens expire after 30 days by default (SANCTUM_TOKEN_EXPIRATION, minutes).
+    // Set to an empty value to disable expiry (not recommended for production).
+    'expiration' => env('SANCTUM_TOKEN_EXPIRATION', 60 * 24 * 30) ?: null,
 
     /*
     |--------------------------------------------------------------------------

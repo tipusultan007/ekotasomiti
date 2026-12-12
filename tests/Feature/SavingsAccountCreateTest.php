@@ -60,10 +60,10 @@ class SavingsAccountCreateTest extends TestCase
         ]);
 
         $response->assertSessionHasNoErrors();
-        $response->assertRedirect(route('savings.accounts.index'));
 
         $account = SavingsAccount::where('member_id', $this->member->id)->first();
         $this->assertNotNull($account);
+        $response->assertRedirect(route('savings.accounts.show', $account));
         $this->assertEquals('active', $account->status);
     }
 

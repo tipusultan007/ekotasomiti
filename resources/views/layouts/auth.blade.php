@@ -4,8 +4,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', __('Login')) - {{ \App\Models\Setting::get('org_name', config('app.name')) }}</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    @if (file_exists(public_path('build/manifest.json')))
+        @vite(['resources/css/admin-bundle.css'])
+    @else
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    @endif
     <link href="{{ asset('css/admin.css') }}" rel="stylesheet">
     <style>
         .auth-body {
@@ -55,6 +59,10 @@
         </div>
         @yield('content')
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    @if (file_exists(public_path('vendor/admin-bundle.js')))
+        <script src="{{ asset('vendor/admin-bundle.js') }}"></script>
+    @else
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    @endif
 </body>
 </html>

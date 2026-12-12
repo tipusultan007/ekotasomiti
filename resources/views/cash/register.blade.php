@@ -87,7 +87,7 @@
             <div class="card-header bg-white fw-semibold">{{ __('Record Cash Transaction') }}</div>
             <div class="card-body">
                 <form method="POST" action="{{ route('cash.register.transactions.store') }}" class="row g-3">
-                    @csrf
+                    @csrf @idempotencyKey
                     <input type="hidden" name="register_date" value="{{ $date }}">
                     <div class="col-md-3">
                         <label class="form-label">{{ __('Type') }}</label>

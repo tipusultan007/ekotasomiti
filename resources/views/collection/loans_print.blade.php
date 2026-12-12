@@ -23,7 +23,7 @@
 
     <table>
         <thead>
-            <tr><th>{{ __('Loan No') }}</th><th>{{ __('Member') }}</th><th class="amount">{{ __('Due Today') }}</th><th class="amount">{{ __('Overdue') }}</th><th class="amount">{{ __('Collected') }}</th><th class="amount">{{ __('Total Due') }}</th><th>{{ __('Signature') }}</th></tr>
+            <tr><th>{{ __('Loan No') }}</th><th>{{ __('Member') }}</th><th class="amount">{{ $frequency === 'monthly' ? __('Due This Month') : __('Due Today') }}</th><th class="amount">{{ __('Overdue') }}</th><th class="amount">{{ __('Collected') }}</th><th class="amount">{{ __('Fund') }}</th><th class="amount">{{ __('Total Due') }}</th><th>{{ __('Signature') }}</th></tr>
         </thead>
         <tbody>
             @foreach ($rows as $row)
@@ -33,6 +33,7 @@
                     <td class="amount">{{ number_format($row->due_today, 2) }}</td>
                     <td class="amount">{{ number_format($row->overdue, 2) }}</td>
                     <td class="amount">{{ number_format($row->collected, 2) }}</td>
+                    <td class="amount">{{ number_format($row->fund ?? 0, 2) }}</td>
                     <td class="amount">{{ number_format($row->total_due, 2) }}</td>
                     <td class="sig"></td>
                 </tr>
@@ -42,6 +43,7 @@
                 <td class="amount">{{ number_format($totals['due_today'], 2) }}</td>
                 <td class="amount">{{ number_format($totals['overdue'], 2) }}</td>
                 <td class="amount">{{ number_format($totals['collected'], 2) }}</td>
+                <td class="amount">{{ number_format($totals['fund'] ?? 0, 2) }}</td>
                 <td class="amount">{{ number_format($totals['total_due'], 2) }}</td>
                 <td></td>
             </tr>

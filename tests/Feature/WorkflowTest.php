@@ -88,10 +88,10 @@ class WorkflowTest extends TestCase
             'status' => 'active',
         ]);
         $accountResponse->assertSessionHasNoErrors();
-        $accountResponse->assertRedirect(route('savings.accounts.index'));
 
         $account = $member->savingsAccounts()->first();
         $this->assertNotNull($account);
+        $accountResponse->assertRedirect(route('savings.accounts.show', $account));
         $this->assertEquals('active', $account->status);
 
         $deposit = $this->post('/savings/deposits', [

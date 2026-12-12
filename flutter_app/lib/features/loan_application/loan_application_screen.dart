@@ -5,9 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../core/api/api_endpoints.dart';
 import '../../core/models/loan.dart';
-import '../../features/auth/auth_provider.dart';
 import '../../shared/helpers/currency_formatter.dart';
 import '../../shared/helpers/date_formatter.dart';
 import '../../shared/widgets/member_avatar.dart';
@@ -15,70 +13,11 @@ import '../../shared/widgets/app_drawer.dart';
 import '../../shared/widgets/app_bottom_nav.dart';
 import '../loans/loans_list_screen.dart';
 import '../loans/loan_detail_screen.dart';
+import 'loan_application_provider.dart';
+import 'widgets/loan_form_widgets.dart';
 
-final loanProductsProvider = FutureProvider<List<LoanProduct>>((ref) async {
-  final api = ref.read(apiClientProvider);
-  try {
-    final response = await api.dio.get(ApiEndpoints.loanProducts);
-    final rawData = (response.data as List?) ?? [];
-    return rawData.map((p) => LoanProduct.fromJson(Map<String, dynamic>.from(p as Map))).toList();
-  } catch (e) {
-    debugPrint('loanProductsProvider error: $e');
-    return [];
-  }
-});
-
-final membersSearchQueryProvider = StateProvider<String>((ref) => '');
-
-final membersSearchProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final search = ref.watch(membersSearchQueryProvider);
-  if (search.trim().isEmpty) return [];
-  final api = ref.read(apiClientProvider);
-  try {
-    final response = await api.dio.get(
-      ApiEndpoints.members,
-      queryParameters: {'search': search, 'per_page': '20', 'status': 'active'},
-    );
-    final rawData = (response.data['data'] as List?) ?? [];
-    return rawData.map((m) => Map<String, dynamic>.from(m as Map)).toList();
-  } catch (e) {
-    return [];
-  }
-});
-
-class GuarantorFieldGroup {
-  final TextEditingController name = TextEditingController();
-  final TextEditingController relation = TextEditingController();
-  final TextEditingController nid = TextEditingController();
-  final TextEditingController mobile = TextEditingController();
-  final TextEditingController address = TextEditingController();
-
-  void dispose() {
-    name.dispose();
-    relation.dispose();
-    nid.dispose();
-    mobile.dispose();
-    address.dispose();
-  }
-
-  Map<String, dynamic> toMap() => {
-        'name': name.text.trim(),
-        if (relation.text.trim().isNotEmpty) 'relationship': relation.text.trim(),
-        if (nid.text.trim().isNotEmpty) 'nid': nid.text.trim(),
-        if (mobile.text.trim().isNotEmpty) 'mobile': mobile.text.trim(),
-        if (address.text.trim().isNotEmpty) 'address': address.text.trim(),
-      };
-}
-
-class DocumentFieldGroup {
-  String type = 'nid';
-  final TextEditingController title = TextEditingController();
-  XFile? file;
-
-  void dispose() {
-    title.dispose();
-  }
-}
+export 'loan_application_provider.dart'
+    show loanProductsProvider, membersSearchQueryProvider, membersSearchProvider, GuarantorFieldGroup, DocumentFieldGroup;
 
 class LoanApplicationScreen extends ConsumerStatefulWidget {
   final int? initialMemberId;
@@ -141,9 +80,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
 
   Future<void> _loadInitialMember(int memberId) async {
     try {
-      final api = ref.read(apiClientProvider);
-      final response = await api.dio.get('${ApiEndpoints.members}/$memberId');
-      final data = response.data;
+      final data = await ref.read(loanApplicationRepositoryProvider).fetchMember(memberId);
       final m = data['member'] as Map<String, dynamic>?;
       if (m != null && mounted) {
         setState(() {
@@ -429,8 +366,6 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
     final nav = Navigator.of(context);
 
     try {
-      final api = ref.read(apiClientProvider);
-
       // Package multipart FormData
       final formData = FormData();
       formData.fields.addAll([
@@ -479,7 +414,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
         ));
       }
 
-      final response = await api.dio.post(ApiEndpoints.loanApplications, data: formData);
+      final response = await ref.read(loanApplicationRepositoryProvider).submit(formData);
       final loanNo = response.data['loan_no'] ?? '';
       final appNo = response.data['application_no'] ?? '';
 
@@ -938,27 +873,8 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
     );
   }
 
-  Widget _buildProductTag({required IconData icon, required String text}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 12, color: const Color(0xFF2563EB)),
-          const SizedBox(width: 4),
-          Text(
-            text,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildProductTag({required IconData icon, required String text}) =>
+      LoanProductTag(icon: icon, text: text);
 
   Widget _buildCalculationSection() {
     final amount = double.tryParse(_amountController.text) ?? 0.0;
@@ -1414,46 +1330,8 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
     required String label,
     required DateTime date,
     required ValueChanged<DateTime> onChanged,
-  }) {
-    return InkWell(
-      onTap: () async {
-        final picked = await showDatePicker(
-          context: context,
-          initialDate: date,
-          firstDate: DateTime(2020),
-          lastDate: DateTime(2035),
-        );
-        if (picked != null) onChanged(picked);
-      },
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade300),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
-            const SizedBox(height: 3),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    DateFormatter.display(date),
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                  ),
-                ),
-                Icon(Icons.calendar_today_outlined, size: 14, color: Colors.grey.shade500),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  }) =>
+      LoanDatePickerField(label: label, date: date, onChanged: onChanged);
 
   Widget _buildGuarantorsSection() {
     return Container(
@@ -1748,51 +1626,11 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
     );
   }
 
-  Widget _buildPurposeSection() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.notes_outlined, color: Color(0xFF2563EB), size: 18),
-              SizedBox(width: 8),
-              Text(
-                'উদ্দেশ্য ও মন্তব্য',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _purposeController,
-            style: const TextStyle(fontSize: 13),
-            decoration: _inputDeco('লোন গ্রহণের উদ্দেশ্য', 'যেমন: মুদি দোকান, গবাদি পশু পালন, কৃষি চাষাবাদ'),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _remarksController,
-            maxLines: 2,
-            style: const TextStyle(fontSize: 13),
-            decoration: _inputDeco('অতিরিক্ত মন্তব্য / নোট', 'আবেদন সম্পর্কে কোনো বিশেষ তথ্য থাকলে লিখুন...'),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildPurposeSection() => LoanPurposeSection(
+        purposeController: _purposeController,
+        remarksController: _remarksController,
+        inputDecoration: _inputDeco,
+      );
 
   InputDecoration _inputDeco(String label, String hint) {
     return InputDecoration(

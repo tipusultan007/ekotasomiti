@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureFieldOfficer;
+use App\Http\Middleware\EnsureIdempotentSubmission;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
@@ -26,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'field_officer' => EnsureFieldOfficer::class,
+            'idempotent' => EnsureIdempotentSubmission::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

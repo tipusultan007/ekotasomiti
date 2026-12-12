@@ -27,6 +27,11 @@ class SavingsTransaction extends Model
         ];
     }
 
+    public function getGrossDepositAmountAttribute(): float
+    {
+        return (float) ($this->gross_amount ?? (($this->amount ?? 0) + ($this->fund_amount ?? 0)));
+    }
+
     public function account(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(SavingsAccount::class, 'savings_account_id');

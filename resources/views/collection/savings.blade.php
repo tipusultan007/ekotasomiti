@@ -5,7 +5,8 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h4 class="mb-0">{{ __(ucfirst($frequency)) }} {{ __('Savings Collection') }}</h4>
-    <div>
+    <div class="d-flex gap-2">
+        <a href="{{ route('collection.savings.list', ['tab' => $frequency]) }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-list-check me-1"></i>{{ __('Collections List') }}</a>
         <a href="{{ route('collection.savings.print', $frequency) }}?date={{ $date }}&area_id={{ request('area_id') }}&account_id={{ request('account_id') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-printer me-1"></i>{{ __('Print') }}</a>
     </div>
 </div>
@@ -84,8 +85,22 @@
     </div>
     <div class="col-6 col-md">
         <div class="card shadow-sm"><div class="card-body">
-            <div class="text-muted small">{{ __('Collected') }}</div>
+            <div class="text-muted small">{{ $frequency === 'monthly' ? __('Collected This Month') : __('Collected') }}</div>
             <div class="fs-5 fw-bold text-success">৳{{ number_format($totals['collected'], 2) }}</div>
+            @if (($totals['fund'] ?? 0) > 0)
+                <div class="text-muted small" style="font-size: 0.72rem;">{{ __('Net Savings') }}: ৳{{ number_format($totals['net_savings'] ?? ($totals['collected'] - $totals['fund']), 2) }}</div>
+            @endif
+        </div></div>
+    </div>
+    <div class="col-6 col-md">
+        <div class="card shadow-sm"><div class="card-body">
+            <div class="text-muted small">{{ __('Welfare Fund') }}</div>
+            <div class="fs-5 fw-bold" style="color: #d97706;">৳{{ number_format($totals['fund'] ?? 0, 2) }}</div>
+            @if ($frequency === 'monthly' && ($totals['month_fund'] ?? 0) > ($totals['fund'] ?? 0))
+                <div class="text-muted small" style="font-size: 0.72rem;">{{ __('This Month') }}: ৳{{ number_format($totals['month_fund'], 2) }}</div>
+            @else
+                <div class="text-muted small" style="font-size: 0.72rem;">{{ __('Fund contributions') }}</div>
+            @endif
         </div></div>
     </div>
     <div class="col-6 col-md">
@@ -96,7 +111,7 @@
     </div>
     <div class="col-6 col-md">
         <div class="card shadow-sm"><div class="card-body">
-            <div class="text-muted small">{{ __('Collected') }}</div>
+            <div class="text-muted small">{{ __('Collected Count') }}</div>
             <div class="fs-5 fw-bold">{{ $totals['collectedCount'] }} / {{ $rows->count() }}</div>
         </div></div>
     </div>
@@ -123,7 +138,12 @@
                         <td>{{ $txn->txn_date->format('d-m-Y') }}</td>
                         <td class="fw-semibold">{{ $txn->account->account_no }}</td>
                         <td>{{ $txn->account->member->name }}</td>
-                        <td class="amount text-success">৳{{ number_format($txn->amount, 2) }}</td>
+                        <td class="amount text-success">
+                            <span class="fw-bold">৳{{ number_format($txn->gross_amount ?? $txn->amount, 2) }}</span>
+                            @if (($txn->fund_amount ?? 0) > 0)
+                                <small class="text-muted d-block" style="font-size: 0.72rem;">(৳{{ number_format($txn->amount, 2) }} + ৳{{ number_format($txn->fund_amount, 2) }} {{ __('Fund') }})</small>
+                            @endif
+                        </td>
                         <td class="text-muted small">{{ $txn->notes }}</td>
                         <td>{{ $txn->fieldOfficer?->name }}</td>
                         @if(auth()->user()->hasAnyRole(['admin', 'super_admin', 'manager']) || auth()->user()->can('reverse transactions'))

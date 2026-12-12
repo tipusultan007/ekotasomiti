@@ -16,6 +16,7 @@ class AuthController extends Controller
         $request->validate([
             'phone' => 'required|string',
             'password' => 'required|string',
+            'device_name' => 'nullable|string|max:100',
         ]);
 
         $user = User::where('phone', $request->phone)->first();
@@ -30,7 +31,17 @@ class AuthController extends Controller
             return response()->json(['message' => 'Your account has been deactivated.'], 403);
         }
 
-        $token = $user->createToken('mobile-app')->plainTextToken;
+        // One named token per device: logging in again on the same phone replaces
+        // its previous token instead of piling up never-used ones.
+        $deviceName = trim((string) $request->input('device_name')) ?: 'mobile-app';
+        $user->tokens()->where('name', $deviceName)->delete();
+
+        $minutes = config('sanctum.expiration');
+        $token = $user->createToken(
+            $deviceName,
+            ['*'],
+            $minutes ? now()->addMinutes((int) $minutes) : null
+        )->plainTextToken;
 
         $user->update(['last_login_at' => now()]);
 

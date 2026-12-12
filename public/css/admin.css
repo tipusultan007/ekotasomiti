@@ -144,6 +144,40 @@ body {
     box-shadow: 0 2px 8px rgba(37,99,235,.35);
 }
 
+.sidebar .dropdown-toggle-custom {
+    cursor: pointer;
+}
+.sidebar .dropdown-toggle-custom .sub-arrow {
+    font-size: 0.72rem;
+    transition: transform 0.2s ease;
+    opacity: 0.7;
+}
+.sidebar .dropdown-toggle-custom:not(.collapsed) .sub-arrow {
+    transform: rotate(180deg);
+    opacity: 1;
+}
+.sidebar .nav-sublink {
+    font-size: 0.82rem;
+    padding: 7px 12px;
+    margin: 1.5px 0 1.5px 8px;
+    color: #94a3b8;
+    border-left: 2px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0 8px 8px 0;
+    display: flex;
+    align-items: center;
+}
+.sidebar .nav-sublink:hover {
+    color: #fff;
+    border-left-color: #3b82f6;
+    background: rgba(255, 255, 255, 0.05);
+}
+.sidebar .nav-sublink.active {
+    color: #fff;
+    border-left-color: #3b82f6;
+    background: rgba(37, 99, 235, 0.22);
+    font-weight: 600;
+}
+
 /* ---------------- Typography & page header ---------------- */
 
 h4 { font-weight: 700; letter-spacing: -.01em; }

@@ -16,6 +16,7 @@ import '../../shared/widgets/app_loading_indicator.dart';
 import '../../shared/widgets/app_error_widget.dart';
 import '../../shared/widgets/connectivity_banner.dart';
 import '../../shared/widgets/app_drawer.dart';
+import '../../shared/helpers/amount_guard.dart';
 
 final savingsSheetProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, cacheKey) async {
   final api = ref.read(apiClientProvider);
@@ -114,7 +115,13 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
             final expected = (rows[i]['expected'] ?? 0).toDouble();
             final newCollected = prevCollected + amount;
             final newDue = (expected - newCollected).clamp(0.0, double.infinity);
-            final currentBal = (rows[i]['current_balance'] ?? 0).toDouble() + amount;
+            // For monthly savings, 50 tk is deducted per 3000 tk deposit for welfare fund
+            double balanceIncrement = amount;
+            if (_frequency == 'monthly' && amount >= 3000) {
+              final units = (amount / 3000).floor();
+              balanceIncrement = amount - (units * 50);
+            }
+            final currentBal = (rows[i]['current_balance'] ?? 0).toDouble() + balanceIncrement;
 
             rows[i]['collected'] = newCollected;
             rows[i]['due'] = newDue;
@@ -153,12 +160,16 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
       return;
     }
 
+    if (!await confirmUnusualAmount(context, amount: amount, reference: expected, isBn: isBn)) return;
+    if (!mounted) return;
+
     setState(() => _submittingIds.add(accountId));
     final messenger = ScaffoldMessenger.of(context);
 
     try {
       bool isSavedOffline = false;
-      final payload = {
+      final payload = <String, dynamic>{
+        'local_id': ref.read(syncServiceProvider.notifier).newLocalId(),
         'account_id': accountId,
         'amount': amount,
         'txn_date': _date,
@@ -469,7 +480,10 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
       final expected = (row['expected'] ?? 0).toDouble();
       final collected = (row['collected'] ?? 0).toDouble();
       final due = (row['due'] ?? 0).toDouble();
-      final isPaid = status == 'paid' || (expected > 0 && collected >= expected) || (due <= 0 && collected > 0);
+      final isMonthlyFull = _frequency == 'monthly' &&
+          expected > 0 &&
+          (collected >= expected || (collected + 50 >= expected && (collected >= 2950 || due <= 50)));
+      final isPaid = status == 'paid' || (expected > 0 && collected >= expected) || isMonthlyFull || (due <= 0 && collected > 0);
 
       if (_statusFilter == 'due' && isPaid) return false;
       if (_statusFilter == 'paid' && !isPaid) return false;
@@ -491,7 +505,10 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
       final c = (r['collected'] ?? 0).toDouble();
       final e = (r['expected'] ?? 0).toDouble();
       final d = (r['due'] ?? 0).toDouble();
-      return !(s == 'paid' || (e > 0 && c >= e) || (d <= 0 && c > 0));
+      final isMonthlyFull = _frequency == 'monthly' &&
+          e > 0 &&
+          (c >= e || (c + 50 >= e && (c >= 2950 || d <= 50)));
+      return !(s == 'paid' || (e > 0 && c >= e) || isMonthlyFull || (d <= 0 && c > 0));
     }).length;
 
     final paidCount = rows.length - dueCount;
@@ -695,11 +712,15 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
     final accountNo = (row['account_no'] ?? '').toString();
     final phone = (row['phone'] ?? row['mobile'] ?? '').toString();
 
-    final isPaid = (status == 'paid' || (expected > 0 && collected >= expected) || (due <= 0 && collected > 0)) &&
+    final isMonthlyFull = _frequency == 'monthly' &&
+        expected > 0 &&
+        (collected >= expected || (collected + 50 >= expected && (collected >= 2950 || due <= 50)));
+
+    final isPaid = (status == 'paid' || (expected > 0 && collected >= expected) || isMonthlyFull || (due <= 0 && collected > 0)) &&
         !_forceShowInputIds.contains(accountId);
     final isSubmittingThis = _submittingIds.contains(accountId);
 
-    final suggestedAmount = due > 0 ? due : expected;
+    final suggestedAmount = isMonthlyFull ? 0.0 : (due > 0 ? due : expected);
     _amountControllers.putIfAbsent(
       accountId,
       () => TextEditingController(

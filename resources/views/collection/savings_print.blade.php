@@ -23,7 +23,7 @@
 
     <table>
         <thead>
-            <tr><th>{{ __('Account No') }}</th><th>{{ __('Member') }}</th><th>{{ __('Program') }}</th><th class="amount">{{ __('Expected') }}</th><th class="amount">{{ __('Collected') }}</th><th class="amount">{{ __('Due') }}</th><th>{{ __('Signature') }}</th></tr>
+            <tr><th>{{ __('Account No') }}</th><th>{{ __('Member') }}</th><th>{{ __('Program') }}</th><th class="amount">{{ __('Expected') }}</th><th class="amount">{{ __('Collected') }}</th><th class="amount">{{ __('Fund') }}</th><th class="amount">{{ __('Due') }}</th><th>{{ __('Signature') }}</th></tr>
         </thead>
         <tbody>
             @foreach ($rows as $row)
@@ -33,6 +33,7 @@
                     <td>{{ $row->account->program->name }}</td>
                     <td class="amount">{{ number_format($row->expected, 2) }}</td>
                     <td class="amount">{{ number_format($row->collected, 2) }}</td>
+                    <td class="amount">{{ number_format($row->fund ?? 0, 2) }}</td>
                     <td class="amount">{{ number_format($row->due, 2) }}</td>
                     <td class="sig"></td>
                 </tr>
@@ -41,6 +42,7 @@
                 <td colspan="3">{{ __('Total') }}</td>
                 <td class="amount">{{ number_format($totals['expected'], 2) }}</td>
                 <td class="amount">{{ number_format($totals['collected'], 2) }}</td>
+                <td class="amount">{{ number_format($totals['fund'] ?? 0, 2) }}</td>
                 <td class="amount">{{ number_format($totals['due'], 2) }}</td>
                 <td></td>
             </tr>

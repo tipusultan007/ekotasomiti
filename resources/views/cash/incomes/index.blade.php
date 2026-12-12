@@ -12,7 +12,7 @@
     <div class="card-header bg-white fw-semibold">{{ __('Record Income') }}</div>
     <div class="card-body">
         <form method="POST" action="{{ route('cash.incomes.store') }}">
-            @csrf
+            @csrf @idempotencyKey
             <div class="row g-2 align-items-end">
                 <div class="col-md-2">
                     <label class="form-label">{{ __('Date') }}</label>

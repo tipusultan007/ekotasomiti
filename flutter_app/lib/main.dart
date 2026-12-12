@@ -3,12 +3,18 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
+import 'core/api/api_endpoints.dart';
+import 'core/api/token_storage.dart';
 import 'core/offline/hive_boxes.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Refuse to start with a missing / unsafe API host for dev & staging builds.
+  ApiEndpoints.assertConfigured();
+
   await HiveBoxes.init();
+  await TokenStorage.init();
 
   ErrorWidget.builder = (FlutterErrorDetails details) {
     return Material(

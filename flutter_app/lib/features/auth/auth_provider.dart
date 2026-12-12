@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
+import '../../core/api/token_storage.dart';
 import '../../core/models/user.dart';
 import '../../core/offline/hive_boxes.dart';
 
@@ -29,7 +30,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
   final Box _authBox = Hive.box(HiveBoxes.auth);
 
   AuthNotifier(this._apiClient) : super(_getInitialState(_apiClient, Hive.box(HiveBoxes.auth))) {
+    _apiClient.onUnauthorized = _onSessionExpired;
     _checkAuth();
+  }
+
+  /// Token rejected by server: drop credentials (offline queue is kept) and
+  /// return to the login screen with an explanation.
+  Future<void> _onSessionExpired() async {
+    if (state.status == AuthStatus.unauthenticated) return;
+    await _apiClient.clearToken();
+    await _authBox.clear();
+    state = AuthState(
+      status: AuthStatus.unauthenticated,
+      error: 'সেশনের মেয়াদ শেষ হয়েছে। আবার লগইন করুন। (Session expired, please log in again.)',
+    );
   }
 
   static AuthState _getInitialState(ApiClient apiClient, Box authBox) {
@@ -89,6 +103,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final response = await _apiClient.dio.post(ApiEndpoints.login, data: {
         'phone': phone,
         'password': password,
+        'device_name': TokenStorage.deviceName,
       });
 
       final token = response.data['token'] as String;

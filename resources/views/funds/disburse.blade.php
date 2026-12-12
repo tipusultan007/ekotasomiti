@@ -22,7 +22,7 @@
             </div>
             <div class="card-body">
                 <form method="POST" action="{{ route('funds.global-disburse') }}" id="disburseForm">
-                    @csrf
+                    @csrf @idempotencyKey
 
                     {{-- Fund Selection --}}
                     <div class="mb-3">

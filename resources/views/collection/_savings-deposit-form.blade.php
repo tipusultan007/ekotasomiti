@@ -18,7 +18,7 @@
     </div>
     <div class="card-body p-4">
         <form method="POST" action="{{ route('collection.savings.store', $frequency) }}" id="savingsDepositForm">
-            @csrf
+            @csrf @idempotencyKey
             @if ($officer)
                 <input type="hidden" name="field_officer_id" value="{{ $officer->id }}">
             @endif

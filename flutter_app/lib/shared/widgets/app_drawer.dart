@@ -65,7 +65,7 @@ class AppDrawer extends ConsumerWidget {
                   title: l10n.memberOnboarding,
                   icon: Icons.how_to_reg_rounded,
                   color: const Color(0xFF0284C7),
-                  badge: context.isBn ? 'একত্রে' : 'All-in-1',
+                  badge: l10n.allInOne,
                   onTap: () => _push(context, const OnboardingScreen()),
                 ),
                 _buildDrawerItem(
@@ -180,7 +180,7 @@ class AppDrawer extends ConsumerWidget {
     );
   }
 
-  String _formatRole(String role, AppStrings l10n) {
+  String _formatRole(String role, AppLocalizations l10n) {
     switch (role.toLowerCase()) {
       case 'super_admin':
         return 'Super Admin';
@@ -199,7 +199,7 @@ class AppDrawer extends ConsumerWidget {
     }
   }
 
-  Widget _buildHeader(BuildContext context, String userName, String userPhone, String? userRole, AppStrings l10n) {
+  Widget _buildHeader(BuildContext context, String userName, String userPhone, String? userRole, AppLocalizations l10n) {
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
@@ -401,7 +401,7 @@ class AppDrawer extends ConsumerWidget {
     );
   }
 
-  Widget _buildFooter(BuildContext context, WidgetRef ref, AppStrings l10n) {
+  Widget _buildFooter(BuildContext context, WidgetRef ref, AppLocalizations l10n) {
     final syncState = ref.watch(syncServiceProvider);
 
     return Container(

@@ -7,7 +7,7 @@
     <div class="card-header bg-white fw-semibold">{{ $expense->exists ? __('Edit Expense') : __('Record Expense') }}</div>
     <div class="card-body">
         <form method="POST" action="{{ $expense->exists ? route('cash.expenses.update', $expense) : route('cash.expenses.store') }}">
-            @csrf
+            @csrf @idempotencyKey
             @if ($expense->exists) @method('PUT') @endif
             <div class="row g-3">
                 <div class="col-md-6">

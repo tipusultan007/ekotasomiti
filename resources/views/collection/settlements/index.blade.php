@@ -34,7 +34,7 @@
                             @can('manage settlements')
                                 @if ($settlement->status === 'submitted')
                                     <form method="POST" action="{{ route('collection.settlements.receive', $settlement) }}" class="d-inline">
-                                        @csrf
+                                        @csrf @idempotencyKey
                                         <button class="btn btn-sm btn-outline-success" title="{{ __('Receive cash') }}"><i class="bi bi-cash"></i></button>
                                     </form>
                                 @endif

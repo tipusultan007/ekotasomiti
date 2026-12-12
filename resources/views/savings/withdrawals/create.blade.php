@@ -7,7 +7,7 @@
     <div class="card-header bg-white fw-semibold">{{ __('Record Savings Withdrawal') }}</div>
     <div class="card-body">
         <form method="POST" action="{{ route('savings.withdrawals.store') }}">
-            @csrf
+            @csrf @idempotencyKey
 
             <div class="mb-3">
                 <label class="form-label">{{ __('Account') }} <span class="text-danger">*</span></label>

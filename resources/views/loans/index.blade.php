@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', __('Active Loans'))
+@section('title', __('Loan Accounts List'))
 
 @push('styles')
 <style>
@@ -11,34 +11,127 @@
 @endpush
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="mb-0">{{ __('Active Loans') }}</h4>
-    <div class="d-flex gap-2">
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+    <div>
+        <h4 class="mb-1 fw-bold text-dark d-flex align-items-center gap-2">
+            <span class="p-2 rounded-3 bg-success-subtle text-success d-inline-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                <i class="bi bi-cash-stack fs-5"></i>
+            </span>
+            <span>{{ __('Loan Accounts List') }}</span>
+        </h4>
+        <div class="text-muted small">{{ __('Manage all member loan accounts, track disbursements, installments, and outstanding balances') }}</div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
         @can('manage loan applications')
-            <a href="{{ route('loans.applications.index') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-file-earmark-text me-1"></i>{{ __('Applications') }}</a>
+            <a href="{{ route('loans.applications.index') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
+                <i class="bi bi-file-earmark-text me-1"></i>{{ __('Applications') }}
+            </a>
         @endcan
-        <a href="{{ route('loans.applications.create') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>{{ __('New Application') }}</a>
+        <a href="{{ route('loans.applications.create') }}" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold shadow-sm">
+            <i class="bi bi-plus-lg me-1"></i>{{ __('New Application') }}
+        </a>
     </div>
 </div>
 
-<div class="row g-3 mb-3">
+<div class="row g-3 mb-4">
     <div class="col-md-4">
-        <div class="card shadow-sm"><div class="card-body">
-            <div class="text-muted small">{{ __('Active Loans') }}</div>
-            <div class="fs-5 fw-bold">{{ $stats['totalDisbursed'] }}</div>
-        </div></div>
+        <div class="card shadow-sm border-0 h-100" style="border-radius: 14px; border-left: 4px solid #3b82f6 !important;">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-muted small fw-semibold">{{ __('Active Loans') }}</span>
+                    <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1"><i class="bi bi-credit-card"></i></span>
+                </div>
+                <div class="fs-4 fw-bold text-dark">{{ $stats['totalDisbursed'] }}</div>
+                <div class="text-muted small" style="font-size: 0.75rem;">{{ __('Disbursed and active') }}</div>
+            </div>
+        </div>
     </div>
     <div class="col-md-4">
-        <div class="card shadow-sm"><div class="card-body">
-            <div class="text-muted small">{{ __('Total Outstanding') }}</div>
-            <div class="fs-5 fw-bold text-danger">৳{{ number_format($stats['totalOutstanding'], 2) }}</div>
-        </div></div>
+        <div class="card shadow-sm border-0 h-100" style="border-radius: 14px; border-left: 4px solid #ef4444 !important;">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-muted small fw-semibold">{{ __('Total Outstanding') }}</span>
+                    <span class="badge bg-danger-subtle text-danger rounded-pill px-2 py-1"><i class="bi bi-cash"></i></span>
+                </div>
+                <div class="fs-4 fw-bold text-danger">৳{{ number_format($stats['totalOutstanding'], 2) }}</div>
+                <div class="text-muted small" style="font-size: 0.75rem;">{{ __('Remaining balance') }}</div>
+            </div>
+        </div>
     </div>
     <div class="col-md-4">
-        <div class="card shadow-sm"><div class="card-body">
-            <div class="text-muted small">{{ __('Overdue Loans') }}</div>
-            <div class="fs-5 fw-bold text-warning">{{ $stats['totalOverdue'] }}</div>
-        </div></div>
+        <div class="card shadow-sm border-0 h-100" style="border-radius: 14px; border-left: 4px solid #f59e0b !important;">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-muted small fw-semibold">{{ __('Overdue Loans') }}</span>
+                    <span class="badge bg-warning-subtle text-warning rounded-pill px-2 py-1"><i class="bi bi-exclamation-triangle"></i></span>
+                </div>
+                <div class="fs-4 fw-bold text-warning">{{ $stats['totalOverdue'] }}</div>
+                <div class="text-muted small" style="font-size: 0.75rem;">{{ __('Requires collection follow-up') }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- SEARCH & FILTER FORM --}}
+<div class="card shadow-sm border-0 mb-4" style="border-radius: 14px;">
+    <div class="card-body p-3 p-md-4">
+        <form method="GET" action="{{ route('loans.index') }}">
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label class="form-label text-muted small fw-semibold mb-1">{{ __('Search') }}</label>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-search"></i></span>
+                        <input type="text" name="search" class="form-control border-start-0" placeholder="{{ __('Loan No, Name, Mobile, Member No...') }}" value="{{ request('search') }}">
+                    </div>
+                </div>
+                <div class="col-6 col-sm-6 col-md-2">
+                    <label class="form-label text-muted small fw-semibold mb-1">{{ __('Frequency') }}</label>
+                    <select name="frequency" class="form-select form-select-sm">
+                        <option value="">{{ __('All Frequencies') }}</option>
+                        <option value="daily" @selected(request('frequency') === 'daily')>{{ __('Daily Loan') }}</option>
+                        <option value="weekly" @selected(request('frequency') === 'weekly')>{{ __('Weekly Loan') }}</option>
+                        <option value="monthly" @selected(request('frequency') === 'monthly')>{{ __('Monthly Loan') }}</option>
+                    </select>
+                </div>
+                <div class="col-6 col-sm-6 col-md-2">
+                    <label class="form-label text-muted small fw-semibold mb-1">{{ __('Product') }}</label>
+                    <select name="product_id" class="form-select form-select-sm">
+                        <option value="">{{ __('All Products') }}</option>
+                        @foreach ($products as $product)
+                            <option value="{{ $product->id }}" @selected(request('product_id') == $product->id)>{{ $product->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-6 col-sm-6 col-md-2">
+                    <label class="form-label text-muted small fw-semibold mb-1">{{ __('Area') }}</label>
+                    <select name="area_id" class="form-select form-select-sm">
+                        <option value="">{{ __('All Areas') }}</option>
+                        @foreach ($areas as $area)
+                            <option value="{{ $area->id }}" @selected(request('area_id') == $area->id)>{{ $area->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-6 col-sm-6 col-md-2">
+                    <label class="form-label text-muted small fw-semibold mb-1">{{ __('Status') }}</label>
+                    <select name="status" class="form-select form-select-sm">
+                        <option value="">{{ __('All Status') }}</option>
+                        <option value="active" @selected(request('status') === 'active')>{{ __('Active') }}</option>
+                        <option value="disbursed" @selected(request('status') === 'disbursed')>{{ __('Disbursed') }}</option>
+                        <option value="overdue" @selected(request('status') === 'overdue')>{{ __('Overdue') }}</option>
+                    </select>
+                </div>
+                <div class="col-12 col-sm-6 col-md-1 d-flex gap-1">
+                    <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold" title="{{ __('Apply Filters') }}">
+                        <i class="bi bi-funnel-fill"></i>
+                    </button>
+                    @if (request()->hasAny(['search', 'frequency', 'product_id', 'area_id', 'status', 'field_officer_id']))
+                        <a href="{{ route('loans.index') }}" class="btn btn-outline-secondary btn-sm" title="{{ __('Reset') }}">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    @endif
+                </div>
+            </div>
+        </form>
     </div>
 </div>
 

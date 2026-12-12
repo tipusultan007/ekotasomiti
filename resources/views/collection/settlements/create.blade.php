@@ -17,7 +17,7 @@
         @endif
 
         <form method="POST" action="{{ route('collection.settlements.store') }}">
-            @csrf
+            @csrf @idempotencyKey
 
             <div class="row g-3">
                 <div class="col-md-6">

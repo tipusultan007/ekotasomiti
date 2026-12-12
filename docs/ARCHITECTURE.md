@@ -1,0 +1,114 @@
+# Architecture
+
+## 1. System overview
+
+```
+┌──────────────────────┐        HTTPS (session + CSRF)      ┌───────────────────────────┐
+│ Web admin (Blade +   │ ─────────────────────────────────▶ │                           │
+│ Bootstrap, jQuery,   │                                    │  Laravel 13 application   │
+│ Select2, SweetAlert) │                                    │  ─ Controllers (web/api)  │
+└──────────────────────┘                                    │  ─ Policies + permissions │
+                                                            │  ─ Services (money logic) │
+┌──────────────────────┐   HTTPS /api (Sanctum bearer)      │  ─ AuditLog               │
+│ Flutter app          │ ─────────────────────────────────▶ │                           │
+│ Riverpod · Dio · Hive│ ◀── JSON (Api\* Resources) ─────── └─────────────┬─────────────┘
+│ offline queue        │                                                  │
+└──────────────────────┘                                            MySQL (InnoDB)
+```
+
+## 2. Code layout
+
+```
+app/
+  Http/Controllers/
+    Admin/        areas, users & field officers, settings, permissions
+    Member/       members, documents, nominees, statements
+    Savings/      programs, accounts, deposits, withdrawals, receipts
+    Loan/         products, applications, loans, repayments, write-off
+    Collection/   collection sheets (savings/loans), settlements
+    Cash/         cash register, income/expense (+categories), bank accounts
+    Fund/         welfare & other funds
+    Reports/      all reports + PDF/CSV export
+    Api/          mobile endpoints (mirror of the above, scoped to the officer)
+  Services/       ALL balance-changing logic lives here (see §4)
+  Policies/       per-model authorization
+  Models/         Eloquent models (+ AuditLog::record helper)
+resources/views/  Blade views, grouped like the controllers
+lang/bn.json      Bengali UI strings (English is the key)
+flutter_app/lib/
+  core/           api client, endpoints, models, Hive boxes, offline sync, theme
+  features/       one folder per screen group (auth, dashboard, collection, members, …)
+  shared/         helpers (currency, dates, errors, amount guard) and reusable widgets
+  l10n/           app_bn.arb / app_en.arb
+```
+
+## 3. Roles & permissions
+
+Roles (spatie/laravel-permission): **super_admin, admin, manager, cashier, accountant, field_officer**.
+Permissions are seeded in `DatabaseSeeder` (e.g. `manage members`, `make deposits`,
+`reverse transactions`, `view reports`) and can be re-assigned in **Settings → Permissions**.
+
+- Field officers only see members/accounts in their **assigned areas** (`User::officerAreaIds()`).
+- Staff roles (super_admin, admin, manager, cashier) may use the mobile app for any area.
+- The mobile API is guarded by `auth:sanctum` + `field_officer` middleware (`canAccessMobileApp()`).
+
+## 4. Money flow (services)
+
+| Service | Responsibility |
+|---|---|
+| `SavingsTransactionService` | deposits (with welfare-fund split), withdrawals, reversals, balance-after |
+| `LoanDisbursementService` | disbursement, schedule generation, cash-out entry |
+| `LoanScheduleService` | installment schedule (flat / reducing, daily/weekly/monthly) |
+| `LoanRepaymentService` | records the repayment (+ optional welfare-fund amount on top), allocates it to the oldest unpaid installments first — interest, then principal — and updates the schedule |
+| `CashTransactionService` | cash-register entries for every money movement |
+| `CashSettlementService` | field-officer cash hand-over to the office |
+| `FundService` | fund contributions & disbursements |
+| `AccountNumberService` | gap-free, locked sequences for member/account/transaction numbers |
+
+Rules:
+1. Controllers never update balances directly; they call a service inside a DB transaction.
+2. Transactions are never hard-edited silently: edits/deletes/reversals go through the service
+   and are written to `audit_logs`.
+3. Every collection also writes a cash-register entry so the daily cash book always balances.
+
+### Account numbers
+
+`AccountNumberService` uses a row-locked `account_sequences` table. The format comes from the
+`account_number_format` setting (tokens `{prefix}`, `{sequence}`, `{year}`, `{area}`), default
+`{prefix}-{sequence}` with a 6-digit zero-padded sequence.
+
+## 5. Offline sync (mobile)
+
+```
+Officer taps "Collect"
+   │  local_id generated first (same id for every retry)
+   │  online? ── yes ─▶ POST /collection/savings/deposit | /collection/loans/repay  (with local_id)
+   │                      └─ network error ─┐
+   └─ no ───────────────────────────────────┴─▶ Hive box `pending_sync`
+                                                 { local_id, endpoint, data, title, timestamp }
+Connectivity restored / periodic timer / manual "Sync now"
+   └─▶ POST /collection/sync  { collections: [ {local_id, type, amount, …} ] }
+          server: for each item → lock(officer, local_id)
+                                → already posted with reference "offline:<local_id>"? return it (duplicate: true)
+                                → else post via service with reference = "offline:<local_id>"
+          client: removes items whose result is success; failed ones stay with the error message
+```
+
+Why it is duplicate-safe:
+- `local_id` is a random, device-generated id stored with the queued item (not the Hive key).
+- If the batch request times out after the server committed, the client **keeps** the items
+  and retries the same batch later; the server recognises the `local_id` and does not re-post.
+- The client falls back to one-by-one POSTs **only** if the server has no batch endpoint (404/405).
+- The id is created **before** the first online attempt, so an online POST that timed out after the
+  server saved it and was then queued offline is recognised by the batch and not posted again.
+- Only network errors (no response / 5xx) are queued; validation errors (422) are shown to the officer.
+
+Session expiry: any 401 from the API clears the token and returns to the login screen;
+the offline queue is preserved and syncs after the next login.
+
+## 6. Localization
+
+- Web: `__('English text')` with translations in `lang/bn.json`; locale stored in session
+  (`/language/{bn|en}`, `SetLocale` middleware).
+- Mobile: ARB files (`lib/l10n`) via `context.l10n`, plus `AppStrings` and inline `isBn ? … : …`
+  (consolidation is on the roadmap — see REVIEW.md).

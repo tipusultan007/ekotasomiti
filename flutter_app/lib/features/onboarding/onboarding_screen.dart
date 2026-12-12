@@ -4,12 +4,10 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../core/api/api_endpoints.dart';
 import '../../core/models/loan.dart';
 import '../../core/models/member.dart';
 import '../../core/models/savings.dart';
-import '../../features/auth/auth_provider.dart';
-import '../../features/loan_application/loan_application_screen.dart';
+import '../../features/loan_application/loan_application_provider.dart';
 import '../../features/loans/loans_list_screen.dart';
 import '../../features/members/member_create_screen.dart';
 import '../../features/members/member_detail_screen.dart';
@@ -21,36 +19,8 @@ import '../../shared/helpers/currency_formatter.dart';
 import '../../shared/helpers/date_formatter.dart';
 import '../../shared/widgets/app_drawer.dart';
 import '../../shared/widgets/connectivity_banner.dart';
-
-class OnboardingNomineeGroup {
-  final TextEditingController name = TextEditingController();
-  final TextEditingController relationship = TextEditingController();
-  final TextEditingController nid = TextEditingController();
-  final TextEditingController mobile = TextEditingController();
-  final TextEditingController percentage = TextEditingController(text: '100');
-
-  void dispose() {
-    name.dispose();
-    relationship.dispose();
-    nid.dispose();
-    mobile.dispose();
-    percentage.dispose();
-  }
-}
-
-class OnboardingGuarantorGroup {
-  final TextEditingController name = TextEditingController();
-  final TextEditingController relationship = TextEditingController();
-  final TextEditingController nid = TextEditingController();
-  final TextEditingController mobile = TextEditingController();
-
-  void dispose() {
-    name.dispose();
-    relationship.dispose();
-    nid.dispose();
-    mobile.dispose();
-  }
-}
+import 'onboarding_repository.dart';
+import 'widgets/onboarding_form_widgets.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -444,7 +414,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     setState(() => _isSaving = true);
 
     try {
-      final api = ref.read(apiClientProvider);
       final formData = FormData();
 
       // Member fields
@@ -546,7 +515,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         formData.fields.add(const MapEntry('loan[create_loan]', '0'));
       }
 
-      final response = await api.dio.post(ApiEndpoints.onboarding, data: formData);
+      final response = await ref.read(onboardingRepositoryProvider).submit(formData);
 
       // Invalidate relevant providers to sync cache
       ref.invalidate(membersProvider);
@@ -812,7 +781,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Header Banner Info Card
-                    _buildBannerCard(isBn),
+                    OnboardingBannerCard(isBn: isBn),
                     const SizedBox(height: 16),
 
                     // 1. Member Information Card
@@ -837,58 +806,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ],
                 ),
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBannerCard(bool isBn) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF2563EB).withValues(alpha: 0.25),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.15),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.how_to_reg_rounded, color: Colors.white, size: 28),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isBn ? 'সদস্য অনবোর্ডিং প্রসেস' : 'Unified Member Onboarding',
-                  style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  isBn
-                      ? 'একই ফরমে নতুন সদস্য যোগ করুন এবং তাদের সঞ্চয় হিসাব ও ঐচ্ছিক ঋণ চালু করুন।'
-                      : 'Register a member and configure their savings & loan in a single step.',
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 11),
-                ),
-              ],
             ),
           ),
         ],
@@ -2016,187 +1933,42 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  Widget _buildRepaymentBox(String title, String value, Color color, {bool isHighlight = false}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: isHighlight ? color.withValues(alpha: 0.4) : const Color(0xFFE2E8F0)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Text(title, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildRepaymentBox(String title, String value, Color color, {bool isHighlight = false}) =>
+      OnboardingRepaymentBox(title: title, value: value, color: color, isHighlight: isHighlight);
 
-  // ----------------------------------------------------
-  // SECTION 5: Action Buttons
-  // ----------------------------------------------------
-  Widget _buildActionButtons(bool isBn) {
-    return Row(
-      children: [
-        Expanded(
-          flex: 1,
-          child: OutlinedButton(
-            onPressed: _isSaving ? null : () => Navigator.pop(context),
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              side: const BorderSide(color: Color(0xFFCBD5E1)),
-            ),
-            child: Text(
-              isBn ? 'বাতিল' : 'Cancel',
-              style: const TextStyle(fontSize: 14, color: Color(0xFF475569), fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          flex: 2,
-          child: ElevatedButton(
-            onPressed: _isSaving ? null : _submit,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2563EB),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              elevation: 2,
-            ),
-            child: _isSaving
-                ? const SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                  )
-                : Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.check_circle_outline_rounded, size: 18),
-                      const SizedBox(width: 8),
-                      Text(
-                        isBn ? 'সদস্য ও অ্যাকাউন্ট তৈরি করুন' : 'Create Member & Accounts',
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _buildActionButtons(bool isBn) => OnboardingActionButtons(
+        isSaving: _isSaving,
+        onCancel: () => Navigator.pop(context),
+        onSubmit: _submit,
+      );
 
-  // ----------------------------------------------------
-  // Helpers
-  // ----------------------------------------------------
   Widget _buildFormCard({
     required String title,
     required IconData icon,
     required Color iconColor,
     required Widget child,
     Widget? trailingAction,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      color: iconColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(icon, color: iconColor, size: 18),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    title,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                  ),
-                ],
-              ),
-              ?trailingAction,
-            ],
-          ),
-          const SizedBox(height: 16),
-          child,
-        ],
-      ),
-    );
-  }
+  }) =>
+      OnboardingFormCard(
+        title: title,
+        icon: icon,
+        iconColor: iconColor,
+        trailingAction: trailingAction,
+        child: child,
+      );
 
   Widget _buildDatePickerField({
     required String label,
     required DateTime? selectedDate,
     required VoidCallback onTap,
     String? placeholder,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
-        ),
-        const SizedBox(height: 6),
-        InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFCBD5E1)),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  selectedDate != null ? DateFormatter.display(selectedDate) : (placeholder ?? 'Select date'),
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: selectedDate != null ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
-                  ),
-                ),
-                const Icon(Icons.calendar_month_outlined, size: 18, color: Color(0xFF64748B)),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+  }) =>
+      OnboardingDateField(
+        label: label,
+        selectedDate: selectedDate,
+        onTap: onTap,
+        placeholder: placeholder,
+      );
 
   InputDecoration _inputDecoration({
     String? label,

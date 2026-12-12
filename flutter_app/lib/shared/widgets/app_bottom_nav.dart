@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/theme/app_theme.dart';
 import '../../shared/helpers/app_strings.dart';
 import '../../features/navigation/main_navigation_screen.dart';
 
@@ -12,10 +13,12 @@ class AppBottomNav extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final int activeIndex = currentIndex ?? ref.watch(bottomNavIndexProvider);
     final l10n = context.l10n;
+    final colors = context.colors;
+    final sem = context.semanticColors;
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.06),
@@ -23,8 +26,8 @@ class AppBottomNav extends ConsumerWidget {
             offset: const Offset(0, -4),
           ),
         ],
-        border: const Border(
-          top: BorderSide(color: Color(0xFFF1F5F9), width: 1.5),
+        border: Border(
+          top: BorderSide(color: sem.borderSubtle, width: 1.5),
         ),
       ),
       child: SafeArea(
@@ -42,7 +45,7 @@ class AppBottomNav extends ConsumerWidget {
                 icon: Icons.dashboard_outlined,
                 activeIcon: Icons.dashboard_rounded,
                 label: l10n.navHome,
-                activeColor: const Color(0xFF2563EB),
+                activeColor: colors.primary,
               ),
               _buildNavItem(
                 context,
@@ -52,7 +55,7 @@ class AppBottomNav extends ConsumerWidget {
                 icon: Icons.savings_outlined,
                 activeIcon: Icons.savings_rounded,
                 label: l10n.navSavings,
-                activeColor: const Color(0xFF2563EB),
+                activeColor: colors.primary,
               ),
               _buildNavItem(
                 context,
@@ -62,7 +65,7 @@ class AppBottomNav extends ConsumerWidget {
                 icon: Icons.monetization_on_outlined,
                 activeIcon: Icons.monetization_on_rounded,
                 label: l10n.navLoans,
-                activeColor: const Color(0xFF0D9488),
+                activeColor: sem.success,
               ),
               _buildNavItem(
                 context,
@@ -72,7 +75,7 @@ class AppBottomNav extends ConsumerWidget {
                 icon: Icons.people_outline_rounded,
                 activeIcon: Icons.people_alt_rounded,
                 label: l10n.navMembers,
-                activeColor: const Color(0xFF4F46E5),
+                activeColor: colors.secondary,
               ),
               _buildNavItem(
                 context,
@@ -82,7 +85,7 @@ class AppBottomNav extends ConsumerWidget {
                 icon: Icons.receipt_long_outlined,
                 activeIcon: Icons.receipt_long_rounded,
                 label: l10n.navClosing,
-                activeColor: const Color(0xFFD97706),
+                activeColor: sem.warning,
               ),
             ],
           ),
@@ -131,7 +134,7 @@ class AppBottomNav extends ConsumerWidget {
                 ),
                 child: Icon(
                   isSelected ? activeIcon : icon,
-                  color: isSelected ? activeColor : const Color(0xFF64748B),
+                  color: isSelected ? activeColor : context.semanticColors.textMuted,
                   size: 22,
                 ),
               ),
@@ -141,7 +144,7 @@ class AppBottomNav extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: isSelected ? activeColor : const Color(0xFF64748B),
+                  color: isSelected ? activeColor : context.semanticColors.textMuted,
                   letterSpacing: isSelected ? -0.2 : 0,
                 ),
               ),

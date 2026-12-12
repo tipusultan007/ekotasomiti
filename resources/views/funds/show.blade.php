@@ -199,7 +199,7 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <form method="POST" action="{{ route('funds.disburse', $fund) }}">
-                @csrf
+                @csrf @idempotencyKey
                 <div class="modal-header">
                     <h5 class="modal-title"><i class="bi bi-arrow-up-right-circle text-danger me-2"></i>{{ __('Disburse from :name', ['name' => $fund->name]) }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -265,7 +265,7 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <form method="POST" action="{{ route('funds.contribute', $fund) }}">
-                @csrf
+                @csrf @idempotencyKey
                 <div class="modal-header">
                     <h5 class="modal-title"><i class="bi bi-arrow-down-left-circle text-success me-2"></i>{{ __('Direct Contribution to :name', ['name' => $fund->name]) }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>

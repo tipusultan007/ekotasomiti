@@ -8,9 +8,9 @@ use App\Models\AuditLog;
 use App\Models\Member;
 use App\Models\MemberDocument;
 use App\Models\MemberNominee;
+use App\Models\User;
 use App\Services\AccountNumberService;
 use App\Services\PdfService;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -158,6 +158,7 @@ class MemberController extends Controller
             'area', 'fieldOfficer', 'nominees', 'documents',
             'savingsAccounts.program',
             'loans.product',
+            'loanApplications.product',
         ]);
 
         return view('members.show', compact('member'));

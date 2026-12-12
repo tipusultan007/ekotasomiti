@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Loan;
 
 use App\Http\Controllers\Controller;
+use App\Models\Area;
 use App\Models\AuditLog;
 use App\Models\Loan;
+use App\Models\LoanProduct;
 use App\Models\LoanTransaction;
+use App\Models\User;
 use App\Services\LoanRepaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -29,10 +32,22 @@ class LoanController extends Controller
         if ($request->filled('area_id')) {
             $query->where('area_id', $request->input('area_id'));
         }
+        if ($request->filled('frequency')) {
+            $query->where('frequency', $request->input('frequency'));
+        }
+        if ($request->filled('product_id')) {
+            $query->where('loan_product_id', $request->input('product_id'));
+        }
+        if ($request->filled('field_officer_id')) {
+            $query->where('field_officer_id', $request->input('field_officer_id'));
+        }
         if ($request->filled('search')) {
-            $query->where(function ($q) use ($request) {
-                $q->where('loan_no', 'like', "%{$request->input('search')}%")
-                    ->orWhereHas('member', fn ($m) => $m->where('name', 'like', "%{$request->input('search')}%"));
+            $term = trim($request->input('search'));
+            $query->where(function ($q) use ($term) {
+                $q->where('loan_no', 'like', "%{$term}%")
+                    ->orWhereHas('member', fn ($m) => $m->where('name', 'like', "%{$term}%")
+                        ->orWhere('member_no', 'like', "%{$term}%")
+                        ->orWhere('mobile', 'like', "%{$term}%"));
             });
         }
 
@@ -49,7 +64,13 @@ class LoanController extends Controller
             'totalOverdue' => (clone $statsScope)->where('status', 'overdue')->count(),
         ];
 
-        return view('loans.index', compact('loans', 'stats'));
+        $areas = auth()->user()->isFieldOfficer()
+            ? Area::whereIn('id', auth()->user()->officerAreaIds())->orderBy('name')->get()
+            : Area::orderBy('name')->get();
+        $products = LoanProduct::where('status', 'active')->orderBy('name')->get();
+        $officers = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['field_officer', 'admin', 'super_admin', 'manager']))->orderBy('name')->get();
+
+        return view('loans.index', compact('loans', 'stats', 'areas', 'products', 'officers'));
     }
 
     public function overdue(Request $request)
@@ -248,13 +269,15 @@ class LoanController extends Controller
             $data['collection_date'] = $data['txn_date'] ?? now()->toDateString();
         }
 
+        $before = $transaction->only(['amount', 'gross_amount', 'fund_amount', 'collection_date', 'notes']);
+
         try {
             $txn = app(LoanRepaymentService::class)->update($transaction, $data);
         } catch (\RuntimeException $e) {
             return back()->with('error', __($e->getMessage()));
         }
 
-        AuditLog::record('loan_repayment.edited', $txn, [], $txn->toArray());
+        AuditLog::record('loan_repayment.edited', $txn, $before, $txn->fresh()->only(['amount', 'gross_amount', 'fund_amount', 'collection_date', 'notes']));
 
         return back()->with('success', __('Loan repayment :no updated successfully.', ['no' => $txn->txn_no]));
     }

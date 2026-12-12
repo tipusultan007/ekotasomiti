@@ -35,7 +35,7 @@
                     <tr class="collapse" id="txn{{ $account->id }}">
                         <td colspan="7" class="bg-light">
                             <form method="POST" action="{{ route('bank-accounts.transactions.store', $account) }}" class="row g-2 align-items-end">
-                                @csrf
+                                @csrf @idempotencyKey
                                 <div class="col-md-2">
                                     <label class="form-label">{{ __('Type') }}</label>
                                     <select name="type" class="form-select">

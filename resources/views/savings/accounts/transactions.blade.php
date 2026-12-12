@@ -169,7 +169,7 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <form method="POST" action="{{ route('savings.deposits.store') }}" id="depositForm">
-                @csrf
+                @csrf @idempotencyKey
                 <input type="hidden" name="account_id" value="{{ $account->id }}">
                 <div class="modal-header">
                     <h5 class="modal-title"><i class="bi bi-cash-coin text-success me-1"></i>{{ __('Record Savings Deposit') }}</h5>
@@ -220,7 +220,7 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <form method="POST" action="{{ route('savings.withdrawals.store') }}" id="withdrawForm">
-                @csrf
+                @csrf @idempotencyKey
                 <input type="hidden" name="savings_account_id" value="{{ $account->id }}">
                 <div class="modal-header">
                     <h5 class="modal-title"><i class="bi bi-cash-stack text-danger me-1"></i>{{ __('Record Withdrawal') }}</h5>

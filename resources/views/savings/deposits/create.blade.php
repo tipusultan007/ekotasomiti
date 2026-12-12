@@ -15,7 +15,7 @@
     </div>
     <div class="card-body p-4">
         <form method="POST" action="{{ route('savings.deposits.store') }}">
-            @csrf
+            @csrf @idempotencyKey
 
             <div class="mb-3">
                 <label class="form-label fw-semibold text-secondary small mb-1">{{ __('Account') }} <span class="text-danger">*</span></label>

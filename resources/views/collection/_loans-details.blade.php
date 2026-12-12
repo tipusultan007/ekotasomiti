@@ -68,7 +68,7 @@
                         <td class="text-end fw-semibold py-2">{{ __($row->loan->product->name) }}</td>
                     </tr>
                     <tr class="border-bottom">
-                        <td class="text-muted py-2"><span class="info-icon-box text-primary"><i class="bi bi-calendar-check"></i></span>{{ __('Due Today') }}</td>
+                        <td class="text-muted py-2"><span class="info-icon-box text-primary"><i class="bi bi-calendar-check"></i></span>{{ ($row->loan->frequency ?? '') === 'monthly' ? __('Due This Month') : __('Due Today') }}</td>
                         <td class="text-end fw-bold text-primary py-2">৳{{ number_format($row->due_today, 2) }}</td>
                     </tr>
                     @if ($row->overdue > 0)
@@ -78,7 +78,7 @@
                         </tr>
                     @endif
                     <tr class="border-bottom">
-                        <td class="text-muted py-2"><span class="info-icon-box text-success"><i class="bi bi-check2-circle"></i></span>{{ __('Collected Today') }}</td>
+                        <td class="text-muted py-2"><span class="info-icon-box text-success"><i class="bi bi-check2-circle"></i></span>{{ ($row->loan->frequency ?? '') === 'monthly' ? __('Collected This Month') : __('Collected Today') }}</td>
                         <td class="text-end fw-bold text-success py-2">৳{{ number_format($row->collected, 2) }}</td>
                     </tr>
                     <tr>

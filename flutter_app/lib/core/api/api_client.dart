@@ -1,14 +1,14 @@
 import 'package:dio/dio.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'api_endpoints.dart';
+import 'token_storage.dart';
 
 class ApiClient {
   static const String _baseUrl = ApiEndpoints.baseUrl;
-  static const String _tokenBox = 'auth';
-  static const String _tokenKey = 'token';
 
   late final Dio _dio;
-  late final Box _box;
+
+  /// Called when an authenticated request returns 401 (token revoked/expired).
+  void Function()? onUnauthorized;
 
   ApiClient() {
     _dio = Dio(BaseOptions(
@@ -20,31 +20,32 @@ class ApiClient {
 
     _dio.interceptors.add(InterceptorsWrapper(
       onRequest: (options, handler) {
-        final token = _box.get(_tokenKey);
+        final token = TokenStorage.token;
         if (token != null) {
           options.headers['Authorization'] = 'Bearer $token';
         }
         handler.next(options);
       },
       onError: (error, handler) {
+        final path = error.requestOptions.path;
+        if (error.response?.statusCode == 401 &&
+            TokenStorage.token != null &&
+            path != ApiEndpoints.login &&
+            path != ApiEndpoints.logout) {
+          onUnauthorized?.call();
+        }
         handler.next(error);
       },
     ));
-
-    _box = Hive.box(_tokenBox);
   }
 
   Dio get dio => _dio;
 
-  Future<void> setToken(String token) async {
-    await _box.put(_tokenKey, token);
-  }
+  Future<void> setToken(String token) => TokenStorage.save(token);
 
-  Future<void> clearToken() async {
-    await _box.delete(_tokenKey);
-  }
+  Future<void> clearToken() => TokenStorage.clear();
 
-  String? get token => _box.get(_tokenKey);
+  String? get token => TokenStorage.token;
 
   /// Tests whether the API server is currently reachable.
   Future<bool> checkReachability() async {

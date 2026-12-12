@@ -15,7 +15,7 @@
         </div>
 
         <form method="POST" action="{{ route('loans.repay.store', $loan) }}">
-            @csrf
+            @csrf @idempotencyKey
 
             <div class="row g-3">
                 <div class="col-md-4">

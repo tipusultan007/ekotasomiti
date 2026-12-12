@@ -11,39 +11,130 @@
 @endpush
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="mb-0">{{ __('Savings Accounts') }}</h4>
-    <div class="d-flex gap-2">
-        <a href="{{ route('savings.deposits.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-cash-coin me-1"></i>{{ __('Deposits') }}</a>
-        <a href="{{ route('savings.withdrawals.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-cash-stack me-1"></i>{{ __('Withdrawals') }}</a>
-        <a href="{{ route('savings.accounts.create') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>{{ __('Open Account') }}</a>
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+    <div>
+        <h4 class="mb-1 fw-bold text-dark d-flex align-items-center gap-2">
+            <span class="p-2 rounded-3 bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                <i class="bi bi-wallet2 fs-5"></i>
+            </span>
+            <span>{{ __('Savings Accounts List') }}</span>
+        </h4>
+        <div class="text-muted small">{{ __('Manage all member savings accounts, check balances, and track account status') }}</div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <a href="{{ route('savings.deposits.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold">
+            <i class="bi bi-cash-coin me-1"></i>{{ __('Deposits') }}
+        </a>
+        <a href="{{ route('savings.withdrawals.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold">
+            <i class="bi bi-cash-stack me-1"></i>{{ __('Withdrawals') }}
+        </a>
+        <a href="{{ route('savings.accounts.create') }}" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold shadow-sm">
+            <i class="bi bi-plus-lg me-1"></i>{{ __('Open Account') }}
+        </a>
     </div>
 </div>
 
-<form class="row g-2 mb-3" method="GET">
-    <div class="col-md-4">
-        <input type="text" name="search" class="form-control" placeholder="{{ __('Search account no / member') }}" value="{{ request('search') }}">
+{{-- KPI STATS CARDS --}}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-4">
+        <div class="card shadow-sm border-0 h-100" style="border-radius: 14px; border-left: 4px solid #3b82f6 !important;">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-muted small fw-semibold">{{ __('Total Accounts') }}</span>
+                    <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1"><i class="bi bi-person-lines-fill"></i></span>
+                </div>
+                <div class="fs-4 fw-bold text-dark">{{ number_format($stats['totalAccounts']) }}</div>
+                <div class="text-muted small" style="font-size: 0.75rem;">{{ __('Filtered accounts') }}</div>
+            </div>
+        </div>
     </div>
-    <div class="col-md-3">
-        <select name="program_id" class="form-select">
-            <option value="">{{ __('All Programs') }}</option>
-            @foreach ($programs as $program)
-                <option value="{{ $program->id }}" @selected(request('program_id') == $program->id)>{{ __($program->name) }}</option>
-            @endforeach
-        </select>
+    <div class="col-6 col-lg-4">
+        <div class="card shadow-sm border-0 h-100" style="border-radius: 14px; border-left: 4px solid #16a34a !important;">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-muted small fw-semibold">{{ __('Active Accounts') }}</span>
+                    <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1"><i class="bi bi-check-circle"></i></span>
+                </div>
+                <div class="fs-4 fw-bold text-success">{{ number_format($stats['activeAccounts']) }}</div>
+                <div class="text-muted small" style="font-size: 0.75rem;">{{ __('Currently active') }}</div>
+            </div>
+        </div>
     </div>
-    <div class="col-md-3">
-        <select name="area_id" class="form-select">
-            <option value="">{{ __('All Areas') }}</option>
-            @foreach ($areas as $area)
-                <option value="{{ $area->id }}" @selected(request('area_id') == $area->id)>{{ $area->name }}</option>
-            @endforeach
-        </select>
+    <div class="col-12 col-lg-4">
+        <div class="card shadow-sm border-0 h-100" style="border-radius: 14px; border-left: 4px solid #059669 !important;">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-muted small fw-semibold">{{ __('Total Savings Balance') }}</span>
+                    <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1"><i class="bi bi-wallet-fill"></i></span>
+                </div>
+                <div class="fs-4 fw-bold text-success">৳{{ number_format($stats['totalBalance'], 2) }}</div>
+                <div class="text-muted small" style="font-size: 0.75rem;">{{ __('Member deposits balance') }}</div>
+            </div>
+        </div>
     </div>
-    <div class="col-md-2">
-        <button class="btn btn-outline-primary w-100"><i class="bi bi-search"></i></button>
+</div>
+
+{{-- SEARCH & FILTER FORM --}}
+<div class="card shadow-sm border-0 mb-4" style="border-radius: 14px;">
+    <div class="card-body p-3 p-md-4">
+        <form method="GET" action="{{ route('savings.accounts.index') }}">
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label class="form-label text-muted small fw-semibold mb-1">{{ __('Search') }}</label>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-search"></i></span>
+                        <input type="text" name="search" class="form-control border-start-0" placeholder="{{ __('A/C, Name, Mobile, Member No...') }}" value="{{ request('search') }}">
+                    </div>
+                </div>
+                <div class="col-6 col-sm-6 col-md-2">
+                    <label class="form-label text-muted small fw-semibold mb-1">{{ __('Frequency') }}</label>
+                    <select name="frequency" class="form-select form-select-sm">
+                        <option value="">{{ __('All Frequencies') }}</option>
+                        <option value="daily" @selected(request('frequency') === 'daily')>{{ __('Daily Savings') }}</option>
+                        <option value="weekly" @selected(request('frequency') === 'weekly')>{{ __('Weekly Savings') }}</option>
+                        <option value="monthly" @selected(request('frequency') === 'monthly')>{{ __('Monthly Savings') }}</option>
+                    </select>
+                </div>
+                <div class="col-6 col-sm-6 col-md-2">
+                    <label class="form-label text-muted small fw-semibold mb-1">{{ __('Program') }}</label>
+                    <select name="program_id" class="form-select form-select-sm">
+                        <option value="">{{ __('All Programs') }}</option>
+                        @foreach ($programs as $program)
+                            <option value="{{ $program->id }}" @selected(request('program_id') == $program->id)>{{ __($program->name) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-6 col-sm-6 col-md-2">
+                    <label class="form-label text-muted small fw-semibold mb-1">{{ __('Area') }}</label>
+                    <select name="area_id" class="form-select form-select-sm">
+                        <option value="">{{ __('All Areas') }}</option>
+                        @foreach ($areas as $area)
+                            <option value="{{ $area->id }}" @selected(request('area_id') == $area->id)>{{ $area->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-6 col-sm-6 col-md-2">
+                    <label class="form-label text-muted small fw-semibold mb-1">{{ __('Status') }}</label>
+                    <select name="status" class="form-select form-select-sm">
+                        <option value="">{{ __('All Status') }}</option>
+                        <option value="active" @selected(request('status') === 'active')>{{ __('Active') }}</option>
+                        <option value="closed" @selected(request('status') === 'closed')>{{ __('Closed') }}</option>
+                    </select>
+                </div>
+                <div class="col-12 col-sm-6 col-md-1 d-flex gap-1">
+                    <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold" title="{{ __('Apply Filters') }}">
+                        <i class="bi bi-funnel-fill"></i>
+                    </button>
+                    @if (request()->hasAny(['search', 'frequency', 'program_id', 'area_id', 'status', 'field_officer_id']))
+                        <a href="{{ route('savings.accounts.index') }}" class="btn btn-outline-secondary btn-sm" title="{{ __('Reset') }}">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    @endif
+                </div>
+            </div>
+        </form>
     </div>
-</form>
+</div>
 
 <div class="card shadow-sm">
     <div class="card-body p-0">

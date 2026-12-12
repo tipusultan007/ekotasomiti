@@ -88,5 +88,8 @@
             </tbody>
         </table>
     </div>
+    @if (method_exists($collections, 'links'))
+        <div class="card-footer bg-white py-2">{{ $collections->links() }}</div>
+    @endif
 </div>
 @endsection

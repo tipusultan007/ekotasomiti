@@ -15,6 +15,7 @@ import '../../shared/widgets/app_loading_indicator.dart';
 import '../../shared/widgets/app_error_widget.dart';
 import '../../shared/widgets/connectivity_banner.dart';
 import '../../shared/widgets/app_drawer.dart';
+import '../../shared/helpers/amount_guard.dart';
 
 final loanSheetProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, cacheKey) async {
   final api = ref.read(apiClientProvider);
@@ -141,7 +142,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
     }
   }
 
-  Future<void> _submitRepayment(int loanId) async {
+  Future<void> _submitRepayment(int loanId, double reference) async {
     if (_submittingIds.contains(loanId)) return;
     final isBn = context.isBn;
 
@@ -157,12 +158,16 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
       return;
     }
 
+    if (!await confirmUnusualAmount(context, amount: amount, reference: reference, isBn: isBn)) return;
+    if (!mounted) return;
+
     setState(() => _submittingIds.add(loanId));
     final messenger = ScaffoldMessenger.of(context);
 
     try {
       bool isSavedOffline = false;
-      final payload = {
+      final payload = <String, dynamic>{
+        'local_id': ref.read(syncServiceProvider.notifier).newLocalId(),
         'loan_id': loanId,
         'amount': amount,
         'collection_date': _date,
@@ -936,7 +941,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
                 SizedBox(
                   height: 40,
                   child: ElevatedButton(
-                    onPressed: isSubmittingThis ? null : () => _submitRepayment(loanId),
+                    onPressed: isSubmittingThis ? null : () => _submitRepayment(loanId, suggestedAmount > installment ? suggestedAmount : installment),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _loanDark,
                       foregroundColor: Colors.white,

@@ -54,5 +54,8 @@
             </tbody>
         </table>
     </div>
+    @if (method_exists($members, 'links'))
+        <div class="card-footer bg-white py-2">{{ $members->links() }}</div>
+    @endif
 </div>
 @endsection

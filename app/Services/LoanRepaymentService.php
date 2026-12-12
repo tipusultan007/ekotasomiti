@@ -126,7 +126,9 @@ class LoanRepaymentService
                 }
             }
 
-            $transaction->update([
+            $fieldOfficerId = array_key_exists('field_officer_id', $data) ? $data['field_officer_id'] : $transaction->field_officer_id;
+
+            $updatePayload = [
                 'amount' => $amount,
                 'gross_amount' => $grossAmount,
                 'fund_amount' => $fundAmount,
@@ -136,11 +138,23 @@ class LoanRepaymentService
                 'txn_date' => $date,
                 'collection_date' => $date,
                 'notes' => $data['notes'] ?? $transaction->notes,
-            ]);
+            ];
+
+            if (array_key_exists('field_officer_id', $data)) {
+                $updatePayload['field_officer_id'] = $fieldOfficerId;
+            }
+
+            $transaction->update($updatePayload);
 
             $this->allocate($loan, $transaction, $amount, $date, $transaction->payment_method);
 
             $this->cashService->updateSourceAmount($transaction, $grossAmount);
+
+            if (array_key_exists('field_officer_id', $data)) {
+                \App\Models\CashTransaction::where('source_type', $transaction::class)
+                    ->where('source_id', $transaction->id)
+                    ->update(['field_officer_id' => $fieldOfficerId]);
+            }
 
             $this->updateLoanTotals($loan);
 

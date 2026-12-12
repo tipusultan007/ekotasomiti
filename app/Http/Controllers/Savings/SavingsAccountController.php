@@ -23,7 +23,7 @@ class SavingsAccountController extends Controller
 
     public function index(Request $request)
     {
-        $query = SavingsAccount::with(['member', 'program', 'area']);
+        $query = SavingsAccount::with(['member', 'program', 'area', 'fieldOfficer']);
 
         if (auth()->user()->isFieldOfficer()) {
             $query->whereIn('area_id', auth()->user()->officerAreaIds());
@@ -41,14 +41,38 @@ class SavingsAccountController extends Controller
             $query->where('area_id', $request->input('area_id'));
         }
 
+        if ($request->filled('frequency')) {
+            $query->whereHas('program', fn ($q) => $q->where('frequency', $request->input('frequency')));
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->input('status'));
+        }
+
+        if ($request->filled('field_officer_id')) {
+            $query->where('field_officer_id', $request->input('field_officer_id'));
+        }
+
         if ($request->filled('search')) {
-            $query->where(function ($q) use ($request) {
-                $q->where('account_no', 'like', "%{$request->input('search')}%")
-                    ->orWhereHas('member', fn ($m) => $m->where('name', 'like', "%{$request->input('search')}%"));
+            $term = trim($request->input('search'));
+            $query->where(function ($q) use ($term) {
+                $q->where('account_no', 'like', "%{$term}%")
+                    ->orWhereHas('member', fn ($m) => $m->where('name', 'like', "%{$term}%")
+                        ->orWhere('member_no', 'like', "%{$term}%")
+                        ->orWhere('mobile', 'like', "%{$term}%"));
             });
         }
 
+        $statsScope = clone $query;
+        $stats = [
+            'totalAccounts' => (clone $statsScope)->count(),
+            'activeAccounts' => (clone $statsScope)->where('status', 'active')->count(),
+            'totalBalance' => (float) (clone $statsScope)->sum('current_balance'),
+        ];
+
         $accounts = $query->orderByDesc('id')->paginate(20)->withQueryString();
+
+        $officers = \App\Models\User::whereHas('roles', fn ($q) => $q->whereIn('name', ['field_officer', 'admin', 'super_admin', 'manager']))->orderBy('name')->get();
 
         return view('savings.accounts.index', [
             'accounts' => $accounts,
@@ -56,6 +80,8 @@ class SavingsAccountController extends Controller
             'areas' => auth()->user()->isFieldOfficer()
                 ? Area::whereIn('id', auth()->user()->officerAreaIds())->orderBy('name')->get()
                 : Area::orderBy('name')->get(),
+            'officers' => $officers,
+            'stats' => $stats,
         ]);
     }
 
@@ -222,13 +248,15 @@ class SavingsAccountController extends Controller
             'notes' => 'nullable|string|max:255',
         ]);
 
+        $before = $transaction->only(['amount', 'gross_amount', 'fund_amount', 'txn_date', 'notes']);
+
         try {
             app(SavingsTransactionService::class)->update($transaction, $data);
         } catch (\RuntimeException $e) {
             return back()->with('error', __($e->getMessage()));
         }
 
-        AuditLog::record('savings_transaction.edited', $transaction, [], $transaction->toArray());
+        AuditLog::record('savings_transaction.edited', $transaction, $before, $transaction->fresh()->only(['amount', 'gross_amount', 'fund_amount', 'txn_date', 'notes']));
 
         return back()->with('success', __('Savings transaction :no updated successfully.', ['no' => $transaction->txn_no]));
     }

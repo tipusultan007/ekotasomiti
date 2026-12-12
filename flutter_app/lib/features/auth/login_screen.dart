@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../shared/helpers/app_strings.dart';
+import '../../core/theme/app_theme.dart';
+import '../../l10n/l10n.dart';
 import '../../shared/widgets/app_logo.dart';
 import '../../shared/widgets/language_switch_button.dart';
 import 'auth_provider.dart';
@@ -37,10 +38,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
-    final isBn = context.isBn;
+    final l10n = context.l10n;
+    final colors = context.colors;
+    final sem = context.semanticColors;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -63,18 +66,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   const AppLogo(size: 88, borderRadius: 20),
                   const SizedBox(height: 18),
                   Text(
-                    isBn ? 'একতা' : 'Ekota',
+                    l10n.appName,
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                           fontWeight: FontWeight.w900,
-                          color: const Color(0xFF0F172A),
+                          color: colors.onSurface,
                           letterSpacing: 0.5,
                         ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    isBn ? 'ফিল্ড অফিসার ও সঞ্চয়-ঋণ পোর্টাল' : 'Field Officer & Microfinance Portal',
+                    l10n.portalSubtitle,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Colors.grey[600],
+                          color: sem.textMuted,
                           fontWeight: FontWeight.w600,
                         ),
                   ),
@@ -83,37 +86,37 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     controller: _phoneController,
                     keyboardType: TextInputType.phone,
                     decoration: InputDecoration(
-                      labelText: isBn ? 'মোবাইল নম্বর বা ইমেইল' : 'Phone Number or Email',
-                      hintText: isBn ? '০১৭XXXXXXXX' : '017XXXXXXXX',
+                      labelText: l10n.phoneOrEmail,
+                      hintText: l10n.phoneHint,
                       prefixIcon: const Icon(Icons.phone_android_rounded),
                       filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      fillColor: colors.surface,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: sem.borderSubtle)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: sem.borderSubtle)),
                     ),
-                    validator: (v) => v == null || v.isEmpty ? (isBn ? 'মোবাইল নম্বর আবশ্যক' : 'Phone number is required') : null,
+                    validator: (v) => v == null || v.isEmpty ? l10n.phoneRequired : null,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _passwordController,
                     obscureText: _obscurePassword,
                     decoration: InputDecoration(
-                      labelText: isBn ? 'পাসওয়ার্ড' : 'Password',
+                      labelText: l10n.password,
                       prefixIcon: const Icon(Icons.lock_outline_rounded),
                       filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      fillColor: colors.surface,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: sem.borderSubtle)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: sem.borderSubtle)),
                       suffixIcon: IconButton(
                         icon: Icon(_obscurePassword ? Icons.visibility_rounded : Icons.visibility_off_rounded),
                         onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                       ),
                     ),
-                    validator: (v) => v == null || v.isEmpty ? (isBn ? 'পাসওয়ার্ড আবশ্যক' : 'Password is required') : null,
+                    validator: (v) => v == null || v.isEmpty ? l10n.passwordRequired : null,
                   ),
                   if (authState.error != null) ...[
                     const SizedBox(height: 16),
-                    Text(authState.error!, style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+                    Text(authState.error!, style: TextStyle(color: sem.danger, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
                   ],
                   const SizedBox(height: 24),
                   SizedBox(
@@ -122,14 +125,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     child: ElevatedButton(
                       onPressed: authState.status == AuthStatus.loading ? null : _login,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0F172A),
-                        foregroundColor: Colors.white,
+                        backgroundColor: colors.primary,
+                        foregroundColor: colors.onPrimary,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         elevation: 2,
                       ),
                       child: authState.status == AuthStatus.loading
-                          ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : Text(isBn ? 'লগইন করুন' : 'Sign In', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                          ? SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: colors.onPrimary))
+                          : Text(l10n.signIn, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                     ),
                   ),
                 ],

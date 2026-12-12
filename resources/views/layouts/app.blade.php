@@ -5,10 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', config('app.name', 'Ekota Somiti'))</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet">
+    @if (file_exists(public_path('build/manifest.json')))
+        @vite(['resources/css/admin-bundle.css'])
+    @else
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+        <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
+        <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet">
+    @endif
     <link href="{{ asset('css/admin.css') }}" rel="stylesheet">
     <style>
         :root {
@@ -136,6 +140,7 @@
             flex-direction: column;
             align-items: flex-end;
             gap: 10px;
+            pointer-events: none; /* Clicks pass freely through empty areas */
         }
         .quick-fab-actions {
             display: flex;
@@ -143,12 +148,14 @@
             align-items: flex-end;
             gap: 10px;
             opacity: 0;
+            visibility: hidden;
             transform: translateY(10px) scale(.98);
             pointer-events: none;
-            transition: opacity .18s ease, transform .18s ease;
+            transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
         }
         .quick-fab.open .quick-fab-actions {
             opacity: 1;
+            visibility: visible;
             transform: none;
             pointer-events: auto;
         }
@@ -157,6 +164,7 @@
             align-items: center;
             gap: 10px;
             text-decoration: none;
+            pointer-events: auto;
         }
         .quick-fab-label {
             background: #0f172a;
@@ -180,6 +188,7 @@
             box-shadow: 0 8px 22px rgba(0,0,0,.25);
             border: none;
             text-decoration: none;
+            pointer-events: auto;
         }
         .quick-fab-btn:hover { color: #fff; filter: brightness(1.05); }
         .quick-fab-main {
@@ -192,6 +201,7 @@
             justify-content: center;
             box-shadow: 0 10px 26px rgba(37,99,235,.45);
             border: none;
+            pointer-events: auto; /* Only button itself intercepts clicks */
         }
         .quick-fab-main i { transition: transform .2s ease; }
         .quick-fab.open .quick-fab-main i { transform: rotate(45deg); }
@@ -224,6 +234,8 @@
                            class="form-control form-control-sm ps-2" 
                            placeholder="{{ __('Search member by ID, Savings A/C, Loan A/C, mobile...') }}"
                            autocomplete="off"
+                           title="{{ __('Press / to search') }}"
+                           aria-label="{{ __('Search member by ID, Savings A/C, Loan A/C, mobile...') }}"
                            style="font-size: 0.84rem;">
                     <button class="btn btn-sm text-muted pe-3 d-none" type="button" id="topbarSearchClear">
                         <i class="bi bi-x-circle-fill text-secondary"></i>
@@ -353,10 +365,14 @@
         </nav>
     @endif
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    @if (file_exists(public_path('vendor/admin-bundle.js')))
+        <script src="{{ asset('vendor/admin-bundle.js') }}"></script>
+    @else
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    @endif
     <script>
         document.getElementById('sidebarToggle')?.addEventListener('click', function () {
             document.querySelector('.sidebar').classList.toggle('show');
@@ -452,7 +468,7 @@
                     }
                 });
 
-                // Safety timeout: re-enable after 8 seconds in case of client validation failure or navigation cancellation
+                // Safety timeout: re-enable only after 30s (slow servers must not allow a duplicate financial post)
                 setTimeout(() => {
                     form.dataset.submitting = 'false';
                     submitBtns.forEach(btn => {
@@ -461,8 +477,36 @@
                             btn.innerHTML = btn.dataset.originalHtml;
                         }
                     });
-                }, 8000);
+                }, 30000);
             }
+        });
+
+        // Reset submit buttons when the page is restored from the back/forward cache
+        window.addEventListener('pageshow', function (e) {
+            if (!e.persisted) return;
+            document.querySelectorAll('form[data-submitting="true"]').forEach(function (form) {
+                form.dataset.submitting = 'false';
+                form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (btn) {
+                    btn.disabled = false;
+                    if (btn.dataset.originalHtml) btn.innerHTML = btn.dataset.originalHtml;
+                });
+            });
+        });
+
+        // Auto-dismiss success flash messages after 6 seconds (errors stay until closed)
+        setTimeout(function () {
+            document.querySelectorAll('.page > .alert-success').forEach(function (el) {
+                bootstrap.Alert.getOrCreateInstance(el).close();
+            });
+        }, 6000);
+
+        // Keyboard shortcut: press "/" anywhere to jump to member search
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+            const t = e.target;
+            if (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) return;
+            const input = document.getElementById('topbarSearchInput');
+            if (input) { e.preventDefault(); input.focus(); input.select(); }
         });
         // Topbar Quick Search
         (function() {

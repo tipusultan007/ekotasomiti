@@ -200,18 +200,52 @@ class SavingsTransactionService
         }
 
         $amount = (float) ($data['amount'] ?? $txn->amount);
+        $fundAmount = isset($data['fund_amount']) ? (float) $data['fund_amount'] : (float) ($txn->fund_amount ?? 0);
+        $grossAmount = $txn->gross_amount !== null ? ($amount + $fundAmount) : $amount;
 
-        DB::transaction(function () use ($txn, $data, $amount) {
+        DB::transaction(function () use ($txn, $data, $amount, $fundAmount, $grossAmount) {
             $account = $txn->account;
+            $fieldOfficerId = array_key_exists('field_officer_id', $data) ? $data['field_officer_id'] : $txn->field_officer_id;
 
-            $txn->update([
+            if ($txn->fund_transaction_id && $txn->fundTransaction) {
+                $fund = $txn->fundTransaction->fund;
+                if ($fund) {
+                    $diff = $fundAmount - (float) $txn->fundTransaction->amount;
+                    $fund->current_balance = (float) $fund->current_balance + $diff;
+                    $fund->save();
+                    $txn->fundTransaction->update([
+                        'amount' => $fundAmount,
+                        'balance_after' => (float) $fund->current_balance,
+                        'received_by' => $fieldOfficerId ?? $txn->fundTransaction->received_by,
+                    ]);
+                }
+            }
+
+            $updatePayload = [
                 'amount' => $amount,
                 'txn_date' => $data['txn_date'] ?? $txn->txn_date->toDateString(),
-                'collection_date' => $data['collection_date'] ?? $txn->collection_date->toDateString(),
+                'collection_date' => $data['txn_date'] ?? ($data['collection_date'] ?? $txn->collection_date?->toDateString() ?? $txn->txn_date->toDateString()),
                 'notes' => $data['notes'] ?? $txn->notes,
-            ]);
+            ];
 
-            $this->cashService->updateSourceAmount($txn, $amount);
+            if ($txn->gross_amount !== null) {
+                $updatePayload['gross_amount'] = $grossAmount;
+                $updatePayload['fund_amount'] = $fundAmount;
+            }
+
+            if (array_key_exists('field_officer_id', $data)) {
+                $updatePayload['field_officer_id'] = $fieldOfficerId;
+            }
+
+            $txn->update($updatePayload);
+
+            $this->cashService->updateSourceAmount($txn, $grossAmount);
+
+            if (array_key_exists('field_officer_id', $data)) {
+                CashTransaction::where('source_type', $txn::class)
+                    ->where('source_id', $txn->id)
+                    ->update(['field_officer_id' => $fieldOfficerId]);
+            }
 
             $this->recomputeBalances($account);
         });

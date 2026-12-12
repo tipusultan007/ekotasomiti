@@ -66,5 +66,8 @@
             </tbody>
         </table>
     </div>
+    @if (method_exists($transactions, 'links'))
+        <div class="card-footer bg-white py-2">{{ $transactions->links() }}</div>
+    @endif
 </div>
 @endsection

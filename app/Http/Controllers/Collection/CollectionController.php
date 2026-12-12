@@ -9,6 +9,8 @@ use App\Models\Loan;
 use App\Models\LoanTransaction;
 use App\Models\SavingsAccount;
 use App\Models\SavingsTransaction;
+use App\Models\User;
+use App\Services\CollectionSheetService;
 use App\Services\LoanRepaymentService;
 use App\Services\SavingsTransactionService;
 use Illuminate\Http\Request;
@@ -18,7 +20,11 @@ use Illuminate\Support\Facades\DB;
 
 class CollectionController extends Controller
 {
-    protected const FREQUENCIES = ['daily', 'weekly', 'monthly'];
+    protected const FREQUENCIES = CollectionSheetService::FREQUENCIES;
+
+    public function __construct(protected CollectionSheetService $sheetService)
+    {
+    }
 
     public function savingsSheet(Request $request, string $frequency)
     {
@@ -30,11 +36,17 @@ class CollectionController extends Controller
 
         $accounts = $this->savingsQuery($request, $frequency, $date)->get();
 
-        $rows = $accounts->map(fn ($account) => $this->buildSavingsRow($account, $date));
+        $rows = $accounts->map(fn ($account) => $this->sheetService->buildSavingsRow($account, $date));
+
+        $transactions = $this->savingsTransactions($request, $frequency, $date);
 
         $totals = [
             'expected' => $rows->sum('expected'),
             'collected' => $rows->sum('collected'),
+            'fund' => (float) $transactions->sum('fund_amount'),
+            'month_fund' => $rows->sum('fund'),
+            'today_fund' => (float) $transactions->sum('fund_amount'),
+            'net_savings' => $rows->sum('net_savings'),
             'due' => $rows->sum('due'),
             'overdue' => $rows->sum('overdue'),
             'collectedCount' => $rows->where('status', '!=', 'due')->count(),
@@ -53,8 +65,99 @@ class CollectionController extends Controller
             'officer' => auth()->user(),
             'accountOptions' => $this->savingsAccountOptions($frequency, $request->input('area_id') ? (int) $request->input('area_id') : null),
             'selectedAccount' => $request->filled('account_id') ? SavingsAccount::find($request->input('account_id')) : null,
-            'transactions' => $this->savingsTransactions($request, $frequency, $date),
+            'transactions' => $transactions,
         ]);
+    }
+
+    public function savingsList(Request $request)
+    {
+        $this->authorize('make deposits');
+
+        $frequency = $request->input('frequency', $request->input('tab', 'daily'));
+        if (! in_array($frequency, ['daily', 'weekly', 'monthly', 'all'], true)) {
+            $frequency = 'daily';
+        }
+
+        $query = SavingsTransaction::with(['member', 'account.program', 'account.area', 'area', 'fieldOfficer', 'receiver', 'fundTransaction'])
+            ->whereIn('type', ['deposit', 'account_opening'])
+            ->where('status', 'posted');
+
+        if ($frequency !== 'all') {
+            $query->whereHas('account.program', fn ($q) => $q->where('frequency', $frequency));
+        }
+
+        if (auth()->user()->isFieldOfficer()) {
+            $query->where(function ($q) {
+                $q->where('field_officer_id', auth()->id())
+                    ->orWhere('received_by', auth()->id());
+            });
+        }
+
+        if ($request->filled('member')) {
+            $term = trim($request->input('member'));
+            $query->whereHas('member', function ($q) use ($term) {
+                $q->where('name', 'like', "%{$term}%")
+                    ->orWhere('member_no', 'like', "%{$term}%")
+                    ->orWhere('mobile', 'like', "%{$term}%");
+            });
+        }
+
+        if ($request->filled('account_no')) {
+            $accNo = trim($request->input('account_no'));
+            $query->whereHas('account', fn ($q) => $q->where('account_no', 'like', "%{$accNo}%"));
+        }
+
+        if ($request->filled('field_officer_id')) {
+            $query->where('field_officer_id', $request->input('field_officer_id'));
+        }
+
+        if ($request->filled('area_id')) {
+            $areaId = $request->input('area_id');
+            $query->where(function ($q) use ($areaId) {
+                $q->where('area_id', $areaId)
+                    ->orWhereHas('account', fn ($sq) => $sq->where('area_id', $areaId));
+            });
+        }
+
+        if ($request->filled('date_from')) {
+            $query->whereDate('txn_date', '>=', $request->input('date_from'));
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('txn_date', '<=', $request->input('date_to'));
+        }
+
+        $summaryQuery = clone $query;
+        $totalCollected = (float) $summaryQuery->sum(DB::raw('COALESCE(gross_amount, amount + fund_amount)'));
+        $totalNetSavings = (float) $summaryQuery->sum('amount');
+        $totalFund = (float) $summaryQuery->sum('fund_amount');
+        $totalCount = $summaryQuery->count();
+
+        $transactions = $query->orderByDesc('txn_date')->orderByDesc('id')->paginate(20)->withQueryString();
+
+        $areas = auth()->user()->isFieldOfficer()
+            ? Area::whereIn('id', auth()->user()->officerAreaIds())->orderBy('name')->get()
+            : Area::orderBy('name')->get();
+
+        $officers = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['field_officer', 'admin', 'super_admin', 'manager']))->orderBy('name')->get();
+
+        $accountOptions = SavingsAccount::with(['member', 'program', 'area'])
+            ->where('status', 'active')
+            ->when($frequency !== 'all', fn ($q) => $q->whereHas('program', fn ($pq) => $pq->where('frequency', $frequency)))
+            ->when(auth()->user()->isFieldOfficer(), fn ($q) => $q->whereIn('area_id', auth()->user()->officerAreaIds()))
+            ->orderBy('account_no')
+            ->get();
+
+        return view('collection.savings-list', compact(
+            'transactions',
+            'frequency',
+            'totalCollected',
+            'totalNetSavings',
+            'totalFund',
+            'totalCount',
+            'areas',
+            'officers',
+            'accountOptions'
+        ));
     }
 
     public function savingsDepositForm(Request $request, string $frequency)
@@ -76,7 +179,9 @@ class CollectionController extends Controller
     public function savingsStore(Request $request, string $frequency)
     {
         $this->authorize('make deposits');
-        $this->assertFrequency($frequency);
+        if ($frequency !== 'all') {
+            $this->assertFrequency($frequency);
+        }
 
         $data = $request->validate([
             'account_id' => 'required|exists:savings_accounts,id',
@@ -84,6 +189,7 @@ class CollectionController extends Controller
             'txn_date' => 'required|date',
             'payment_method' => 'nullable|in:cash,bank,bkash,nagad,other',
             'notes' => 'nullable|string|max:255',
+            'field_officer_id' => 'nullable|exists:users,id',
         ]);
 
         $account = SavingsAccount::findOrFail($data['account_id']);
@@ -116,17 +222,18 @@ class CollectionController extends Controller
             ]));
         }
 
+        $officerId = ($request->filled('field_officer_id') && auth()->user()->hasAnyRole(['admin', 'super_admin', 'manager']))
+            ? (int) $request->input('field_officer_id')
+            : ($account->field_officer_id ?? auth()->id());
+
         $payload = [
             'amount' => $data['amount'],
             'txn_date' => $data['txn_date'],
             'collection_date' => $data['txn_date'],
             'payment_method' => $data['payment_method'] ?? 'cash',
             'notes' => $data['notes'] ?? null,
+            'field_officer_id' => $officerId,
         ];
-
-        if ($officer) {
-            $payload['field_officer_id'] = $officer->id;
-        }
 
         try {
             $txn = app(SavingsTransactionService::class)->deposit($account, $payload);
@@ -138,7 +245,8 @@ class CollectionController extends Controller
 
         AuditLog::record('savings_collection.created', $txn, [], $txn->toArray());
 
-        return redirect()->back()->with('success', __('Installment collected for :account. Receipt: :txn', ['account' => $account->account_no, 'txn' => $txn->txn_no]));
+        $redirect = $request->filled('redirect_to') ? redirect($request->input('redirect_to')) : redirect()->back();
+        return $redirect->with('success', __('Installment collected for :account. Receipt: :txn', ['account' => $account->account_no, 'txn' => $txn->txn_no]));
     }
 
     public function savingsTransactionUpdate(Request $request, SavingsTransaction $transaction)
@@ -151,9 +259,13 @@ class CollectionController extends Controller
 
         $data = $request->validate([
             'amount' => 'required|numeric|gt:0',
+            'fund_amount' => 'nullable|numeric|min:0',
             'txn_date' => 'required|date',
             'notes' => 'nullable|string|max:255',
+            'field_officer_id' => 'nullable|exists:users,id',
         ]);
+
+        $before = $transaction->only(['amount', 'gross_amount', 'fund_amount', 'txn_date', 'notes', 'field_officer_id']);
 
         try {
             app(SavingsTransactionService::class)->update($transaction, $data);
@@ -161,7 +273,7 @@ class CollectionController extends Controller
             return back()->with('error', __($e->getMessage()));
         }
 
-        AuditLog::record('savings_transaction.edited', $transaction, [], $transaction->toArray());
+        AuditLog::record('savings_transaction.edited', $transaction, $before, $transaction->fresh()->only(['amount', 'gross_amount', 'fund_amount', 'txn_date', 'notes', 'field_officer_id']));
 
         return back()->with('success', __('Savings collection :no updated.', ['no' => $transaction->txn_no]));
     }
@@ -196,15 +308,31 @@ class CollectionController extends Controller
         ]);
 
         $date = $data['date'] ?? now()->toDateString();
+        $parsedDate = Carbon::parse($date);
+        $month = $parsedDate->month;
+        $year = $parsedDate->year;
 
-        $account = SavingsAccount::with(['member', 'program', 'area', 'transactions' => fn ($q) => $q->where('status', 'posted')->whereDate('txn_date', '<=', $date)])
+        $account = SavingsAccount::with([
+            'member',
+            'program',
+            'area',
+            'transactions' => fn ($q) => $q->where('status', 'posted')
+                ->where(function ($sq) use ($frequency, $date, $month, $year) {
+                    if ($frequency === 'monthly') {
+                        $sq->where(fn ($ssq) => $ssq->whereYear('txn_date', $year)->whereMonth('txn_date', $month))
+                           ->orWhereDate('txn_date', '<=', $date);
+                    } else {
+                        $sq->whereDate('txn_date', '<=', $date);
+                    }
+                }),
+        ])
             ->where('status', 'active')
             ->whereHas('program', fn ($q) => $q->where('frequency', $frequency))
             ->findOrFail($data['account_id']);
 
         $this->authorize('view', $account);
 
-        $row = $this->buildSavingsRow($account, $date);
+        $row = $this->sheetService->buildSavingsRow($account, $date);
 
         return view('collection._savings-account-details', compact('row', 'date'));
     }
@@ -227,7 +355,7 @@ class CollectionController extends Controller
 
         $this->authorize('view', $loan);
 
-        $row = $this->buildLoanRow($loan, $date);
+        $row = $this->sheetService->buildLoanRow($loan, $date, $frequency);
 
         return view('collection._loans-details', compact('row', 'date'));
     }
@@ -242,11 +370,16 @@ class CollectionController extends Controller
 
         $accounts = $this->savingsQuery($request, $frequency, $date)->get();
 
-        $rows = $accounts->map(fn ($account) => $this->buildSavingsRow($account, $date));
+        $rows = $accounts->map(fn ($account) => $this->sheetService->buildSavingsRow($account, $date));
+
+        $transactions = $this->savingsTransactions($request, $frequency, $date);
 
         $totals = [
             'expected' => $rows->sum('expected'),
             'collected' => $rows->sum('collected'),
+            'fund' => (float) $transactions->sum('fund_amount'),
+            'month_fund' => $rows->sum('fund'),
+            'net_savings' => $rows->sum('net_savings'),
             'due' => $rows->sum('due'),
             'overdue' => 0,
         ];
@@ -264,12 +397,18 @@ class CollectionController extends Controller
 
         $loans = $this->loanQuery($request, $frequency, $date)->get();
 
-        $rows = $loans->map(fn ($loan) => $this->buildLoanRow($loan, $date, $frequency));
+        $rows = $loans->map(fn ($loan) => $this->sheetService->buildLoanRow($loan, $date, $frequency));
+
+        $transactions = $this->loanTransactions($request, $frequency, $date);
 
         $totals = [
             'due_today' => $rows->sum('due_today'),
             'overdue' => $rows->sum('overdue'),
             'collected' => $rows->sum('collected'),
+            'fund' => (float) $transactions->sum('fund_amount'),
+            'month_fund' => $rows->sum('fund'),
+            'today_fund' => (float) $transactions->sum('fund_amount'),
+            'gross_collected' => $rows->sum('gross_collected'),
             'total_due' => $rows->sum('total_due'),
         ];
 
@@ -288,6 +427,99 @@ class CollectionController extends Controller
             'selectedLoan' => $request->filled('loan_id') ? Loan::find($request->input('loan_id')) : null,
             'transactions' => $this->loanTransactions($request, $frequency, $date),
         ]);
+    }
+
+    public function loansList(Request $request)
+    {
+        $this->authorize('collect repayments');
+
+        $frequency = $request->input('frequency', $request->input('tab', 'daily'));
+        if (! in_array($frequency, ['daily', 'weekly', 'monthly', 'all'], true)) {
+            $frequency = 'daily';
+        }
+
+        $query = LoanTransaction::with(['member', 'loan.product', 'loan.area', 'area', 'fieldOfficer', 'receiver', 'fundTransaction'])
+            ->where('type', 'repayment')
+            ->where('status', 'posted');
+
+        if ($frequency !== 'all') {
+            $query->whereHas('loan', fn ($q) => $q->where('frequency', $frequency));
+        }
+
+        if (auth()->user()->isFieldOfficer()) {
+            $query->where(function ($q) {
+                $q->where('field_officer_id', auth()->id())
+                    ->orWhere('received_by', auth()->id());
+            });
+        }
+
+        if ($request->filled('member')) {
+            $term = trim($request->input('member'));
+            $query->whereHas('member', function ($q) use ($term) {
+                $q->where('name', 'like', "%{$term}%")
+                    ->orWhere('member_no', 'like', "%{$term}%")
+                    ->orWhere('mobile', 'like', "%{$term}%");
+            });
+        }
+
+        if ($request->filled('loan_no')) {
+            $loanNo = trim($request->input('loan_no'));
+            $query->whereHas('loan', fn ($q) => $q->where('loan_no', 'like', "%{$loanNo}%"));
+        }
+
+        if ($request->filled('field_officer_id')) {
+            $query->where('field_officer_id', $request->input('field_officer_id'));
+        }
+
+        if ($request->filled('area_id')) {
+            $areaId = $request->input('area_id');
+            $query->where(function ($q) use ($areaId) {
+                $q->where('area_id', $areaId)
+                    ->orWhereHas('loan', fn ($sq) => $sq->where('area_id', $areaId));
+            });
+        }
+
+        if ($request->filled('date_from')) {
+            $query->whereDate('txn_date', '>=', $request->input('date_from'));
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('txn_date', '<=', $request->input('date_to'));
+        }
+
+        $summaryQuery = clone $query;
+        $totalCollected = (float) $summaryQuery->sum(DB::raw('COALESCE(gross_amount, amount + fund_amount)'));
+        $totalPrincipal = (float) $summaryQuery->sum('principal_paid');
+        $totalInterest = (float) $summaryQuery->sum('interest_paid');
+        $totalFund = (float) $summaryQuery->sum('fund_amount');
+        $totalCount = $summaryQuery->count();
+
+        $transactions = $query->orderByDesc('txn_date')->orderByDesc('id')->paginate(20)->withQueryString();
+
+        $areas = auth()->user()->isFieldOfficer()
+            ? Area::whereIn('id', auth()->user()->officerAreaIds())->orderBy('name')->get()
+            : Area::orderBy('name')->get();
+
+        $officers = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['field_officer', 'admin', 'super_admin', 'manager']))->orderBy('name')->get();
+
+        $loanOptions = Loan::with(['member', 'product', 'area'])
+            ->whereIn('status', ['disbursed', 'active', 'overdue'])
+            ->when($frequency !== 'all', fn ($q) => $q->where('frequency', $frequency))
+            ->when(auth()->user()->isFieldOfficer(), fn ($q) => $q->whereIn('area_id', auth()->user()->officerAreaIds()))
+            ->orderBy('loan_no')
+            ->get();
+
+        return view('collection.loans-list', compact(
+            'transactions',
+            'frequency',
+            'totalCollected',
+            'totalPrincipal',
+            'totalInterest',
+            'totalFund',
+            'totalCount',
+            'areas',
+            'officers',
+            'loanOptions'
+        ));
     }
 
     public function loanRepayForm(Request $request, string $frequency)
@@ -309,7 +541,9 @@ class CollectionController extends Controller
     public function loanStore(Request $request, string $frequency)
     {
         $this->authorize('collect repayments');
-        $this->assertFrequency($frequency);
+        if ($frequency !== 'all') {
+            $this->assertFrequency($frequency);
+        }
 
         if (! $request->filled('collection_date') && $request->filled('txn_date')) {
             $request->merge(['collection_date' => $request->input('txn_date')]);
@@ -322,6 +556,7 @@ class CollectionController extends Controller
             'collection_date' => 'required|date',
             'payment_method' => 'nullable|in:cash,bank,bkash,nagad,other',
             'notes' => 'nullable|string|max:255',
+            'field_officer_id' => 'nullable|exists:users,id',
         ]);
 
         $loan = Loan::findOrFail($data['loan_id']);
@@ -351,8 +586,9 @@ class CollectionController extends Controller
             ]));
         }
 
+        $effectiveFreq = ($frequency === 'all') ? $loan->frequency : $frequency;
         $fundAmount = 0.0;
-        if ($frequency === 'monthly') {
+        if ($effectiveFreq === 'monthly') {
             $fundAmount = $request->has('fund_amount') && $request->input('fund_amount') !== null && $request->input('fund_amount') !== ''
                 ? (float) $request->input('fund_amount')
                 : 100.00;
@@ -360,17 +596,18 @@ class CollectionController extends Controller
             $fundAmount = (float) $request->input('fund_amount');
         }
 
+        $officerId = ($request->filled('field_officer_id') && auth()->user()->hasAnyRole(['admin', 'super_admin', 'manager']))
+            ? (int) $request->input('field_officer_id')
+            : ($loan->field_officer_id ?? auth()->id());
+
         $payload = [
             'amount' => $data['amount'],
             'fund_amount' => $fundAmount,
             'collection_date' => $data['collection_date'],
             'payment_method' => $data['payment_method'] ?? 'cash',
             'notes' => $data['notes'] ?? null,
+            'field_officer_id' => $officerId,
         ];
-
-        if ($officer) {
-            $payload['field_officer_id'] = $officer->id;
-        }
 
         try {
             $txn = app(LoanRepaymentService::class)->collect($loan, $payload);
@@ -382,7 +619,8 @@ class CollectionController extends Controller
 
         AuditLog::record('loan_collection.created', $txn, [], $txn->toArray());
 
-        return redirect()->back()->with('success', __('Installment collected for :loan. Receipt: :txn', ['loan' => $loan->loan_no, 'txn' => $txn->txn_no]));
+        $redirect = $request->filled('redirect_to') ? redirect($request->input('redirect_to')) : redirect()->back();
+        return $redirect->with('success', __('Installment collected for :loan. Receipt: :txn', ['loan' => $loan->loan_no, 'txn' => $txn->txn_no]));
     }
 
     public function loanTransactionUpdate(Request $request, LoanTransaction $transaction)
@@ -398,7 +636,10 @@ class CollectionController extends Controller
             'fund_amount' => 'nullable|numeric|min:0',
             'collection_date' => 'required|date',
             'notes' => 'nullable|string|max:255',
+            'field_officer_id' => 'nullable|exists:users,id',
         ]);
+
+        $before = $transaction->only(['amount', 'gross_amount', 'fund_amount', 'collection_date', 'notes', 'field_officer_id']);
 
         try {
             $txn = app(LoanRepaymentService::class)->update($transaction, $data);
@@ -406,7 +647,7 @@ class CollectionController extends Controller
             return back()->with('error', __($e->getMessage()));
         }
 
-        AuditLog::record('loan_repayment.edited', $txn, [], $txn->toArray());
+        AuditLog::record('loan_repayment.edited', $txn, $before, $txn->fresh()->only(['amount', 'gross_amount', 'fund_amount', 'collection_date', 'notes', 'field_officer_id']));
 
         return back()->with('success', __('Loan repayment :no updated.', ['no' => $txn->txn_no]));
     }
@@ -440,29 +681,34 @@ class CollectionController extends Controller
 
         $loans = $this->loanQuery($request, $frequency, $date)->get();
 
-        $rows = $loans->map(fn ($loan) => $this->buildLoanRow($loan, $date));
+        $rows = $loans->map(fn ($loan) => $this->sheetService->buildLoanRow($loan, $date, $frequency));
+
+        $transactions = $this->loanTransactions($request, $frequency, $date);
 
         $totals = [
             'due_today' => $rows->sum('due_today'),
             'overdue' => $rows->sum('overdue'),
             'collected' => $rows->sum('collected'),
+            'fund' => (float) $transactions->sum('fund_amount'),
+            'month_fund' => $rows->sum('fund'),
+            'today_fund' => (float) $transactions->sum('fund_amount'),
+            'gross_collected' => $rows->sum('gross_collected'),
             'total_due' => $rows->sum('total_due'),
         ];
 
         return view('collection.loans_print', compact('rows', 'totals', 'date', 'frequency'));
     }
 
+
     protected function savingsQuery(Request $request, string $frequency, string $date): \Illuminate\Database\Eloquent\Builder
     {
-        $officer = auth()->user();
-
-        return SavingsAccount::with(['member', 'program', 'transactions' => fn ($q) => $q->where('status', 'posted')->whereDate('txn_date', '<=', $date)])
-            ->where('status', 'active')
-            ->whereHas('program', fn ($q) => $q->where('frequency', $frequency))
-            ->when(auth()->user()->isFieldOfficer(), fn ($q) => $q->whereIn('area_id', auth()->user()->officerAreaIds()))
-            ->when($request->filled('area_id'), fn ($q) => $q->where('area_id', $request->input('area_id')))
-            ->when($request->filled('account_id'), fn ($q) => $q->whereKey($request->input('account_id')))
-            ->orderBy('account_no');
+        return $this->sheetService->savingsQuery(
+            auth()->user(),
+            $frequency,
+            $date,
+            $request->filled('area_id') ? (int) $request->input('area_id') : null,
+            $request->filled('account_id') ? (int) $request->input('account_id') : null
+        );
     }
 
     protected function savingsAccountOptions(string $frequency, ?int $areaId = null): \Illuminate\Database\Eloquent\Collection
@@ -480,47 +726,24 @@ class CollectionController extends Controller
 
     protected function loanQuery(Request $request, string $frequency, string $date): \Illuminate\Database\Eloquent\Builder
     {
-        $officer = auth()->user();
-        $parsedDate = Carbon::parse($date);
-        $month = $parsedDate->month;
-        $year = $parsedDate->year;
-
-        return Loan::with(['member', 'product', 'schedules', 'transactions' => fn ($q) => $q->where('type', 'repayment')->where('status', 'posted')->whereDate('txn_date', '<=', $date)])
-            ->whereIn('status', ['disbursed', 'active', 'overdue'])
-            ->where('frequency', $frequency)
-            ->whereHas('schedules', function ($q) use ($date, $frequency, $month, $year) {
-                $q->whereIn('status', ['due', 'partial', 'overdue']);
-                if ($frequency === 'monthly') {
-                    $q->where(fn ($sq) => $sq->where('due_date', '<=', $date)
-                        ->orWhere(fn ($ssq) => $ssq->whereYear('due_date', $year)->whereMonth('due_date', $month)));
-                } else {
-                    $q->where('due_date', '<=', $date);
-                }
-            })
-            ->when(auth()->user()->isFieldOfficer(), fn ($q) => $q->whereIn('area_id', auth()->user()->officerAreaIds()))
-            ->when($request->filled('area_id'), fn ($q) => $q->where('area_id', $request->input('area_id')))
-            ->when($request->filled('loan_id'), fn ($q) => $q->whereKey($request->input('loan_id')))
-            ->orderBy('loan_no');
+        return $this->sheetService->loanQuery(
+            auth()->user(),
+            $frequency,
+            $date,
+            $request->filled('area_id') ? (int) $request->input('area_id') : null,
+            $request->filled('loan_id') ? (int) $request->input('loan_id') : null
+        );
     }
 
     protected function loanOptions(string $frequency, string $date, ?int $areaId = null): \Illuminate\Database\Eloquent\Collection
     {
         $officer = auth()->user();
-        $parsedDate = Carbon::parse($date);
-        $month = $parsedDate->month;
-        $year = $parsedDate->year;
 
         return Loan::with(['member', 'product'])
             ->whereIn('status', ['disbursed', 'active', 'overdue'])
             ->where('frequency', $frequency)
-            ->whereHas('schedules', function ($q) use ($date, $frequency, $month, $year) {
+            ->whereHas('schedules', function ($q) {
                 $q->whereIn('status', ['due', 'partial', 'overdue']);
-                if ($frequency === 'monthly') {
-                    $q->where(fn ($sq) => $sq->where('due_date', '<=', $date)
-                        ->orWhere(fn ($ssq) => $ssq->whereYear('due_date', $year)->whereMonth('due_date', $month)));
-                } else {
-                    $q->where('due_date', '<=', $date);
-                }
             })
             ->when(auth()->user()->isFieldOfficer(), fn ($q) => $q->whereIn('area_id', auth()->user()->officerAreaIds()))
             ->when($areaId, fn ($q) => $q->where('area_id', $areaId))
@@ -530,114 +753,24 @@ class CollectionController extends Controller
 
     protected function savingsTransactions(Request $request, string $frequency, string $date): \Illuminate\Database\Eloquent\Collection
     {
-        $officer = auth()->user();
-
-        return SavingsTransaction::with(['account.member', 'account.program', 'fieldOfficer', 'receiver'])
-            ->where('status', 'posted')
-            ->whereIn('type', ['deposit', 'account_opening'])
-            ->whereDate('txn_date', $date)
-            ->whereHas('account', fn ($q) => $q->whereHas('program', fn ($p) => $p->where('frequency', $frequency)))
-            ->when(auth()->user()->isFieldOfficer(), fn ($q) => $q->where(fn ($sq) => $sq->where('field_officer_id', auth()->id())->orWhere('received_by', auth()->id())))
-            ->when($request->filled('area_id'), fn ($q) => $q->where('area_id', $request->input('area_id')))
-            ->when($request->filled('account_id'), fn ($q) => $q->where('savings_account_id', $request->input('account_id')))
-            ->orderByDesc('txn_date')
-            ->get();
+        return $this->sheetService->savingsTransactions(
+            auth()->user(),
+            $frequency,
+            $date,
+            $request->filled('area_id') ? (int) $request->input('area_id') : null,
+            $request->filled('account_id') ? (int) $request->input('account_id') : null
+        );
     }
 
     protected function loanTransactions(Request $request, string $frequency, string $date): \Illuminate\Database\Eloquent\Collection
     {
-        $officer = auth()->user();
-
-        return LoanTransaction::with(['loan.member', 'loan.product', 'fieldOfficer', 'receiver'])
-            ->where('status', 'posted')
-            ->where('type', 'repayment')
-            ->whereDate('txn_date', $date)
-            ->whereHas('loan', fn ($q) => $q->where('frequency', $frequency))
-            ->when(auth()->user()->isFieldOfficer(), fn ($q) => $q->where(fn ($sq) => $sq->where('field_officer_id', auth()->id())->orWhere('received_by', auth()->id())))
-            ->when($request->filled('area_id'), fn ($q) => $q->where('area_id', $request->input('area_id')))
-            ->when($request->filled('loan_id'), fn ($q) => $q->where('loan_id', $request->input('loan_id')))
-            ->orderByDesc('txn_date')
-            ->get();
-    }
-
-    protected function buildSavingsRow(SavingsAccount $account, string $date): object
-    {
-        $expected = (float) $account->expected_deposit;
-
-        $txns = $account->transactions;
-        $collected = $txns->filter(fn ($t) => $t->txn_date->toDateString() === $date && in_array($t->type, ['deposit', 'account_opening']))->sum('amount');
-        $lastBefore = $txns->filter(fn ($t) => $t->txn_date->toDateString() < $date)->sortByDesc('txn_date')->first();
-        $previousBalance = $lastBefore ? (float) $lastBefore->balance_after : (float) $account->opening_balance;
-
-        return (object) [
-            'account' => $account,
-            'expected' => $expected,
-            'collected' => $collected,
-            'due' => max(0, $expected - $collected),
-            'overdue' => 0,
-            'previous_balance' => $previousBalance,
-            'current_balance' => (float) $account->current_balance,
-            'status' => $collected >= $expected ? 'paid' : ($collected > 0 ? 'partial' : 'due'),
-        ];
-    }
-
-    protected function buildLoanRow(Loan $loan, string $date, string $frequency = 'daily'): object
-    {
-        $unpaid = fn ($schedule) => $schedule->status !== 'paid';
-        $parsedDate = Carbon::parse($date);
-
-        if ($frequency === 'monthly') {
-            $dueToday = $loan->schedules
-                ->filter(fn ($s) => $unpaid($s) && $s->due_date->year === $parsedDate->year && $s->due_date->month === $parsedDate->month)
-                ->sum(fn ($s) => max(0, (float) $s->total - (float) $s->paid));
-
-            $overdue = $loan->schedules
-                ->filter(fn ($s) => $unpaid($s) && ($s->due_date->year < $parsedDate->year || ($s->due_date->year === $parsedDate->year && $s->due_date->month < $parsedDate->month)))
-                ->sum(fn ($s) => max(0, (float) $s->total - (float) $s->paid));
-        } else {
-            $dueToday = $loan->schedules
-                ->filter(fn ($s) => $unpaid($s) && $s->due_date->toDateString() === $date)
-                ->sum(fn ($s) => max(0, (float) $s->total - (float) $s->paid));
-
-            $overdue = $loan->schedules
-                ->filter(fn ($s) => $unpaid($s) && $s->due_date->toDateString() < $date)
-                ->sum(fn ($s) => max(0, (float) $s->total - (float) $s->paid));
-        }
-
-        $collected = $loan->transactions
-            ->filter(fn ($t) => $t->txn_date->toDateString() === $date)
-            ->sum('amount');
-
-        $totalDue = max(0, $dueToday + $overdue - $collected);
-        $status = ($totalDue <= 0 && ($dueToday + $overdue > 0 || $collected > 0))
-            ? 'paid'
-            : ($collected > 0 ? 'partial' : ($overdue > 0 ? 'overdue' : 'due'));
-
-        return (object) [
-            'loan' => $loan,
-            'due_today' => $dueToday,
-            'overdue' => $overdue,
-            'collected' => $collected,
-            'total_due' => $totalDue,
-            'outstanding' => (float) $loan->outstanding,
-            'status' => $status,
-        ];
-    }
-
-    protected function periodsElapsedBefore(SavingsAccount $account, string $date): int
-    {
-        $opening = $account->opening_date ? Carbon::parse($account->opening_date) : $account->created_at;
-        $target = Carbon::parse($date)->subDay();
-
-        if ($target->lt($opening)) {
-            return 0;
-        }
-
-        return match ($account->program->frequency ?? 'daily') {
-            'weekly' => $opening->diffInWeeks($target),
-            'monthly' => $opening->diffInMonths($target),
-            default => $opening->diffInDays($target),
-        };
+        return $this->sheetService->loanTransactions(
+            auth()->user(),
+            $frequency,
+            $date,
+            $request->filled('area_id') ? (int) $request->input('area_id') : null,
+            $request->filled('loan_id') ? (int) $request->input('loan_id') : null
+        );
     }
 
     protected function assertFrequency(string $frequency): void

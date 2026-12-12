@@ -28,7 +28,40 @@ use App\Http\Controllers\Cash\BankAccountController;
 use App\Http\Controllers\Reports\ReportController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\Fund\FundController;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/storage-link', function () {
+    abort_unless(auth()->user()?->hasRole('super_admin'), 403);
+
+    try {
+        $options = [];
+        if (request()->has('force')) {
+            $options['--force'] = true;
+        }
+
+        Artisan::call('storage:link', $options);
+        $output = Artisan::output();
+
+        return response(
+            '<div style="font-family: Arial, sans-serif; padding: 24px; max-width: 600px; margin: 40px auto; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">' .
+            '<h2 style="color: #16a34a; margin-top: 0;">Storage Link Generated</h2>' .
+            '<pre style="background: #f8fafc; border: 1px solid #cbd5e1; padding: 12px; border-radius: 6px; font-size: 14px; overflow-x: auto;">' . e($output ?: 'The [public/storage] link has been connected.') . '</pre>' .
+            '<p style="color: #64748b; font-size: 13px; margin-bottom: 0;">Tip: Add <code>?force=1</code> to the URL if you need to recreate an existing link.</p>' .
+            '</div>'
+        );
+    } catch (\Throwable $e) {
+        return response(
+            '<div style="font-family: Arial, sans-serif; padding: 24px; max-width: 600px; margin: 40px auto; border: 1px solid #fecaca; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">' .
+            '<h2 style="color: #dc2626; margin-top: 0;">Storage Link Error</h2>' .
+            '<pre style="background: #fef2f2; color: #991b1b; border: 1px solid #fca5a5; padding: 12px; border-radius: 6px; font-size: 14px; overflow-x: auto;">' . e($e->getMessage()) . '</pre>' .
+            '</div>',
+            500
+        );
+    }
+})->middleware('auth')->name('storage.link');
+
+Route::get('/link-storage', fn () => redirect()->route('storage.link'));
 
 Route::get('/', [AuthController::class, 'showLoginForm'])->name('home');
 
@@ -52,8 +85,11 @@ Route::middleware('auth')->group(function () {
 
     Route::get('areas/{area}/officers', [AreaController::class, 'officers'])->name('areas.officers');
     Route::resource('areas', AreaController::class)->except(['show']);
-    Route::resource('field-officers', FieldOfficerController::class);
+    Route::get('field-officers', [UserController::class, 'index'])->name('field-officers.index');
+    Route::get('field-officers/create', [UserController::class, 'create'])->name('field-officers.create');
     Route::resource('users', UserController::class)->except(['show']);
+    Route::delete('users/{user}/tokens', [UserController::class, 'revokeAllTokens'])->name('users.tokens.destroy-all');
+    Route::delete('users/{user}/tokens/{token}', [UserController::class, 'revokeToken'])->whereNumber('token')->name('users.tokens.destroy');
     Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::get('settings/permissions', [PermissionController::class, 'index'])->name('permissions.index');
@@ -81,11 +117,11 @@ Route::middleware('auth')->group(function () {
 
         Route::get('deposits', [SavingsDepositController::class, 'index'])->name('deposits.index');
         Route::get('deposits/create', [SavingsDepositController::class, 'create'])->name('deposits.create');
-        Route::post('deposits', [SavingsDepositController::class, 'store'])->name('deposits.store');
+        Route::post('deposits', [SavingsDepositController::class, 'store'])->middleware('idempotent')->name('deposits.store');
 
         Route::get('withdrawals', [SavingsWithdrawalController::class, 'index'])->name('withdrawals.index');
         Route::get('withdrawals/create', [SavingsWithdrawalController::class, 'create'])->name('withdrawals.create');
-        Route::post('withdrawals', [SavingsWithdrawalController::class, 'store'])->name('withdrawals.store');
+        Route::post('withdrawals', [SavingsWithdrawalController::class, 'store'])->middleware('idempotent')->name('withdrawals.store');
 
         Route::get('receipts/{type}/{id}', [ReceiptController::class, 'show'])->name('receipts.show');
         Route::get('receipts/{type}/{id}/pdf', [ReceiptController::class, 'pdf'])->name('receipts.pdf');
@@ -112,51 +148,53 @@ Route::middleware('auth')->group(function () {
         Route::put('{loan}', [LoanController::class, 'update'])->name('update');
         Route::delete('{loan}', [LoanController::class, 'destroy'])->name('destroy');
         Route::get('{loan}/repay', [LoanController::class, 'repayForm'])->name('repay');
-        Route::post('{loan}/repay', [LoanController::class, 'repay'])->name('repay.store');
+        Route::post('{loan}/repay', [LoanController::class, 'repay'])->middleware('idempotent')->name('repay.store');
         Route::get('{loan}/schedule', [LoanController::class, 'schedule'])->name('schedule');
         Route::get('{loan}/collection-sheet', [LoanController::class, 'collectionSheet'])->name('collection-sheet');
     });
 
     Route::prefix('collection')->name('collection.')->group(function () {
+        Route::get('savings-list', [CollectionController::class, 'savingsList'])->name('savings.list');
+        Route::get('loans-list', [CollectionController::class, 'loansList'])->name('loans.list');
         Route::get('savings', fn () => redirect()->route('collection.savings.sheet', 'daily'))->name('savings.index');
         Route::get('loans', fn () => redirect()->route('collection.loans.sheet', 'daily'))->name('loans.index');
         Route::get('savings/{frequency}', [CollectionController::class, 'savingsSheet'])->whereIn('frequency', ['daily', 'weekly', 'monthly'])->name('savings.sheet');
         Route::get('savings/{frequency}/details', [CollectionController::class, 'savingsDetails'])->whereIn('frequency', ['daily', 'weekly', 'monthly'])->name('savings.details');
         Route::get('savings/{frequency}/deposit', [CollectionController::class, 'savingsDepositForm'])->whereIn('frequency', ['daily', 'weekly', 'monthly'])->name('savings.deposit');
-        Route::post('savings/{frequency}', [CollectionController::class, 'savingsStore'])->whereIn('frequency', ['daily', 'weekly', 'monthly'])->name('savings.store');
+        Route::post('savings/{frequency}', [CollectionController::class, 'savingsStore'])->whereIn('frequency', ['daily', 'weekly', 'monthly', 'all'])->middleware('idempotent')->name('savings.store');
         Route::post('savings/transactions/{transaction}/edit', [CollectionController::class, 'savingsTransactionUpdate'])->name('savings.transactions.update');
         Route::post('savings/transactions/{transaction}/delete', [CollectionController::class, 'savingsTransactionDestroy'])->name('savings.transactions.destroy');
         Route::get('savings/{frequency}/print', [CollectionController::class, 'savingsPrint'])->whereIn('frequency', ['daily', 'weekly', 'monthly'])->name('savings.print');
         Route::get('loans/{frequency}', [CollectionController::class, 'loanSheet'])->whereIn('frequency', ['daily', 'weekly', 'monthly'])->name('loans.sheet');
         Route::get('loans/{frequency}/details', [CollectionController::class, 'loanDetails'])->whereIn('frequency', ['daily', 'weekly', 'monthly'])->name('loans.details');
         Route::get('loans/{frequency}/repay', [CollectionController::class, 'loanRepayForm'])->whereIn('frequency', ['daily', 'weekly', 'monthly'])->name('loans.repay');
-        Route::post('loans/{frequency}', [CollectionController::class, 'loanStore'])->whereIn('frequency', ['daily', 'weekly', 'monthly'])->name('loans.store');
+        Route::post('loans/{frequency}', [CollectionController::class, 'loanStore'])->whereIn('frequency', ['daily', 'weekly', 'monthly', 'all'])->middleware('idempotent')->name('loans.store');
         Route::post('loans/transactions/{transaction}/edit', [CollectionController::class, 'loanTransactionUpdate'])->name('loans.transactions.update');
         Route::post('loans/transactions/{transaction}/delete', [CollectionController::class, 'loanTransactionDestroy'])->name('loans.transactions.destroy');
         Route::get('loans/{frequency}/print', [CollectionController::class, 'loanPrint'])->whereIn('frequency', ['daily', 'weekly', 'monthly'])->name('loans.print');
-        Route::resource('settlements', SettlementController::class)->except(['show', 'edit', 'update']);
-        Route::post('settlements/{settlement}/receive', [SettlementController::class, 'receive'])->name('settlements.receive');
+        Route::resource('settlements', SettlementController::class)->except(['show', 'edit', 'update'])->middleware('idempotent');
+        Route::post('settlements/{settlement}/receive', [SettlementController::class, 'receive'])->middleware('idempotent')->name('settlements.receive');
     });
 
     Route::prefix('cash')->name('cash.')->group(function () {
         Route::get('register', [CashRegisterController::class, 'index'])->name('register');
         Route::post('register/open', [CashRegisterController::class, 'open'])->name('register.open');
         Route::post('register/close', [CashRegisterController::class, 'close'])->name('register.close');
-        Route::post('register/transactions', [CashRegisterController::class, 'storeTransaction'])->name('register.transactions.store');
+        Route::post('register/transactions', [CashRegisterController::class, 'storeTransaction'])->middleware('idempotent')->name('register.transactions.store');
         Route::post('transactions/{transaction}/reverse', [CashRegisterController::class, 'reverse'])->name('register.transactions.reverse');
-        Route::resource('expenses', ExpenseController::class)->except(['show']);
-        Route::resource('incomes', IncomeController::class)->except(['show']);
+        Route::resource('expenses', ExpenseController::class)->except(['show'])->middleware('idempotent');
+        Route::resource('incomes', IncomeController::class)->except(['show'])->middleware('idempotent');
         Route::resource('expense-categories', ExpenseCategoryController::class)->except(['show']);
         Route::resource('income-categories', IncomeCategoryController::class)->except(['show']);
     });
 
     Route::resource('bank-accounts', BankAccountController::class)->except(['show']);
-    Route::post('bank-accounts/{bankAccount}/transactions', [BankAccountController::class, 'storeTransaction'])->name('bank-accounts.transactions.store');
+    Route::post('bank-accounts/{bankAccount}/transactions', [BankAccountController::class, 'storeTransaction'])->middleware('idempotent')->name('bank-accounts.transactions.store');
 
     Route::get('funds/disburse', [FundController::class, 'disburseCreate'])->name('funds.disburse-form');
-    Route::post('funds/disburse', [FundController::class, 'globalDisburse'])->name('funds.global-disburse');
-    Route::post('funds/{fund}/disburse', [FundController::class, 'disburse'])->name('funds.disburse');
-    Route::post('funds/{fund}/contribute', [FundController::class, 'contribute'])->name('funds.contribute');
+    Route::post('funds/disburse', [FundController::class, 'globalDisburse'])->middleware('idempotent')->name('funds.global-disburse');
+    Route::post('funds/{fund}/disburse', [FundController::class, 'disburse'])->middleware('idempotent')->name('funds.disburse');
+    Route::post('funds/{fund}/contribute', [FundController::class, 'contribute'])->middleware('idempotent')->name('funds.contribute');
     Route::resource('funds', FundController::class);
 
     Route::prefix('reports')->name('reports.')->group(function () {

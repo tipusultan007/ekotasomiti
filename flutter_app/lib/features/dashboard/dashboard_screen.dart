@@ -1,12 +1,7 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:hive_flutter/hive_flutter.dart';
-import '../../core/api/api_endpoints.dart';
-import '../../core/offline/hive_boxes.dart';
 import '../../shared/helpers/app_strings.dart';
 import '../../shared/helpers/currency_formatter.dart';
-import '../../shared/helpers/date_formatter.dart';
 import '../../shared/widgets/app_drawer.dart';
 import '../../shared/widgets/connectivity_banner.dart';
 import '../auth/auth_provider.dart';
@@ -23,26 +18,11 @@ import '../savings/savings_create_screen.dart';
 import '../savings/savings_list_screen.dart';
 import '../loans/loans_list_screen.dart';
 import '../onboarding/onboarding_screen.dart';
+import 'dashboard_provider.dart';
+import 'widgets/dashboard_hero_card.dart';
+import 'widgets/dashboard_weekly_chart.dart';
 
-final dashboardProvider = FutureProvider<Map<String, dynamic>>((ref) async {
-  final api = ref.read(apiClientProvider);
-  final box = Hive.box(HiveBoxes.dashboard);
-  try {
-    final response = await api.dio.get(ApiEndpoints.dashboard);
-    await box.put('summary', response.data);
-    return response.data;
-  } catch (e) {
-    final cached = box.get('summary');
-    if (cached != null) {
-      return Map<String, dynamic>.from(cached);
-    }
-    if (e is DioException) {
-      final msg = e.response?.data is Map ? (e.response!.data['message'] ?? e.message) : e.message;
-      throw Exception(msg ?? 'Dashboard failed to load');
-    }
-    throw Exception('Dashboard failed to load: $e');
-  }
-});
+export 'dashboard_provider.dart' show dashboardProvider;
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -55,7 +35,7 @@ class DashboardScreen extends ConsumerWidget {
     final userName = authState.user?.name ?? (isBn ? 'ফিল্ড অফিসার' : 'Field Officer');
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Row(
           children: [
@@ -188,7 +168,7 @@ class DashboardScreen extends ConsumerWidget {
                 child: ListView(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   children: [
-                    _buildHeroOfficerCard(context, userName, data, isBn),
+                    DashboardHeroCard(officerName: userName, data: data),
                     const SizedBox(height: 16),
                     _buildTodayKpiSection(context, data, isBn),
                     const SizedBox(height: 16),
@@ -202,7 +182,7 @@ class DashboardScreen extends ConsumerWidget {
                     const SizedBox(height: 16),
                     _buildManagementSection(context, isBn),
                     const SizedBox(height: 16),
-                    _buildWeeklyChart(context, data, isBn),
+                    DashboardWeeklyChart(data: data),
                     const SizedBox(height: 32),
                   ],
                 ),
@@ -210,221 +190,6 @@ class DashboardScreen extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildHeroOfficerCard(BuildContext context, String officerName, Map<String, dynamic> data, bool isBn) {
-    final todayCollected = (data['today_collection'] ?? 0).toDouble();
-    final expectedToday = (data['expected_today'] ?? 0).toDouble();
-    final cashInHand = (data['cash_in_hand'] ?? 0).toDouble();
-    final percent = expectedToday > 0 ? (todayCollected / expectedToday).clamp(0.0, 1.0) : 0.0;
-
-    return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF0F172A), Color(0xFF1E3A8A)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF1E3A8A).withValues(alpha: 0.25),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Greeting & Date Row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    isBn ? 'স্বাগতম,' : 'Welcome,',
-                    style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12),
-                  ),
-                  Text(
-                    officerName,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: -0.2,
-                    ),
-                  ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.today_rounded, color: Colors.white70, size: 13),
-                    const SizedBox(width: 4),
-                    Text(
-                      DateFormatter.display(DateTime.now()),
-                      style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          // Main Collected Amount Banner
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      isBn ? "আজকের মোট আদায়" : "Today's Total Collection",
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.8),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
-                      ),
-                      child: Text(
-                        isBn ? 'লক্ষ্যমাত্রার ${(percent * 100).toStringAsFixed(0)}%' : '${(percent * 100).toStringAsFixed(0)}% of Target',
-                        style: const TextStyle(color: Color(0xFF34D399), fontSize: 10, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  CurrencyFormatter.simple(todayCollected),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: percent,
-                    minHeight: 5,
-                    backgroundColor: Colors.white.withValues(alpha: 0.15),
-                    valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF10B981)),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          // Two sub-metrics: Cash in Hand & Expected Today
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF59E0B).withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFFFBBF24), size: 16),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              isBn ? 'হাতে থাকা ক্যাশ' : 'Cash in Hand',
-                              style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 10),
-                            ),
-                            Text(
-                              CurrencyFormatter.simple(cashInHand),
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF38BDF8).withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(Icons.track_changes_rounded, color: Color(0xFF38BDF8), size: 16),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              isBn ? 'আজকের সম্ভাব্য আদায়' : 'Expected Today',
-                              style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 10),
-                            ),
-                            Text(
-                              CurrencyFormatter.simple(expectedToday),
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }
@@ -1440,120 +1205,6 @@ class DashboardScreen extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildWeeklyChart(BuildContext context, Map<String, dynamic> data, bool isBn) {
-    final labels = List<String>.from(data['week_labels'] ?? []);
-    final savings = List<num>.from(data['week_savings'] ?? []).map((e) => e.toDouble()).toList();
-    final loans = List<num>.from(data['week_loans'] ?? []).map((e) => e.toDouble()).toList();
-
-    if (labels.isEmpty) return const SizedBox();
-
-    final maxVal = [...savings, ...loans].fold<double>(0, (a, b) => a > b ? a : b);
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.bar_chart_rounded, size: 18, color: Color(0xFF2563EB)),
-                  const SizedBox(width: 6),
-                  Text(
-                    isBn ? 'সাপ্তাহিক ট্রেন্ড' : 'Weekly Trend',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF0F172A)),
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  _buildLegendItem(isBn ? 'সঞ্চয়' : 'Savings', const Color(0xFF2563EB)),
-                  const SizedBox(width: 10),
-                  _buildLegendItem(isBn ? 'লোন' : 'Loans', const Color(0xFF0D9488)),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          SizedBox(
-            height: 130,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: List.generate(labels.length, (i) {
-                final savingsH = (maxVal > 0 ? (savings[i] / maxVal) * 90 : 0.0).clamp(4.0, 90.0);
-                final loansH = (maxVal > 0 ? (loans[i] / maxVal) * 90 : 0.0).clamp(4.0, 90.0);
-
-                return Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Container(
-                            width: 8,
-                            height: savingsH,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF2563EB),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                          const SizedBox(width: 3),
-                          Container(
-                            width: 8,
-                            height: loansH,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF0D9488),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        labels[i],
-                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
-                      ),
-                    ],
-                  ),
-                );
-              }),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLegendItem(String label, Color color) {
-    return Row(
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 4),
-        Text(label, style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontWeight: FontWeight.w500)),
-      ],
     );
   }
 

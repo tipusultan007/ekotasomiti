@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Pagination\Paginator; 
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 
 class AppServiceProvider extends ServiceProvider
@@ -22,6 +23,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Paginator::useBootstrapFive();
+
+        // One-time token for financial forms, checked server-side by the `idempotent` middleware.
+        Blade::directive('idempotencyKey', fn () => '<input type="hidden" name="' . \App\Http\Middleware\EnsureIdempotentSubmission::FIELD . '" value="<?php echo e((string) \Illuminate\Support\Str::uuid()); ?>">');
 
         // Implicitly grant "admin" and "super_admin" roles all permissions, and ensure "manager" can edit/reverse transactions
         Gate::before(function ($user, $ability) {

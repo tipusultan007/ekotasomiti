@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -175,6 +176,17 @@ class SyncService extends StateNotifier<SyncStatusState> {
 
   int get pendingCount => _pendingBox.length;
 
+  static final _rand = Random.secure();
+
+  /// Generates a collection id. Create it BEFORE the first online attempt and
+  /// put it in the payload as `local_id`: if the request times out after the
+  /// server saved it, the queued retry carries the same id and is not re-posted.
+  String newLocalId() {
+    final userId = _apiClient.token?.hashCode.toRadixString(36) ?? 'anon';
+    final rnd = List.generate(4, (_) => _rand.nextInt(1 << 32).toRadixString(36)).join();
+    return '$userId-${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}-$rnd';
+  }
+
   /// Returns list of all pending items with their storage keys
   List<Map<String, dynamic>> getPendingItems() {
     final list = <Map<String, dynamic>>[];
@@ -201,6 +213,8 @@ class SyncService extends StateNotifier<SyncStatusState> {
     String? title,
   }) async {
     await _pendingBox.add({
+      // Globally unique id used by the server for idempotent (duplicate-safe) sync.
+      'local_id': (data['local_id'] as String?) ?? newLocalId(),
       'endpoint': endpoint,
       'data': data,
       'title': title ?? 'Offline Transaction',
@@ -263,7 +277,8 @@ class SyncService extends StateNotifier<SyncStatusState> {
           final data = Map<String, dynamic>.from(item['data'] ?? {});
           final endpoint = (item['endpoint'] as String? ?? '').toLowerCase();
 
-          final localId = key.toString();
+          final localId = (item['local_id'] as String?) ??
+              'legacy-$key-${item['timestamp'] ?? ''}';
           keyMap[localId] = key;
 
           final type = endpoint.contains('loan') || data.containsKey('loan_id') ? 'loan' : 'savings';
@@ -318,9 +333,31 @@ class SyncService extends StateNotifier<SyncStatusState> {
             }
           }
         }
+      } on DioException catch (batchErr) {
+        final code = batchErr.response?.statusCode;
+        if (code == 404 || code == 405) {
+          // Server has no batch endpoint: fall back to individual POSTs.
+          debugPrint('Batch sync endpoint unavailable ($code), falling back to individual POSTs');
+          batchSuccess = false;
+        } else {
+          // Timeout / connection drop / server error: the server may already have
+          // committed some items. Do NOT replay individually (that would duplicate);
+          // keep everything queued and retry the idempotent batch later.
+          debugPrint('Batch sync failed, will retry later: $batchErr');
+          return SyncResult(
+            synced: 0,
+            failed: keys.length,
+            message: 'সিঙ্ক সম্পন্ন হয়নি। লেনদেনগুলো সংরক্ষিত আছে, পরে আবার চেষ্টা করা হবে।',
+            isOffline: code == null,
+          );
+        }
       } catch (batchErr) {
-        debugPrint('Batch sync endpoint failed, falling back to individual POSTs: $batchErr');
-        batchSuccess = false;
+        debugPrint('Batch sync parse error, will retry later: $batchErr');
+        return SyncResult(
+          synced: 0,
+          failed: keys.length,
+          message: 'সিঙ্ক সম্পন্ন হয়নি। পরে আবার চেষ্টা করা হবে।',
+        );
       }
 
       // Step 2: Fallback to individual POSTs if batch failed

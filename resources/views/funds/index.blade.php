@@ -133,7 +133,7 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <form method="POST" action="{{ route('funds.global-disburse') }}">
-                @csrf
+                @csrf @idempotencyKey
                 <div class="modal-header">
                     <h5 class="modal-title"><i class="bi bi-arrow-up-right-circle text-danger me-2"></i>{{ __('Spend / Disburse from Fund') }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
