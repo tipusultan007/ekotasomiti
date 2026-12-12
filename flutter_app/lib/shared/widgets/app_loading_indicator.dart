@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 
 class AppLoadingIndicator extends StatelessWidget {
   final String? message;
@@ -13,7 +14,7 @@ class AppLoadingIndicator extends StatelessWidget {
           const CircularProgressIndicator(),
           if (message != null) ...[
             const SizedBox(height: 16),
-            Text(message!, style: TextStyle(color: Colors.grey[600])),
+            Text(message!, style: TextStyle(color: context.palette.grey600)),
           ],
         ],
       ),

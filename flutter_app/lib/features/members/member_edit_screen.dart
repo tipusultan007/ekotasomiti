@@ -12,6 +12,8 @@ import '../../shared/widgets/app_drawer.dart';
 import '../../shared/widgets/app_bottom_nav.dart';
 import 'member_detail_screen.dart';
 import 'members_screen.dart';
+import '../../l10n/l10n.dart';
+import '../../core/theme/app_palette.dart';
 
 class MemberEditScreen extends ConsumerStatefulWidget {
   final Member member;
@@ -96,7 +98,7 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('ছবি নির্বাচন করা যায়নি: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(context.l10n.couldNotSelectPhotoE(e)), backgroundColor: Colors.red),
         );
       }
     }
@@ -108,7 +110,7 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      backgroundColor: Colors.white,
+      backgroundColor: context.palette.surface,
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
@@ -120,12 +122,12 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
+                  color: context.palette.grey300,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              const Text(
-                'সদস্যের প্রোফাইল ছবি',
+              Text(
+                context.l10n.memberProfilePhoto,
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
@@ -133,12 +135,12 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
                 leading: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
+                    color: context.palette.blue50,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.photo_camera_rounded, color: Color(0xFF2563EB)),
+                  child: Icon(Icons.photo_camera_rounded, color: context.palette.blue600),
                 ),
-                title: const Text('ক্যামেরা দিয়ে ছবি তুলুন', style: TextStyle(fontWeight: FontWeight.w600)),
+                title: Text(context.l10n.takeAPhotoWithTheCamera, style: TextStyle(fontWeight: FontWeight.w600)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickImage(ImageSource.camera);
@@ -148,12 +150,12 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
                 leading: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
+                    color: context.palette.emerald50,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.photo_library_rounded, color: Color(0xFF059669)),
+                  child: Icon(Icons.photo_library_rounded, color: context.palette.emerald600),
                 ),
-                title: const Text('গ্যালারি থেকে নির্বাচন করুন', style: TextStyle(fontWeight: FontWeight.w600)),
+                title: Text(context.l10n.chooseFromGallery2, style: TextStyle(fontWeight: FontWeight.w600)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickImage(ImageSource.gallery);
@@ -164,12 +166,12 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
                   leading: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
+                      color: context.palette.red50,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.delete_outline_rounded, color: Color(0xFFDC2626)),
+                    child: Icon(Icons.delete_outline_rounded, color: context.palette.red600),
                   ),
-                  title: const Text('নির্বাচিত ছবি বাতিল করুন', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w600)),
+                  title: Text(context.l10n.discardSelectedPhoto, style: TextStyle(color: context.palette.red600, fontWeight: FontWeight.w600)),
                   onTap: () {
                     Navigator.pop(ctx);
                     setState(() => _selectedImage = null);
@@ -230,15 +232,15 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
 
       if (mounted) {
         messenger.showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Row(
               children: [
                 Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
                 SizedBox(width: 8),
-                Expanded(child: Text('সদস্যের প্রোফাইল সফলভাবে আপডেট করা হয়েছে')),
+                Expanded(child: Text(context.l10n.memberProfileUpdatedSuccessfully)),
               ],
             ),
-            backgroundColor: Color(0xFF059669),
+            backgroundColor: context.palette.emerald600,
           ),
         );
         Navigator.pop(context, true);
@@ -247,8 +249,8 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
       if (mounted) {
         messenger.showSnackBar(
           SnackBar(
-            content: Text('আপডেট করা যায়নি: $e'),
-            backgroundColor: const Color(0xFFDC2626),
+            content: Text(context.l10n.couldNotUpdateE(e)),
+            backgroundColor: context.palette.red600,
           ),
         );
       }
@@ -260,12 +262,12 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.slate50,
       drawer: const AppDrawer(),
       appBar: AppBar(
         leading: const BackButton(),
         title: Text(
-          '${widget.member.name} - সম্পাদন',
+          context.l10n.nameEdit(widget.member.name),
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
         ),
         elevation: 0,
@@ -279,12 +281,12 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
                 : const Icon(Icons.check_rounded, color: Colors.white, size: 20),
-            label: const Text('সংরক্ষণ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            label: Text(context.l10n.save2, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
           Builder(
             builder: (ctx) => IconButton(
               icon: const Icon(Icons.menu_rounded),
-              tooltip: 'মেনু',
+              tooltip: context.l10n.menu,
               onPressed: () => Scaffold.of(ctx).openDrawer(),
             ),
           ),
@@ -303,30 +305,30 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
+                color: context.palette.blue50,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFBFDBFE)),
+                border: Border.all(color: context.palette.blue200),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.badge_outlined, color: Color(0xFF2563EB), size: 22),
+                  Icon(Icons.badge_outlined, color: context.palette.blue600, size: 22),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'সদস্য নম্বর: ${widget.member.memberNo}',
-                          style: const TextStyle(
+                          context.l10n.memberNoMemberno(widget.member.memberNo),
+                          style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
-                            color: Color(0xFF1E40AF),
+                            color: context.palette.blue800,
                           ),
                         ),
                         if (widget.member.area != null)
                           Text(
-                            'সমিতি / এলাকা: ${widget.member.area!.name}',
-                            style: const TextStyle(fontSize: 11, color: Color(0xFF3B82F6)),
+                            context.l10n.somitiAreaValue(widget.member.area!.name),
+                            style: TextStyle(fontSize: 11, color: context.palette.blue500),
                           ),
                       ],
                     ),
@@ -338,32 +340,32 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
 
             // Section 1: Basic Information
             _buildSectionCard(
-              title: 'মৌলিক তথ্য',
+              title: context.l10n.basicInformation2,
               icon: Icons.person_outline_rounded,
               children: [
                 _buildTextField(
                   controller: _nameController,
-                  label: 'পূর্ণ নাম (ইংরেজি) *',
-                  hint: 'সদস্যের নাম লিখুন',
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'নাম আবশ্যক' : null,
+                  label: context.l10n.fullNameEnglish2,
+                  hint: context.l10n.enterTheMemberSName,
+                  validator: (v) => (v == null || v.trim().isEmpty) ? context.l10n.nameIsRequired3 : null,
                 ),
                 const SizedBox(height: 12),
                 _buildTextField(
                   controller: _nameBnController,
-                  label: 'নাম (বাংলা)',
-                  hint: 'বাংলায় নাম লিখুন',
+                  label: context.l10n.nameBangla,
+                  hint: context.l10n.enterNameInBangla,
                 ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
                       child: _buildDropdown<String>(
-                        label: 'লিঙ্গ',
+                        label: context.l10n.gender,
                         value: _gender,
-                        items: const [
-                          DropdownMenuItem(value: 'male', child: Text('পুরুষ')),
-                          DropdownMenuItem(value: 'female', child: Text('মহিলা')),
-                          DropdownMenuItem(value: 'other', child: Text('অন্যান্য')),
+                        items: [
+                          DropdownMenuItem(value: 'male', child: Text(context.l10n.male)),
+                          DropdownMenuItem(value: 'female', child: Text(context.l10n.female)),
+                          DropdownMenuItem(value: 'other', child: Text(context.l10n.other)),
                         ],
                         onChanged: (v) => setState(() => _gender = v ?? 'male'),
                       ),
@@ -371,13 +373,13 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: _buildDropdown<String>(
-                        label: 'অবস্থা',
+                        label: context.l10n.status,
                         value: _status,
-                        items: const [
-                          DropdownMenuItem(value: 'active', child: Text('সক্রিয়')),
-                          DropdownMenuItem(value: 'inactive', child: Text('নিষ্ক্রিয়')),
-                          DropdownMenuItem(value: 'suspended', child: Text('স্থগিত')),
-                          DropdownMenuItem(value: 'closed', child: Text('বন্ধ')),
+                        items: [
+                          DropdownMenuItem(value: 'active', child: Text(context.l10n.active2)),
+                          DropdownMenuItem(value: 'inactive', child: Text(context.l10n.inactive)),
+                          DropdownMenuItem(value: 'suspended', child: Text(context.l10n.suspended)),
+                          DropdownMenuItem(value: 'closed', child: Text(context.l10n.closed)),
                         ],
                         onChanged: (v) => setState(() => _status = v ?? 'active'),
                       ),
@@ -399,9 +401,9 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.palette.surface,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.grey.shade300),
+                      border: Border.all(color: context.palette.grey300),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -409,19 +411,19 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('জন্ম তারিখ', style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                            Text(context.l10n.dateOfBirth2, style: TextStyle(fontSize: 11, color: context.palette.grey600)),
                             const SizedBox(height: 2),
                             Text(
-                              _dob != null ? DateFormatter.display(_dob!) : 'জন্ম তারিখ নির্বাচন করুন',
+                              _dob != null ? DateFormatter.display(_dob!) : context.l10n.selectDateOfBirth,
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: _dob != null ? const Color(0xFF0F172A) : Colors.grey.shade400,
+                                color: _dob != null ? context.palette.slate900 : context.palette.grey400,
                               ),
                             ),
                           ],
                         ),
-                        Icon(Icons.calendar_month_outlined, size: 20, color: Colors.grey.shade600),
+                        Icon(Icons.calendar_month_outlined, size: 20, color: context.palette.grey600),
                       ],
                     ),
                   ),
@@ -432,35 +434,35 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
 
             // Section 2: Contact & Identification
             _buildSectionCard(
-              title: 'যোগাযোগ ও পরিচয়পত্র',
+              title: context.l10n.contactId,
               icon: Icons.contact_phone_outlined,
               children: [
                 _buildTextField(
                   controller: _mobileController,
-                  label: 'মোবাইল নম্বর',
-                  hint: '০১XXXXXXXXX',
+                  label: context.l10n.mobileNumber2,
+                  hint: context.l10n.n01xxxxxxxxx,
                   keyboardType: TextInputType.phone,
                   prefixIcon: const Icon(Icons.phone_outlined, size: 18),
                 ),
                 const SizedBox(height: 12),
                 _buildTextField(
                   controller: _nidController,
-                  label: 'জাতীয় পরিচয়পত্র (NID)',
-                  hint: 'জাতীয় পরিচয়পত্র নম্বর লিখুন',
+                  label: context.l10n.nationalIdNid,
+                  hint: context.l10n.enterNationalIdNumber,
                   prefixIcon: const Icon(Icons.credit_card_outlined, size: 18),
                 ),
                 const SizedBox(height: 12),
                 _buildTextField(
                   controller: _occupationController,
-                  label: 'পেশা',
-                  hint: 'যেমন: ব্যবসা, শিক্ষকতা, কৃষি',
+                  label: context.l10n.occupation,
+                  hint: context.l10n.eGBusinessTeachingFarming,
                   prefixIcon: const Icon(Icons.work_outline_rounded, size: 18),
                 ),
                 const SizedBox(height: 12),
                 _buildTextField(
                   controller: _addressController,
-                  label: 'ঠিকানা',
-                  hint: 'গ্রাম, ডাকঘর, উপজেলা, জেলা',
+                  label: context.l10n.address2,
+                  hint: context.l10n.villagePostOfficeUpazilaDistrict,
                   maxLines: 2,
                   prefixIcon: const Icon(Icons.location_on_outlined, size: 18),
                 ),
@@ -470,25 +472,25 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
 
             // Section 3: Family & Notes
             _buildSectionCard(
-              title: 'পারিবারিক তথ্য ও মন্তব্য',
+              title: context.l10n.familyInformationRemarks,
               icon: Icons.family_restroom_outlined,
               children: [
                 _buildTextField(
                   controller: _fatherHusbandController,
-                  label: 'পিতা / স্বামীর নাম',
-                  hint: 'পিতা বা স্বামীর নাম লিখুন',
+                  label: context.l10n.fatherSHusbandSName,
+                  hint: context.l10n.enterFatherSOrHusbandS,
                 ),
                 const SizedBox(height: 12),
                 _buildTextField(
                   controller: _motherController,
-                  label: 'মাতার নাম',
-                  hint: 'মাতার নাম লিখুন',
+                  label: context.l10n.motherSName,
+                  hint: context.l10n.enterMotherSName,
                 ),
                 const SizedBox(height: 12),
                 _buildTextField(
                   controller: _notesController,
-                  label: 'মন্তব্য / নোট',
-                  hint: 'সদস্য সম্পর্কিত অতিরিক্ত তথ্য...',
+                  label: context.l10n.remarksNotes,
+                  hint: context.l10n.additionalInformationAboutTheMember,
                   maxLines: 3,
                 ),
               ],
@@ -511,8 +513,8 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                     )
-                  : const Text(
-                      'পরিবর্তন সংরক্ষণ করুন',
+                  : Text(
+                      context.l10n.saveChanges,
                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                     ),
             ),
@@ -530,9 +532,9 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -555,8 +557,8 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
                   height: 72,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: const Color(0xFFEFF6FF),
-                    border: Border.all(color: const Color(0xFF2563EB), width: 2),
+                    color: context.palette.blue50,
+                    border: Border.all(color: context.palette.blue600, width: 2),
                     image: hasLocalImage
                         ? DecorationImage(
                             image: FileImage(File(_selectedImage!.path)),
@@ -574,10 +576,10 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
                   child: (!hasLocalImage && (photoUrl == null || photoUrl.isEmpty))
                       ? Text(
                           widget.member.name.isNotEmpty ? widget.member.name[0].toUpperCase() : 'স',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF2563EB),
+                            color: context.palette.blue600,
                           ),
                         )
                       : null,
@@ -603,18 +605,18 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'প্রোফাইল ছবি',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                Text(
+                  context.l10n.profilePhoto,
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: context.palette.slate900),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   hasLocalImage
-                      ? 'নতুন ছবি নির্বাচন করা হয়েছে'
-                      : (photoUrl != null ? 'ছবি পরিবর্তন করতে ট্যাপ করুন' : 'এখনও কোনো ছবি আপলোড করা হয়নি'),
+                      ? context.l10n.newPhotoSelected
+                      : (photoUrl != null ? context.l10n.tapToChangePhoto : context.l10n.noPhotoUploadedYet),
                   style: TextStyle(
                     fontSize: 12,
-                    color: hasLocalImage ? const Color(0xFF059669) : Colors.grey.shade600,
+                    color: hasLocalImage ? context.palette.emerald600 : context.palette.grey600,
                     fontWeight: hasLocalImage ? FontWeight.w600 : FontWeight.normal,
                   ),
                 ),
@@ -623,7 +625,7 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
                   onPressed: _showImagePickerSheet,
                   icon: const Icon(Icons.photo_camera_outlined, size: 14),
                   label: Text(
-                    hasLocalImage || photoUrl != null ? 'ছবি পরিবর্তন করুন' : 'ছবি আপলোড করুন',
+                    hasLocalImage || photoUrl != null ? context.l10n.changePhoto2 : context.l10n.uploadPhoto,
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                   ),
                   style: OutlinedButton.styleFrom(
@@ -648,9 +650,9 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -665,14 +667,14 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
         children: [
           Row(
             children: [
-              Icon(icon, size: 18, color: const Color(0xFF2563EB)),
+              Icon(icon, size: 18, color: context.palette.blue600),
               const SizedBox(width: 8),
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF0F172A),
+                  color: context.palette.slate900,
                 ),
               ),
             ],
@@ -698,26 +700,26 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
       keyboardType: keyboardType,
       maxLines: maxLines,
       validator: validator,
-      style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+      style: TextStyle(fontSize: 13, color: context.palette.slate900),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
+        hintStyle: TextStyle(color: context.palette.grey400, fontSize: 13),
         prefixIcon: prefixIcon,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderSide: BorderSide(color: context.palette.grey300),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderSide: BorderSide(color: context.palette.grey300),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+          borderSide: BorderSide(color: context.palette.blue600, width: 1.5),
         ),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: context.palette.surface,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       ),
     );
@@ -733,23 +735,23 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
       initialValue: value,
       items: items,
       onChanged: onChanged,
-      style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+      style: TextStyle(fontSize: 13, color: context.palette.slate900),
       decoration: InputDecoration(
         labelText: label,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderSide: BorderSide(color: context.palette.grey300),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderSide: BorderSide(color: context.palette.grey300),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+          borderSide: BorderSide(color: context.palette.blue600, width: 1.5),
         ),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: context.palette.surface,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       ),
     );

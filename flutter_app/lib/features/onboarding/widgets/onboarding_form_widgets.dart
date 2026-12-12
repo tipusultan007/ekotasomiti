@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/helpers/date_formatter.dart';
+import '../../../core/theme/app_palette.dart';
 
 class OnboardingBannerCard extends StatelessWidget {
   final bool isBn;
@@ -33,7 +34,7 @@ class OnboardingBannerCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.15),
+              color: context.palette.surface.withValues(alpha: 0.15),
               shape: BoxShape.circle,
             ),
             child: const Icon(Icons.how_to_reg_rounded, color: Colors.white, size: 28),

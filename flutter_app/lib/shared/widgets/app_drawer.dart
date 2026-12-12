@@ -16,6 +16,7 @@ import '../../features/savings/savings_create_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../shared/helpers/date_formatter.dart';
 import '../../core/offline/sync_service.dart';
+import '../../core/theme/app_palette.dart';
 
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
@@ -29,7 +30,7 @@ class AppDrawer extends ConsumerWidget {
     final userPhone = user?.phone ?? '';
 
     return Drawer(
-      backgroundColor: Colors.white,
+      backgroundColor: context.palette.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.only(
           topRight: Radius.circular(20),
@@ -45,26 +46,26 @@ class AppDrawer extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               children: [
-                _buildSectionHeader(l10n.mainMenu),
+                _buildSectionHeader(context, l10n.mainMenu),
                 _buildDrawerItem(
                   context,
                   title: l10n.dashboard,
                   icon: Icons.dashboard_rounded,
-                  color: const Color(0xFF2563EB),
+                  color: context.palette.blue600,
                   onTap: () => _selectTab(context, ref, 0),
                 ),
                 _buildDrawerItem(
                   context,
                   title: l10n.memberList,
                   icon: Icons.people_alt_rounded,
-                  color: const Color(0xFF4F46E5),
+                  color: context.palette.indigo600,
                   onTap: () => _selectTab(context, ref, 3),
                 ),
                 _buildDrawerItem(
                   context,
                   title: l10n.memberOnboarding,
                   icon: Icons.how_to_reg_rounded,
-                  color: const Color(0xFF0284C7),
+                  color: context.palette.sky600,
                   badge: l10n.allInOne,
                   onTap: () => _push(context, const OnboardingScreen()),
                 ),
@@ -72,17 +73,17 @@ class AppDrawer extends ConsumerWidget {
                   context,
                   title: l10n.createMember,
                   icon: Icons.person_add_rounded,
-                  color: const Color(0xFF2563EB),
+                  color: context.palette.blue600,
                   onTap: () => _push(context, const MemberCreateScreen()),
                 ),
 
                 const SizedBox(height: 12),
-                _buildSectionHeader(l10n.collectionAndRecovery),
+                _buildSectionHeader(context, l10n.collectionAndRecovery),
                 _buildDrawerItem(
                   context,
                   title: l10n.savingsCollection,
                   icon: Icons.savings_rounded,
-                  color: const Color(0xFF2563EB),
+                  color: context.palette.blue600,
                   badge: l10n.daily,
                   onTap: () => _selectTab(context, ref, 1),
                 ),
@@ -90,7 +91,7 @@ class AppDrawer extends ConsumerWidget {
                   context,
                   title: l10n.loanCollection,
                   icon: Icons.monetization_on_rounded,
-                  color: const Color(0xFF0D9488),
+                  color: context.palette.teal600,
                   badge: l10n.daily,
                   onTap: () => _selectTab(context, ref, 2),
                 ),
@@ -98,52 +99,52 @@ class AppDrawer extends ConsumerWidget {
                   context,
                   title: l10n.collectionSheet,
                   icon: Icons.list_alt_rounded,
-                  color: const Color(0xFF6366F1),
+                  color: context.palette.indigo500,
                   onTap: () => _push(context, const CollectionSheetScreen()),
                 ),
                 _buildDrawerItem(
                   context,
                   title: l10n.collectionHistory,
                   icon: Icons.history_rounded,
-                  color: const Color(0xFF7C3AED),
+                  color: context.palette.violet600,
                   onTap: () => _push(context, const CollectionHistoryScreen()),
                 ),
                 _buildDrawerItem(
                   context,
                   title: l10n.cashSettlement,
                   icon: Icons.receipt_long_rounded,
-                  color: const Color(0xFFD97706),
+                  color: context.palette.amber600,
                   onTap: () => _selectTab(context, ref, 4),
                 ),
 
                 const SizedBox(height: 12),
-                _buildSectionHeader(l10n.accountManagement),
+                _buildSectionHeader(context, l10n.accountManagement),
                 _buildDrawerItem(
                   context,
                   title: l10n.savingsAccounts,
                   icon: Icons.account_balance_wallet_outlined,
-                  color: const Color(0xFF0284C7),
+                  color: context.palette.sky600,
                   onTap: () => _push(context, const SavingsListScreen()),
                 ),
                 _buildDrawerItem(
                   context,
                   title: l10n.createSavings,
                   icon: Icons.account_balance_wallet_rounded,
-                  color: const Color(0xFF0D9488),
+                  color: context.palette.teal600,
                   onTap: () => _push(context, const SavingsCreateScreen()),
                 ),
                 _buildDrawerItem(
                   context,
                   title: l10n.activeLoans,
                   icon: Icons.assessment_outlined,
-                  color: const Color(0xFFEA580C),
+                  color: context.palette.orange600,
                   onTap: () => _push(context, const LoansListScreen()),
                 ),
                 _buildDrawerItem(
                   context,
                   title: l10n.newLoanApplication,
                   icon: Icons.post_add_rounded,
-                  color: const Color(0xFF059669),
+                  color: context.palette.emerald600,
                   onTap: () => _push(context, const LoanApplicationScreen()),
                 ),
 
@@ -152,18 +153,18 @@ class AppDrawer extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: context.palette.slate50,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: context.palette.slate200),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.translate_rounded, size: 18, color: Color(0xFF2563EB)),
+                      Icon(Icons.translate_rounded, size: 18, color: context.palette.blue600),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           l10n.language,
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: context.palette.slate700),
                         ),
                       ),
                       const LanguageSwitchButton(),
@@ -240,13 +241,13 @@ class AppDrawer extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF3B82F6).withValues(alpha: 0.25),
+                  color: context.palette.blue500.withValues(alpha: 0.25),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFF3B82F6).withValues(alpha: 0.4)),
+                  border: Border.all(color: context.palette.blue500.withValues(alpha: 0.4)),
                 ),
                 child: Text(
                   userRole != null ? _formatRole(userRole, l10n) : l10n.fieldOfficer,
-                  style: const TextStyle(color: Color(0xFF93C5FD), fontSize: 10, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: context.palette.blue300, fontSize: 10, fontWeight: FontWeight.bold),
                 ),
               ),
             ],
@@ -260,7 +261,7 @@ class AppDrawer extends ConsumerWidget {
                 height: 46,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFF2563EB),
+                  color: context.palette.blue600,
                   border: Border.all(color: Colors.white.withValues(alpha: 0.3), width: 2),
                   boxShadow: [
                     BoxShadow(
@@ -321,15 +322,15 @@ class AppDrawer extends ConsumerWidget {
     );
   }
 
-  Widget _buildSectionHeader(String title) {
+  Widget _buildSectionHeader(BuildContext context, String title) {
     return Padding(
       padding: const EdgeInsets.only(left: 8, top: 4, bottom: 6),
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w800,
-          color: Color(0xFF94A3B8),
+          color: context.palette.slate400,
           letterSpacing: 0.5,
         ),
       ),
@@ -368,10 +369,10 @@ class AppDrawer extends ConsumerWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF1E293B),
+                    color: context.palette.slate800,
                   ),
                 ),
               ),
@@ -393,7 +394,7 @@ class AppDrawer extends ConsumerWidget {
                 ),
                 const SizedBox(width: 4),
               ],
-              const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFFCBD5E1)),
+              Icon(Icons.chevron_right_rounded, size: 18, color: context.palette.slate300),
             ],
           ),
         ),
@@ -406,8 +407,8 @@ class AppDrawer extends ConsumerWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: context.palette.slate100)),
       ),
       child: Column(
         children: [
@@ -423,9 +424,9 @@ class AppDrawer extends ConsumerWidget {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(online
-                            ? 'ইন্টারনেট সংযোগ চালু রয়েছে।'
-                            : 'সার্ভারের সাথে সংযোগ নেই (অফলাইন)'),
-                        backgroundColor: online ? const Color(0xFF16A34A) : const Color(0xFFB45309),
+                            ? context.l10n.internetConnectionIsOn
+                            : context.l10n.noConnectionToTheServerOffline),
+                        backgroundColor: online ? context.palette.green600 : context.palette.amber700,
                         behavior: SnackBarBehavior.floating,
                       ),
                     );
@@ -437,10 +438,10 @@ class AppDrawer extends ConsumerWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: syncState.isOnline ? const Color(0xFFF0FDF4) : const Color(0xFFFFFBEB),
+                color: syncState.isOnline ? context.palette.green50 : context.palette.amber50,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: syncState.isOnline ? const Color(0xFFBBF7D0) : const Color(0xFFFDE68A),
+                  color: syncState.isOnline ? context.palette.green200 : context.palette.amber200,
                 ),
               ),
               child: Row(
@@ -448,7 +449,7 @@ class AppDrawer extends ConsumerWidget {
                   Icon(
                     syncState.isOnline ? Icons.wifi_rounded : Icons.wifi_off_rounded,
                     size: 16,
-                    color: syncState.isOnline ? const Color(0xFF16A34A) : const Color(0xFFD97706),
+                    color: syncState.isOnline ? context.palette.green600 : context.palette.amber600,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -457,7 +458,7 @@ class AppDrawer extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: syncState.isOnline ? const Color(0xFF15803D) : const Color(0xFFB45309),
+                        color: syncState.isOnline ? context.palette.green700 : context.palette.amber700,
                       ),
                     ),
                   ),
@@ -471,7 +472,7 @@ class AppDrawer extends ConsumerWidget {
                               messenger.showSnackBar(
                                 SnackBar(
                                   content: Text(result.message),
-                                  backgroundColor: result.synced > 0 ? const Color(0xFF16A34A) : const Color(0xFFD97706),
+                                  backgroundColor: result.synced > 0 ? context.palette.green600 : context.palette.amber600,
                                   behavior: SnackBarBehavior.floating,
                                 ),
                               );
@@ -480,7 +481,7 @@ class AppDrawer extends ConsumerWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF2563EB),
+                          color: context.palette.blue600,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Row(
@@ -524,19 +525,19 @@ class AppDrawer extends ConsumerWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
+                      color: context.palette.red50,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFFECACA)),
+                      border: Border.all(color: context.palette.red200),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.logout_rounded, size: 16, color: Color(0xFFDC2626)),
+                        Icon(Icons.logout_rounded, size: 16, color: context.palette.red600),
                         const SizedBox(width: 6),
                         Text(
                           l10n.logout,
-                          style: const TextStyle(
-                            color: Color(0xFFDC2626),
+                          style: TextStyle(
+                            color: context.palette.red600,
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
                           ),

@@ -17,6 +17,7 @@ import '../../shared/widgets/app_error_widget.dart';
 import '../../shared/widgets/connectivity_banner.dart';
 import '../../shared/widgets/app_drawer.dart';
 import '../../shared/helpers/amount_guard.dart';
+import '../../core/theme/app_palette.dart';
 
 final savingsSheetProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, cacheKey) async {
   final api = ref.read(apiClientProvider);
@@ -153,7 +154,7 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
     if (amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(isBn ? 'সঠিক জমার পরিমাণ লিখুন' : 'Please enter a valid amount'),
+          content: Text(context.l10n.pleaseEnterAValidAmount),
           backgroundColor: Colors.orange,
         ),
       );
@@ -207,7 +208,7 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
           await syncNotifier.addToPending(
             endpoint: ApiEndpoints.savingsDeposit,
             data: payload,
-            title: isBn ? 'সঞ্চয় জমা (হিসাব #$accountId: ৳$amount)' : 'Savings Deposit (Acc #$accountId: ৳$amount)',
+            title: context.l10n.savingsDepositAccAccountidAmount(accountId, amount),
           );
           isSavedOffline = true;
         } else {
@@ -233,14 +234,14 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
                 Expanded(
                   child: Text(
                     isSavedOffline
-                        ? (isBn ? 'অফলাইনে সংরক্ষিত হয়েছে (${CurrencyFormatter.simple(amount)})' : 'Saved offline (${CurrencyFormatter.simple(amount)})')
-                        : (isBn ? 'সঞ্চয় জমা সফল: ${CurrencyFormatter.simple(amount)}' : 'Deposit recorded: ${CurrencyFormatter.simple(amount)}'),
+                        ? (context.l10n.savedOfflineValue(CurrencyFormatter.simple(amount)))
+                        : (context.l10n.depositRecordedValue(CurrencyFormatter.simple(amount))),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
             ),
-            backgroundColor: isSavedOffline ? const Color(0xFFD97706) : const Color(0xFF2E7D32),
+            backgroundColor: isSavedOffline ? context.palette.amber600 : context.palette.green700,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           ),
@@ -270,14 +271,14 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
     final sheetAsync = ref.watch(savingsSheetProvider(cacheKey));
 
     final freqTitle = _frequency == 'daily'
-        ? (isBn ? 'দৈনিক' : 'Daily')
-        : (_frequency == 'weekly' ? (isBn ? 'সাপ্তাহিক' : 'Weekly') : (isBn ? 'মাসিক' : 'Monthly'));
+        ? (context.l10n.daily)
+        : (_frequency == 'weekly' ? (context.l10n.weekly) : (context.l10n.monthly));
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.slate50,
       appBar: AppBar(
         title: Text(
-          isBn ? '$freqTitle সঞ্চয় কালেকশন' : '$freqTitle Savings Collection',
+          context.l10n.freqtitleSavingsCollection(freqTitle),
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         elevation: 0,
@@ -285,12 +286,12 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
           const ConnectivityBanner(compact: true),
           IconButton(
             icon: const Icon(Icons.calendar_month_outlined),
-            tooltip: isBn ? 'তারিখ নির্বাচন' : 'Choose Date',
+            tooltip: context.l10n.chooseDate,
             onPressed: _pickDate,
           ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
-            tooltip: isBn ? 'রিফ্রেশ করুন' : 'Refresh',
+            tooltip: context.l10n.refresh,
             onPressed: _refresh,
           ),
         ],
@@ -303,7 +304,7 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
           Expanded(
             child: sheetAsync.when(
               loading: () => AppLoadingIndicator(
-                message: isBn ? 'সঞ্চয় কালেকশন শিট লোড হচ্ছে...' : 'Loading savings collection list...',
+                message: context.l10n.loadingSavingsCollectionList,
               ),
               error: (e, _) => AppErrorWidget(
                 message: AppErrorHandler.getMessage(e, isBn: isBn),
@@ -322,22 +323,22 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
     final parsedDate = DateTime.tryParse(_date) ?? DateTime.now();
 
     return Container(
-      color: Colors.white,
+      color: context.palette.surface,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
       child: Column(
         children: [
           Container(
             height: 38,
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: context.palette.slate100,
               borderRadius: BorderRadius.circular(10),
             ),
             padding: const EdgeInsets.all(3),
             child: Row(
               children: [
-                _buildFreqTab('daily', isBn ? 'দৈনিক' : 'Daily'),
-                _buildFreqTab('weekly', isBn ? 'সাপ্তাহিক' : 'Weekly'),
-                _buildFreqTab('monthly', isBn ? 'মাসিক' : 'Monthly'),
+                _buildFreqTab('daily', context.l10n.daily),
+                _buildFreqTab('weekly', context.l10n.weekly),
+                _buildFreqTab('monthly', context.l10n.monthly),
               ],
             ),
           ),
@@ -350,7 +351,7 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
                 child: Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade300),
+                    border: Border.all(color: context.palette.grey300),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Icon(Icons.chevron_left_rounded, size: 20),
@@ -364,9 +365,9 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: isToday ? const Color(0xFFEFF6FF) : const Color(0xFFF8FAFC),
+                      color: isToday ? context.palette.blue50 : context.palette.slate50,
                       border: Border.all(
-                        color: isToday ? const Color(0xFF3B82F6) : Colors.grey.shade300,
+                        color: isToday ? context.palette.blue500 : context.palette.grey300,
                       ),
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -376,7 +377,7 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
                         Icon(
                           Icons.event_outlined,
                           size: 16,
-                          color: isToday ? const Color(0xFF2563EB) : Colors.grey.shade700,
+                          color: isToday ? context.palette.blue600 : context.palette.grey700,
                         ),
                         const SizedBox(width: 6),
                         Text(
@@ -384,7 +385,7 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: isToday ? const Color(0xFF1D4ED8) : Colors.grey.shade800,
+                            color: isToday ? context.palette.blue700 : context.palette.grey800,
                           ),
                         ),
                         if (isToday) ...[
@@ -392,11 +393,11 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF2563EB),
+                              color: context.palette.blue600,
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              isBn ? 'আজ' : 'TODAY',
+                              context.l10n.today3,
                               style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
                             ),
                           ),
@@ -413,7 +414,7 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
                 child: Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade300),
+                    border: Border.all(color: context.palette.grey300),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Icon(Icons.chevron_right_rounded, size: 20),
@@ -438,7 +439,7 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
         },
         child: Container(
           decoration: BoxDecoration(
-            color: isSelected ? Colors.white : Colors.transparent,
+            color: isSelected ? context.palette.surface : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
             boxShadow: isSelected
                 ? [
@@ -456,7 +457,7 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
             style: TextStyle(
               fontSize: 13,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-              color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+              color: isSelected ? context.palette.slate900 : context.palette.slate500,
             ),
           ),
         ),
@@ -471,7 +472,7 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
 
     if (rows.isEmpty) {
       return EmptyState(
-        message: isBn ? 'নির্বাচিত তারিখে কোনো সঞ্চয় কালেকশন নির্ধারিত নেই' : 'No savings scheduled for collection on this date',
+        message: context.l10n.noSavingsScheduledForCollectionOn,
       );
     }
 
@@ -528,11 +529,11 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
               alignment: Alignment.center,
               child: Column(
                 children: [
-                  Icon(Icons.search_off_rounded, size: 48, color: Colors.grey.shade400),
+                  Icon(Icons.search_off_rounded, size: 48, color: context.palette.grey400),
                   const SizedBox(height: 8),
                   Text(
-                    isBn ? 'ফিল্টারের সাথে কোনো সদস্য মেলেনি' : 'No members match your filter',
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
+                    context.l10n.noMembersMatchYourFilter,
+                    style: TextStyle(color: context.palette.grey600, fontSize: 14),
                   ),
                 ],
               ),
@@ -553,9 +554,9 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -569,11 +570,11 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
         children: [
           Row(
             children: [
-              _buildStatItem(isBn ? 'লক্ষ্যমাত্রা' : 'Target', CurrencyFormatter.simple(expected), const Color(0xFF0F172A), Icons.assignment_outlined),
-              Container(width: 1, height: 36, color: Colors.grey.shade200),
-              _buildStatItem(isBn ? 'আদায় হয়েছে' : 'Collected', CurrencyFormatter.simple(collected), const Color(0xFF16A34A), Icons.check_circle_outline),
-              Container(width: 1, height: 36, color: Colors.grey.shade200),
-              _buildStatItem(isBn ? 'বকেয়া' : 'Due Today', CurrencyFormatter.simple(due), const Color(0xFFEA580C), Icons.pending_actions_outlined),
+              _buildStatItem(context.l10n.target, CurrencyFormatter.simple(expected), context.palette.slate900, Icons.assignment_outlined),
+              Container(width: 1, height: 36, color: context.palette.grey200),
+              _buildStatItem(context.l10n.collected2, CurrencyFormatter.simple(collected), context.palette.green600, Icons.check_circle_outline),
+              Container(width: 1, height: 36, color: context.palette.grey200),
+              _buildStatItem(context.l10n.dueToday3, CurrencyFormatter.simple(due), context.palette.orange600, Icons.pending_actions_outlined),
             ],
           ),
           const SizedBox(height: 12),
@@ -585,20 +586,18 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
                   child: LinearProgressIndicator(
                     value: percent,
                     minHeight: 6,
-                    backgroundColor: const Color(0xFFE2E8F0),
-                    valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF16A34A)),
+                    backgroundColor: context.palette.slate200,
+                    valueColor: AlwaysStoppedAnimation<Color>(context.palette.green600),
                   ),
                 ),
               ),
               const SizedBox(width: 10),
               Text(
-                isBn
-                    ? '$paidCount/$totalCount আদায় সম্পন্ন (${(percent * 100).toStringAsFixed(0)}%)'
-                    : '$paidCount/$totalCount Paid (${(percent * 100).toStringAsFixed(0)}%)',
-                style: const TextStyle(
+                context.l10n.paidcountTotalcountPaidValue(paidCount, totalCount, (percent * 100).toStringAsFixed(0)),
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF475569),
+                  color: context.palette.slate600,
                 ),
               ),
             ],
@@ -623,7 +622,7 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
           const SizedBox(height: 2),
           Text(
             label,
-            style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontWeight: FontWeight.w500),
+            style: TextStyle(fontSize: 11, color: context.palette.grey600, fontWeight: FontWeight.w500),
           ),
         ],
       ),
@@ -636,17 +635,17 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
         Container(
           height: 40,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: Colors.grey.shade300),
+            border: Border.all(color: context.palette.grey300),
           ),
           child: TextField(
             onChanged: (val) => setState(() => _searchQuery = val.trim()),
             style: const TextStyle(fontSize: 13),
             decoration: InputDecoration(
-              hintText: isBn ? 'সদস্যের নাম, হিসাব নং বা ফোন দিয়ে খুঁজুন...' : 'Search member, account or phone...',
-              hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
-              prefixIcon: Icon(Icons.search, size: 18, color: Colors.grey.shade500),
+              hintText: context.l10n.searchHint,
+              hintStyle: TextStyle(color: context.palette.grey400, fontSize: 13),
+              prefixIcon: Icon(Icons.search, size: 18, color: context.palette.grey500),
               suffixIcon: _searchQuery.isNotEmpty
                   ? IconButton(
                       icon: const Icon(Icons.clear, size: 16),
@@ -663,11 +662,11 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              _buildFilterChip('all', isBn ? 'সকল ($total)' : 'All ($total)'),
+              _buildFilterChip('all', context.l10n.allTotal(total)),
               const SizedBox(width: 6),
-              _buildFilterChip('due', isBn ? 'বকেয়া ($due)' : 'Due ($due)'),
+              _buildFilterChip('due', context.l10n.dueDue(due)),
               const SizedBox(width: 6),
-              _buildFilterChip('paid', isBn ? 'আদায়কৃত ($paid)' : 'Collected ($paid)'),
+              _buildFilterChip('paid', context.l10n.collectedPaid(paid)),
             ],
           ),
         ),
@@ -683,10 +682,10 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0F172A) : Colors.white,
+          color: isSelected ? context.palette.slate900 : context.palette.surface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? const Color(0xFF0F172A) : Colors.grey.shade300,
+            color: isSelected ? context.palette.slate900 : context.palette.grey300,
           ),
         ),
         child: Text(
@@ -694,7 +693,7 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
           style: TextStyle(
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-            color: isSelected ? Colors.white : const Color(0xFF475569),
+            color: isSelected ? Colors.white : context.palette.slate600,
           ),
         ),
       ),
@@ -708,7 +707,7 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
     final expected = (row['expected'] ?? 0).toDouble();
     final due = (row['due'] ?? 0).toDouble();
     final balance = (row['current_balance'] ?? 0).toDouble();
-    final memberName = row['member_name'] ?? (isBn ? 'সদস্য' : 'Member');
+    final memberName = row['member_name'] ?? (context.l10n.member);
     final accountNo = (row['account_no'] ?? '').toString();
     final phone = (row['phone'] ?? row['mobile'] ?? '').toString();
 
@@ -731,15 +730,15 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isPaid ? const Color(0xFFBBF7D0) : const Color(0xFFE2E8F0),
+          color: isPaid ? context.palette.green200 : context.palette.slate200,
           width: isPaid ? 1.5 : 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: isPaid ? const Color(0xFF22C55E).withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.02),
+            color: isPaid ? context.palette.green500.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.02),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -753,11 +752,11 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
             children: [
               CircleAvatar(
                 radius: 18,
-                backgroundColor: isPaid ? const Color(0xFFDCFCE7) : const Color(0xFFEFF6FF),
+                backgroundColor: isPaid ? context.palette.green100 : context.palette.blue50,
                 child: Text(
                   memberName.isNotEmpty ? memberName[0].toUpperCase() : 'S',
                   style: TextStyle(
-                    color: isPaid ? const Color(0xFF16A34A) : const Color(0xFF2563EB),
+                    color: isPaid ? context.palette.green600 : context.palette.blue600,
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
                   ),
@@ -770,10 +769,10 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
                   children: [
                     Text(
                       memberName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
-                        color: Color(0xFF0F172A),
+                        color: context.palette.slate900,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -781,23 +780,23 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
                       children: [
                         Text(
                           accountNo,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF1D4ED8),
+                            color: context.palette.blue700,
                             letterSpacing: 0.3,
                           ),
                         ),
                         if (phone.isNotEmpty) ...[
-                          const Text(' • ', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
-                          Icon(Icons.phone_outlined, size: 12, color: Colors.grey.shade600),
+                          Text(' • ', style: TextStyle(fontSize: 12, color: context.palette.slate400)),
+                          Icon(Icons.phone_outlined, size: 12, color: context.palette.grey600),
                           const SizedBox(width: 3),
                           Text(
                             phone,
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
-                              color: Colors.grey.shade700,
+                              color: context.palette.grey700,
                             ),
                           ),
                         ],
@@ -813,14 +812,14 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: context.palette.slate50,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
               children: [
-                _buildCardStat(isBn ? 'কিস্তির পরিমাণ' : 'Installment', CurrencyFormatter.simple(expected), const Color(0xFF334155)),
-                _buildCardStat(isBn ? 'আদায় হয়েছে' : 'Collected', CurrencyFormatter.simple(collected), const Color(0xFF16A34A)),
-                _buildCardStat(isBn ? 'মোট সঞ্চয়' : 'Balance', CurrencyFormatter.simple(balance), const Color(0xFF0284C7)),
+                _buildCardStat(context.l10n.installment, CurrencyFormatter.simple(expected), context.palette.slate700),
+                _buildCardStat(context.l10n.collected2, CurrencyFormatter.simple(collected), context.palette.green600),
+                _buildCardStat(context.l10n.balance, CurrencyFormatter.simple(balance), context.palette.sky600),
               ],
             ),
           ),
@@ -829,21 +828,19 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0FDF4),
+                color: context.palette.green50,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFF86EFAC)),
+                border: Border.all(color: context.palette.green300),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 18),
+                  Icon(Icons.check_circle_rounded, color: context.palette.green600, size: 18),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      isBn
-                          ? 'আদায়কৃত ${CurrencyFormatter.simple(collected)} • পরিশোধ সম্পন্ন'
-                          : 'Collected ${CurrencyFormatter.simple(collected)} • Paid in Full',
-                      style: const TextStyle(
-                        color: Color(0xFF15803D),
+                      context.l10n.collectedValuePaidInFull2(CurrencyFormatter.simple(collected)),
+                      style: TextStyle(
+                        color: context.palette.green700,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -857,9 +854,9 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       child: Text(
-                        isBn ? '+ আরও জমা' : '+ Add More',
-                        style: const TextStyle(
-                          color: Color(0xFF16A34A),
+                        context.l10n.addMore,
+                        style: TextStyle(
+                          color: context.palette.green600,
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                         ),
@@ -876,18 +873,18 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
                   child: Container(
                     height: 40,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: context.palette.slate50,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.grey.shade300),
+                      border: Border.all(color: context.palette.grey300),
                     ),
                     child: TextField(
                       controller: _amountControllers[accountId],
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                       decoration: InputDecoration(
-                        hintText: isBn ? 'পরিমাণ' : 'Amount',
+                        hintText: context.l10n.amount,
                         prefixText: '৳ ',
-                        prefixStyle: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        prefixStyle: TextStyle(fontWeight: FontWeight.bold, color: context.palette.slate900),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         border: InputBorder.none,
                         isDense: true,
@@ -901,7 +898,7 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
                   child: ElevatedButton(
                     onPressed: isSubmittingThis ? null : () => _submitDeposit(accountId, expected),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
+                      backgroundColor: context.palette.blue600,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -918,7 +915,7 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
                             children: [
                               const Icon(Icons.check, size: 16),
                               const SizedBox(width: 4),
-                              Text(isBn ? 'জমা নিন' : 'Collect', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                              Text(context.l10n.collectDeposit, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                             ],
                           ),
                   ),
@@ -936,7 +933,7 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
+          Text(label, style: TextStyle(fontSize: 10, color: context.palette.grey600)),
           const SizedBox(height: 1),
           Text(
             value,

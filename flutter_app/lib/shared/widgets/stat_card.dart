@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 
 class StatCard extends StatelessWidget {
   final String title;
@@ -31,7 +32,7 @@ class StatCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(value, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
-              Text(title, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey[600])),
+              Text(title, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: context.palette.grey600)),
             ],
           ),
         ),

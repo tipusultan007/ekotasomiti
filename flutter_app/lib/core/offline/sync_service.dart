@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' show Locale;
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -9,6 +10,7 @@ import '../api/api_client.dart';
 import '../api/api_endpoints.dart';
 import '../offline/hive_boxes.dart';
 import '../../features/auth/auth_provider.dart';
+import '../../l10n/l10n.dart';
 
 class SyncResult {
   final int synced;
@@ -176,6 +178,10 @@ class SyncService extends StateNotifier<SyncStatusState> {
 
   int get pendingCount => _pendingBox.length;
 
+  /// Strings for the user's chosen app language (no BuildContext here).
+  AppLocalizations get _l10n => lookupAppLocalizations(
+      Locale(Hive.box(HiveBoxes.auth).get('locale', defaultValue: 'bn') as String));
+
   static final _rand = Random.secure();
 
   /// Generates a collection id. Create it BEFORE the first online attempt and
@@ -233,27 +239,27 @@ class SyncService extends StateNotifier<SyncStatusState> {
       return SyncResult(
         synced: 0,
         failed: 0,
-        message: 'সিঙ্ক প্রক্রিয়া চলমান রয়েছে...',
+        message: _l10n.syncIsAlreadyInProgress,
       );
     }
 
     final keys = _pendingBox.keys.toList();
     if (keys.isEmpty) {
       state = state.copyWith(pendingCount: 0);
-      return const SyncResult(
+      return SyncResult(
         synced: 0,
         failed: 0,
-        message: 'সিঙ্ক করার মতো কোনো অফলাইন লেনদেন নেই।',
+        message: _l10n.noOfflineTransactionsToSync,
       );
     }
 
     // Verify connection before starting
     final online = await checkConnection();
     if (!online) {
-      return const SyncResult(
+      return SyncResult(
         synced: 0,
         failed: 0,
-        message: 'ইন্টারনেট সংযোগ পাওয়া যায়নি। সংযোগ নিশ্চিত করে পুনরায় চেষ্টা করুন।',
+        message: _l10n.noInternetConnectionCheckYourConnection,
         isOffline: true,
       );
     }
@@ -347,7 +353,7 @@ class SyncService extends StateNotifier<SyncStatusState> {
           return SyncResult(
             synced: 0,
             failed: keys.length,
-            message: 'সিঙ্ক সম্পন্ন হয়নি। লেনদেনগুলো সংরক্ষিত আছে, পরে আবার চেষ্টা করা হবে।',
+            message: _l10n.syncNotCompletedYourTransactionsAre,
             isOffline: code == null,
           );
         }
@@ -356,7 +362,7 @@ class SyncService extends StateNotifier<SyncStatusState> {
         return SyncResult(
           synced: 0,
           failed: keys.length,
-          message: 'সিঙ্ক সম্পন্ন হয়নি। পরে আবার চেষ্টা করা হবে।',
+          message: _l10n.syncNotCompletedItWillBe,
         );
       }
 
@@ -401,7 +407,7 @@ class SyncService extends StateNotifier<SyncStatusState> {
                   e.type == DioExceptionType.connectionTimeout) {
                 // Network dropped mid-batch: mark offline and stop
                 state = state.copyWith(isOnline: false);
-                firstErrorMsg ??= 'সার্ভারের সাথে সংযোগ বিচ্ছিন্ন হয়েছে।';
+                firstErrorMsg ??= _l10n.lostConnectionToTheServer;
                 break;
               } else {
                 // Validation error or area restriction: count failure and continue with other items!
@@ -420,13 +426,13 @@ class SyncService extends StateNotifier<SyncStatusState> {
       final remaining = pendingCount;
       String summaryMsg;
       if (syncedCount > 0 && failedCount == 0) {
-        summaryMsg = '$syncedCount টি কালেকশন সফলভাবে সিঙ্ক হয়েছে!';
+        summaryMsg = _l10n.syncedcountCollectionsSyncedSuccessfully(syncedCount);
       } else if (syncedCount > 0 && failedCount > 0) {
-        summaryMsg = '$syncedCount টি সিঙ্ক হয়েছে, $failedCount টি ব্যর্থ হয়েছে (${firstErrorMsg ?? "ত্রুটি"})';
+        summaryMsg = _l10n.syncedcountSyncedFailedcountFailedValue(syncedCount, failedCount, firstErrorMsg ?? _l10n.errorGeneric);
       } else if (failedCount > 0) {
-        summaryMsg = 'সিঙ্ক ব্যর্থ হয়েছে: ${firstErrorMsg ?? "সার্ভার ত্রুটি"}';
+        summaryMsg = _l10n.syncFailedValue(firstErrorMsg ?? _l10n.serverErrorGeneric);
       } else {
-        summaryMsg = 'সার্ভারে সিঙ্ক সম্পন্ন হয়েছে।';
+        summaryMsg = _l10n.syncToTheServerCompleted;
       }
 
       state = state.copyWith(
@@ -439,13 +445,13 @@ class SyncService extends StateNotifier<SyncStatusState> {
 
     String finalMessage;
     if (syncedCount > 0 && failedCount == 0) {
-      finalMessage = '$syncedCount টি কালেকশন সফলভাবে সিঙ্ক হয়েছে!';
+      finalMessage = _l10n.syncedcountCollectionsSyncedSuccessfully(syncedCount);
     } else if (syncedCount > 0 && failedCount > 0) {
-      finalMessage = '$syncedCount টি সিঙ্ক হয়েছে, $failedCount টি ব্যর্থ হয়েছে ($firstErrorMsg)';
+      finalMessage = _l10n.syncedcountSyncedFailedcountFailedFirsterrormsg(syncedCount, failedCount, firstErrorMsg ?? '');
     } else if (failedCount > 0) {
-      finalMessage = 'সিঙ্ক ব্যর্থ হয়েছে: ${firstErrorMsg ?? "সার্ভার ত্রুটি"}';
+      finalMessage = _l10n.syncFailedValue(firstErrorMsg ?? _l10n.serverErrorGeneric);
     } else {
-      finalMessage = 'সিঙ্ক করার মতো কিছু পাওয়া যায়নি।';
+      finalMessage = _l10n.nothingFoundToSync;
     }
 
     return SyncResult(

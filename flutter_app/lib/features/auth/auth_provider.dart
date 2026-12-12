@@ -1,3 +1,4 @@
+import 'dart:ui' show Locale;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -6,6 +7,7 @@ import '../../core/api/api_endpoints.dart';
 import '../../core/api/token_storage.dart';
 import '../../core/models/user.dart';
 import '../../core/offline/hive_boxes.dart';
+import '../../l10n/l10n.dart';
 
 enum AuthStatus { initial, authenticated, unauthenticated, loading }
 
@@ -36,13 +38,17 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   /// Token rejected by server: drop credentials (offline queue is kept) and
   /// return to the login screen with an explanation.
+  AppLocalizations get _l10n =>
+      lookupAppLocalizations(Locale(_authBox.get('locale', defaultValue: 'bn') as String));
+
   Future<void> _onSessionExpired() async {
     if (state.status == AuthStatus.unauthenticated) return;
+    final message = _l10n.sessionExpiredPleaseLogInAgain;
     await _apiClient.clearToken();
     await _authBox.clear();
     state = AuthState(
       status: AuthStatus.unauthenticated,
-      error: 'সেশনের মেয়াদ শেষ হয়েছে। আবার লগইন করুন। (Session expired, please log in again.)',
+      error: message,
     );
   }
 

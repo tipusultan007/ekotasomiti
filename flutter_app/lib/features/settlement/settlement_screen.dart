@@ -11,6 +11,7 @@ import '../../shared/widgets/app_loading_indicator.dart';
 import '../../shared/widgets/app_error_widget.dart';
 import '../../shared/widgets/app_drawer.dart';
 import '../../shared/widgets/app_bottom_nav.dart';
+import '../../core/theme/app_palette.dart';
 
 final settlementsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final api = ref.read(apiClientProvider);
@@ -46,24 +47,24 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
     final settlementsAsync = ref.watch(settlementsProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.slate50,
       appBar: AppBar(
         leading: Navigator.canPop(context) ? const BackButton() : null,
         title: Text(
-          isBn ? 'ক্যাশ সেটেলমেন্ট ও ক্লোজিং' : 'Cash Settlement & Closing',
+          context.l10n.cashSettlementClosing,
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         elevation: 0,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
-            tooltip: isBn ? 'রিফ্রেশ করুন' : 'Refresh',
+            tooltip: context.l10n.refresh,
             onPressed: () => ref.invalidate(settlementsProvider),
           ),
           Builder(
             builder: (ctx) => IconButton(
               icon: const Icon(Icons.menu_rounded),
-              tooltip: isBn ? 'মেনু' : 'Menu',
+              tooltip: context.l10n.menu,
               onPressed: () => Scaffold.of(ctx).openDrawer(),
             ),
           ),
@@ -76,11 +77,11 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
           Expanded(
             child: settlementsAsync.when(
               loading: () => Center(
-                child: AppLoadingIndicator(message: isBn ? 'সেটেলমেন্ট লোড হচ্ছে...' : 'Loading settlements...'),
+                child: AppLoadingIndicator(message: context.l10n.loadingSettlements),
               ),
               error: (e, _) => Center(
                 child: AppErrorWidget(
-                  message: isBn ? 'সেটেলমেন্ট লোড করা যায়নি: $e' : 'Failed to load settlements: $e',
+                  message: context.l10n.failedToLoadSettlementsE(e),
                   onRetry: () => ref.invalidate(settlementsProvider),
                 ),
               ),
@@ -99,7 +100,7 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
                           padding: const EdgeInsets.only(top: 80),
                           child: EmptyState(
                             icon: Icons.account_balance_wallet_outlined,
-                            message: isBn ? 'এই ফিল্টারে কোনো ক্যাশ সেটেলমেন্ট পাওয়া যায়নি।' : 'No cash settlements found for this filter.',
+                            message: context.l10n.noCashSettlementsFoundForThis,
                           ),
                         ),
                       ],
@@ -125,7 +126,7 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
         backgroundColor: const Color(0xFF0F172A),
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add_rounded, size: 20),
-        label: Text(isBn ? 'নতুন সেটেলমেন্ট' : 'New Settlement', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+        label: Text(context.l10n.newSettlement, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
         elevation: 3,
       ),
       bottomNavigationBar: Navigator.canPop(context) ? const AppBottomNav(currentIndex: 4) : null,
@@ -134,15 +135,15 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
 
   Widget _buildStatusBar(bool isBn) {
     return Container(
-      color: Colors.white,
+      color: context.palette.surface,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
       child: Row(
         children: [
-          _buildFilterChip('all', isBn ? 'সকল' : 'All'),
+          _buildFilterChip('all', context.l10n.all),
           const SizedBox(width: 8),
-          _buildFilterChip('submitted', isBn ? 'অপেক্ষমাণ' : 'Pending'),
+          _buildFilterChip('submitted', context.l10n.pending),
           const SizedBox(width: 8),
-          _buildFilterChip('received', isBn ? 'গৃহীত ও সমাপ্ত' : 'Received & Closed'),
+          _buildFilterChip('received', context.l10n.receivedClosed),
         ],
       ),
     );
@@ -157,7 +158,7 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 7),
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+            color: isSelected ? context.palette.slate900 : context.palette.slate100,
             borderRadius: BorderRadius.circular(10),
           ),
           alignment: Alignment.center,
@@ -166,7 +167,7 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
             style: TextStyle(
               fontSize: 12,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-              color: isSelected ? Colors.white : const Color(0xFF475569),
+              color: isSelected ? Colors.white : context.palette.slate600,
             ),
           ),
         ),
@@ -186,9 +187,9 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -214,12 +215,12 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: isReceived ? const Color(0xFFECFDF5) : const Color(0xFFFFFBEB),
+                        color: isReceived ? context.palette.emerald50 : context.palette.amber50,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
                         isReceived ? Icons.verified_outlined : Icons.pending_actions_outlined,
-                        color: isReceived ? const Color(0xFF059669) : const Color(0xFFD97706),
+                        color: isReceived ? context.palette.emerald600 : context.palette.amber600,
                         size: 22,
                       ),
                     ),
@@ -230,16 +231,16 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
                         children: [
                           Text(
                             s['settlement_no'] ?? 'STL-UNKNOWN',
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.slate900),
                           ),
                           const SizedBox(height: 2),
                           Row(
                             children: [
-                              const Icon(Icons.calendar_today_outlined, size: 12, color: Color(0xFF64748B)),
+                              Icon(Icons.calendar_today_outlined, size: 12, color: context.palette.slate500),
                               const SizedBox(width: 4),
                               Text(
                                 DateFormatter.human(s['settlement_date']),
-                                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                                style: TextStyle(fontSize: 11, color: context.palette.slate500, fontWeight: FontWeight.w500),
                               ),
                             ],
                           ),
@@ -250,33 +251,33 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
                   ],
                 ),
 
-                const Divider(height: 24, color: Color(0xFFF1F5F9)),
+                Divider(height: 24, color: context.palette.slate100),
 
                 Row(
                   children: [
                     Expanded(
                       child: _buildMetricTile(
-                        label: isBn ? 'মোট আদায়' : 'Total Collection',
+                        label: context.l10n.totalCollection2,
                         amount: total,
-                        color: const Color(0xFF0F172A),
+                        color: context.palette.slate900,
                       ),
                     ),
-                    Container(width: 1, height: 32, color: const Color(0xFFE2E8F0)),
+                    Container(width: 1, height: 32, color: context.palette.slate200),
                     Expanded(
                       child: _buildMetricTile(
-                        label: isBn ? 'ক্যাশ জমা' : 'Submitted',
+                        label: context.l10n.submitted,
                         amount: submitted,
-                        color: const Color(0xFF059669),
+                        color: context.palette.emerald600,
                         isBold: true,
                       ),
                     ),
                     if (remaining > 0) ...[
-                      Container(width: 1, height: 32, color: const Color(0xFFE2E8F0)),
+                      Container(width: 1, height: 32, color: context.palette.slate200),
                       Expanded(
                         child: _buildMetricTile(
-                          label: isBn ? 'অবশিষ্ট হাতে' : 'Remaining',
+                          label: context.l10n.remaining,
                           amount: remaining,
-                          color: const Color(0xFFDC2626),
+                          color: context.palette.red600,
                         ),
                       ),
                     ],
@@ -291,19 +292,19 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
                     Wrap(
                       spacing: 6,
                       children: [
-                        _buildSubPill(isBn ? 'সঞ্চয়' : 'Savings', savings, const Color(0xFF2563EB)),
-                        _buildSubPill(isBn ? 'লোন' : 'Loans', loans, const Color(0xFF0D9488)),
+                        _buildSubPill(context.l10n.savings, savings, context.palette.blue600),
+                        _buildSubPill(context.l10n.navLoans, loans, context.palette.teal600),
                       ],
                     ),
                     if (isReceived && s['receiver'] != null)
                       Text(
-                        isBn ? 'গ্রহণ করেছেন: ${s['receiver']['name'] ?? 'ক্যাশিয়ার'}' : 'Received by: ${s['receiver']['name'] ?? 'Cashier'}',
-                        style: const TextStyle(fontSize: 10, color: Color(0xFF059669), fontWeight: FontWeight.bold),
+                        context.l10n.receivedByName(s['receiver']['name'] ?? context.l10n.cashier),
+                        style: TextStyle(fontSize: 10, color: context.palette.emerald600, fontWeight: FontWeight.bold),
                       )
                     else
                       Text(
-                        isBn ? 'যাচাইয়ের অপেক্ষায়' : 'Awaiting verification',
-                        style: const TextStyle(fontSize: 10, color: Color(0xFFD97706), fontWeight: FontWeight.w500),
+                        context.l10n.awaitingVerification,
+                        style: TextStyle(fontSize: 10, color: context.palette.amber600, fontWeight: FontWeight.w500),
                       ),
                   ],
                 ),
@@ -318,7 +319,7 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
   Widget _buildMetricTile({required String label, required double amount, required Color color, bool isBold = false}) {
     return Column(
       children: [
-        Text(label, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.w500)),
+        Text(label, style: TextStyle(fontSize: 10, color: context.palette.slate500, fontWeight: FontWeight.w500)),
         const SizedBox(height: 2),
         Text(
           CurrencyFormatter.simple(amount),
@@ -350,7 +351,7 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: context.palette.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -362,7 +363,7 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
               child: Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(color: context.palette.grey300, borderRadius: BorderRadius.circular(2)),
               ),
             ),
             const SizedBox(height: 16),
@@ -374,32 +375,32 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
                   children: [
                     Text(s['settlement_no'] ?? '', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 2),
-                    Text(DateFormatter.human(s['settlement_date']), style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                    Text(DateFormatter.human(s['settlement_date']), style: TextStyle(fontSize: 12, color: context.palette.grey600)),
                   ],
                 ),
                 StatusBadge(status: s['status'] ?? ''),
               ],
             ),
             const Divider(height: 24),
-            _detailRow(isBn ? 'সঞ্চয় আদায়' : 'Savings Collection', CurrencyFormatter.simple(_parseAmount(s['savings_collection']))),
-            _detailRow(isBn ? 'লোন কিস্তি আদায়' : 'Loan Installments', CurrencyFormatter.simple(_parseAmount(s['loan_collection']))),
-            _detailRow(isBn ? 'অন্যান্য আদায়' : 'Other Collection', CurrencyFormatter.simple(_parseAmount(s['other_collection']))),
+            _detailRow(context.l10n.savingsCollection, CurrencyFormatter.simple(_parseAmount(s['savings_collection']))),
+            _detailRow(context.l10n.loanInstallments, CurrencyFormatter.simple(_parseAmount(s['loan_collection']))),
+            _detailRow(context.l10n.otherCollection, CurrencyFormatter.simple(_parseAmount(s['other_collection']))),
             const Divider(height: 16),
-            _detailRow(isBn ? 'মোট কালেকশন' : 'Total Collection', CurrencyFormatter.simple(_parseAmount(s['total_collection'])), bold: true),
-            _detailRow(isBn ? 'ক্যাশ জমা দেওয়া হয়েছে' : 'Cash Submitted', CurrencyFormatter.simple(_parseAmount(s['cash_submitted'])), bold: true, color: const Color(0xFF059669)),
-            _detailRow(isBn ? 'হাতে অবশিষ্ট ক্যাশ' : 'Remaining Variance', CurrencyFormatter.simple(_parseAmount(s['remaining_cash'])), color: const Color(0xFFDC2626)),
+            _detailRow(context.l10n.totalCollection, CurrencyFormatter.simple(_parseAmount(s['total_collection'])), bold: true),
+            _detailRow(context.l10n.cashSubmitted, CurrencyFormatter.simple(_parseAmount(s['cash_submitted'])), bold: true, color: context.palette.emerald600),
+            _detailRow(context.l10n.remainingVariance, CurrencyFormatter.simple(_parseAmount(s['remaining_cash'])), color: context.palette.red600),
             if (s['notes'] != null && s['notes'].toString().isNotEmpty) ...[
               const SizedBox(height: 12),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: context.palette.slate50, borderRadius: BorderRadius.circular(10)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(isBn ? 'মন্তব্য / নোট:' : 'Notes:', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                    Text(context.l10n.notes2, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: context.palette.slate600)),
                     const SizedBox(height: 4),
-                    Text(s['notes'].toString(), style: const TextStyle(fontSize: 12, color: Color(0xFF0F172A))),
+                    Text(s['notes'].toString(), style: TextStyle(fontSize: 12, color: context.palette.slate900)),
                   ],
                 ),
               ),
@@ -413,7 +414,7 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                child: Text(isBn ? 'বন্ধ করুন' : 'Close'),
+                child: Text(context.l10n.close),
               ),
             ),
           ],
@@ -428,8 +429,8 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: TextStyle(fontSize: 13, color: const Color(0xFF475569), fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
-          Text(value, style: TextStyle(fontSize: 13, fontWeight: bold ? FontWeight.w900 : FontWeight.bold, color: color ?? const Color(0xFF0F172A))),
+          Text(label, style: TextStyle(fontSize: 13, color: context.palette.slate600, fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
+          Text(value, style: TextStyle(fontSize: 13, fontWeight: bold ? FontWeight.w900 : FontWeight.bold, color: color ?? context.palette.slate900)),
         ],
       ),
     );
@@ -522,12 +523,11 @@ class _CreateSettlementSheetState extends ConsumerState<_CreateSettlementSheet> 
 
   Future<void> _submitSettlement() async {
     if (!_formKey.currentState!.validate()) return;
-    final isBn = context.isBn;
 
     if (_cashSubmitted <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(isBn ? 'জমা দেওয়া ক্যাশের পরিমাণ ০ এর বেশি হতে হবে' : 'Cash submitted must be greater than 0'),
+          content: Text(context.l10n.cashSubmittedMustBeGreaterThan),
           backgroundColor: Colors.red,
         ),
       );
@@ -562,12 +562,12 @@ class _CreateSettlementSheetState extends ConsumerState<_CreateSettlementSheet> 
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    isBn ? 'সেটেলমেন্ট $stlNo সফলভাবে ব্রাঞ্চে জমা দেওয়া হয়েছে!' : 'Settlement $stlNo submitted successfully to branch vault!',
+                    context.l10n.settlementStlnoSubmittedSuccessfullyToBranch(stlNo),
                   ),
                 ),
               ],
             ),
-            backgroundColor: const Color(0xFF059669),
+            backgroundColor: context.palette.emerald600,
           ),
         );
       }
@@ -575,7 +575,7 @@ class _CreateSettlementSheetState extends ConsumerState<_CreateSettlementSheet> 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(isBn ? 'সেটেলমেন্ট সাবমিট করা যায়নি: $e' : 'Failed to submit settlement: $e'),
+            content: Text(context.l10n.failedToSubmitSettlementE(e)),
             backgroundColor: Colors.red,
           ),
         );
@@ -587,11 +587,10 @@ class _CreateSettlementSheetState extends ConsumerState<_CreateSettlementSheet> 
 
   @override
   Widget build(BuildContext context) {
-    final isBn = context.isBn;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: context.palette.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.only(
@@ -610,25 +609,25 @@ class _CreateSettlementSheetState extends ConsumerState<_CreateSettlementSheet> 
               child: Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(color: context.palette.grey300, borderRadius: BorderRadius.circular(2)),
               ),
             ),
             const SizedBox(height: 16),
 
             Row(
               children: [
-                const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF2563EB), size: 22),
+                Icon(Icons.account_balance_wallet_rounded, color: context.palette.blue600, size: 22),
                 const SizedBox(width: 8),
                 Text(
-                  isBn ? 'দৈনিক ক্যাশ সেটেলমেন্ট' : 'Daily Cash Settlement',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Color(0xFF0F172A)),
+                  context.l10n.cashSettlement,
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: context.palette.slate900),
                 ),
               ],
             ),
             const SizedBox(height: 4),
             Text(
-              isBn ? 'আদায়কৃত টাকা ব্রাঞ্চ ক্যাশিয়ার / ভল্টে জমা দিন ও হিসাব ক্লোজ করুন।' : 'Deposit collected cash to branch cashier / vault and close daily accounts.',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              context.l10n.depositCollectedCashToBranchCashier,
+              style: TextStyle(fontSize: 12, color: context.palette.grey600),
             ),
             const SizedBox(height: 16),
 
@@ -649,28 +648,28 @@ class _CreateSettlementSheetState extends ConsumerState<_CreateSettlementSheet> 
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: context.palette.slate50,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: context.palette.slate200),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.event_note_outlined, size: 20, color: Color(0xFF2563EB)),
+                    Icon(Icons.event_note_outlined, size: 20, color: context.palette.blue600),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(isBn ? 'সেটেলমেন্ট তারিখ' : 'Settlement Date', style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+                          Text(context.l10n.settlementDate, style: TextStyle(fontSize: 10, color: context.palette.slate500)),
                           const SizedBox(height: 2),
                           Text(
                             DateFormatter.display(_settlementDate),
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: context.palette.slate900),
                           ),
                         ],
                       ),
                     ),
-                    Text(isBn ? 'তারিখ পরিবর্তন' : 'Change Date', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                    Text(context.l10n.changeDate, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.palette.blue600)),
                   ],
                 ),
               ),
@@ -694,7 +693,7 @@ class _CreateSettlementSheetState extends ConsumerState<_CreateSettlementSheet> 
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(isBn ? 'মোট আদায় (স্বয়ংক্রিয় হিসাব)' : 'Total Collections (Auto Calculated)', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                      Text(context.l10n.totalCollectionsAutoCalculated, style: const TextStyle(color: Colors.white70, fontSize: 12)),
                       if (_loadingPreview)
                         const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                       else
@@ -703,7 +702,7 @@ class _CreateSettlementSheetState extends ConsumerState<_CreateSettlementSheet> 
                           onPressed: _fetchLivePreview,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
-                          tooltip: isBn ? 'পুনরায় গণনা' : 'Recalculate',
+                          tooltip: context.l10n.recalculate,
                         ),
                     ],
                   ),
@@ -719,11 +718,11 @@ class _CreateSettlementSheetState extends ConsumerState<_CreateSettlementSheet> 
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(isBn ? 'সঞ্চয় জমা' : 'Savings', style: const TextStyle(color: Colors.white60, fontSize: 10)),
+                            Text(context.l10n.savings3, style: const TextStyle(color: Colors.white60, fontSize: 10)),
                             const SizedBox(height: 2),
                             Text(
                               CurrencyFormatter.simple(double.tryParse(_savingsController.text) ?? 0),
-                              style: const TextStyle(color: Color(0xFF93C5FD), fontSize: 13, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: context.palette.blue300, fontSize: 13, fontWeight: FontWeight.bold),
                             ),
                           ],
                         ),
@@ -734,11 +733,11 @@ class _CreateSettlementSheetState extends ConsumerState<_CreateSettlementSheet> 
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(isBn ? 'লোন কিস্তি' : 'Loan Installments', style: const TextStyle(color: Colors.white60, fontSize: 10)),
+                            Text(context.l10n.loanInstallments2, style: const TextStyle(color: Colors.white60, fontSize: 10)),
                             const SizedBox(height: 2),
                             Text(
                               CurrencyFormatter.simple(double.tryParse(_loanController.text) ?? 0),
-                              style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 13, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: context.palette.emerald300, fontSize: 13, fontWeight: FontWeight.bold),
                             ),
                           ],
                         ),
@@ -754,25 +753,25 @@ class _CreateSettlementSheetState extends ConsumerState<_CreateSettlementSheet> 
             TextFormField(
               controller: _cashSubmittedController,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.palette.slate900),
               decoration: InputDecoration(
-                labelText: isBn ? 'ভল্টে ক্যাশ জমা দেওয়া হচ্ছে *' : 'Cash Submitted to Vault *',
+                labelText: context.l10n.cashSubmittedToVault,
                 prefixText: '৳ ',
                 hintText: '0.00',
                 filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5)),
+                fillColor: context.palette.slate50,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.grey300)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.grey300)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.blue600, width: 1.5)),
                 suffixIcon: TextButton(
                   onPressed: () => setState(() => _cashSubmittedController.text = _computedTotal.toStringAsFixed(2)),
-                  child: Text(isBn ? 'সম্পূর্ণ টাকা' : 'Exact Amount', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  child: Text(context.l10n.exactAmount, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                 ),
               ),
               validator: (v) {
-                if (v == null || v.trim().isEmpty) return isBn ? 'জমা দেওয়া টাকার পরিমাণ লিখুন' : 'Please enter amount';
+                if (v == null || v.trim().isEmpty) return context.l10n.pleaseEnterAmount;
                 final val = double.tryParse(v);
-                if (val == null || val <= 0) return isBn ? 'সঠিক পরিমাণ লিখুন' : 'Enter a valid amount';
+                if (val == null || val <= 0) return context.l10n.enterAValidAmount;
                 return null;
               },
             ),
@@ -782,26 +781,26 @@ class _CreateSettlementSheetState extends ConsumerState<_CreateSettlementSheet> 
             if (_remainingVariance == 0)
               _buildVarianceCard(
                 icon: Icons.check_circle_rounded,
-                color: const Color(0xFF059669),
-                bgColor: const Color(0xFFECFDF5),
-                title: isBn ? 'হিসাব সম্পন্ন (Exact Match)' : 'Balanced (Exact Match)',
-                subtitle: isBn ? 'আদায়কৃত টাকার সাথে জমা দেওয়া ক্যাশ সম্পূর্ণ মিলে গেছে।' : 'Submitted cash matches collection amount perfectly.',
+                color: context.palette.emerald600,
+                bgColor: context.palette.emerald50,
+                title: context.l10n.balancedExactMatch,
+                subtitle: context.l10n.submittedCashMatchesCollectionAmountPerfectly,
               )
             else if (_remainingVariance > 0)
               _buildVarianceCard(
                 icon: Icons.info_outline_rounded,
-                color: const Color(0xFFD97706),
-                bgColor: const Color(0xFFFFFBEB),
-                title: isBn ? 'অবশিষ্ট ক্যাশ: ${CurrencyFormatter.simple(_remainingVariance)}' : 'Remaining Cash: ${CurrencyFormatter.simple(_remainingVariance)}',
-                subtitle: isBn ? 'এই টাকা আপনার ব্যক্তিগত দায়িত্বে থাকবে।' : 'This balance will remain in your personal custody.',
+                color: context.palette.amber600,
+                bgColor: context.palette.amber50,
+                title: context.l10n.remainingCashValue(CurrencyFormatter.simple(_remainingVariance)),
+                subtitle: context.l10n.thisBalanceWillRemainInYour,
               )
             else
               _buildVarianceCard(
                 icon: Icons.add_circle_outline_rounded,
-                color: const Color(0xFF2563EB),
-                bgColor: const Color(0xFFEFF6FF),
-                title: isBn ? 'অতিরিক্ত ক্যাশ: ${CurrencyFormatter.simple(-_remainingVariance)}' : 'Surplus Cash: ${CurrencyFormatter.simple(-_remainingVariance)}',
-                subtitle: isBn ? 'আদায়কৃত রেকর্ডের চেয়ে বেশি ক্যাশ জমা দেওয়া হচ্ছে।' : 'Submitting more cash than collections recorded.',
+                color: context.palette.blue600,
+                bgColor: context.palette.blue50,
+                title: context.l10n.surplusCashValue(CurrencyFormatter.simple(-_remainingVariance)),
+                subtitle: context.l10n.submittingMoreCashThanCollectionsRecorded,
               ),
 
             const SizedBox(height: 14),
@@ -811,13 +810,13 @@ class _CreateSettlementSheetState extends ConsumerState<_CreateSettlementSheet> 
               maxLines: 2,
               style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
-                labelText: isBn ? 'মন্তব্য / নোট (ঐচ্ছিক)' : 'Notes (Optional)',
-                hintText: isBn ? 'যেমন: সমিতি ১২ এর ক্যাশ হস্তান্তর' : 'e.g., Handed over center collection',
-                hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 12),
+                labelText: context.l10n.notesOptional,
+                hintText: context.l10n.eGHandedOverCenterCollection,
+                hintStyle: TextStyle(color: context.palette.grey400, fontSize: 12),
                 filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                fillColor: context.palette.slate50,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.grey300)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.grey300)),
               ),
             ),
 
@@ -834,7 +833,7 @@ class _CreateSettlementSheetState extends ConsumerState<_CreateSettlementSheet> 
               ),
               child: _submitting
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : Text(isBn ? 'ভল্টে সেটেলমেন্ট সাবমিট করুন' : 'Submit Settlement to Vault', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                  : Text(context.l10n.submitSettlementToVault, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
             ),
             const SizedBox(height: 12),
           ],

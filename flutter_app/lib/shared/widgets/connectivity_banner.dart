@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/offline/sync_service.dart';
 import 'pending_sync_sheet.dart';
+import '../../l10n/l10n.dart';
+import '../../core/theme/app_palette.dart';
 
 class ConnectivityBanner extends ConsumerWidget {
   final bool compact;
@@ -25,7 +27,7 @@ class ConnectivityBanner extends ConsumerWidget {
             Expanded(child: Text(result.message)),
           ],
         ),
-        backgroundColor: result.synced > 0 ? const Color(0xFF16A34A) : const Color(0xFFD97706),
+        backgroundColor: result.synced > 0 ? context.palette.green600 : context.palette.amber600,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -51,22 +53,22 @@ class ConnectivityBanner extends ConsumerWidget {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: const Color(0xFFEFF6FF),
+          color: context.palette.blue50,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFF3B82F6).withValues(alpha: 0.3)),
+          border: Border.all(color: context.palette.blue500.withValues(alpha: 0.3)),
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
               width: 12,
               height: 12,
-              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2563EB)),
+              child: CircularProgressIndicator(strokeWidth: 2, color: context.palette.blue600),
             ),
             SizedBox(width: 6),
             Text(
-              'সিঙ্ক হচ্ছে...',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+              context.l10n.syncing,
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: context.palette.blue600),
             ),
           ],
         ),
@@ -84,9 +86,9 @@ class ConnectivityBanner extends ConsumerWidget {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(online
-                        ? 'ইন্টারনেট সংযোগ চালু রয়েছে।'
-                        : 'অফলাইন মোড: সার্ভারের সাথে সংযোগ পাওয়া যায়নি।'),
-                    backgroundColor: online ? const Color(0xFF16A34A) : const Color(0xFFB45309),
+                        ? context.l10n.internetConnectionIsOn
+                        : context.l10n.offlineModeCouldNotReachThe),
+                    backgroundColor: online ? context.palette.green600 : context.palette.amber700,
                     behavior: SnackBarBehavior.floating,
                   ),
                 );
@@ -98,18 +100,18 @@ class ConnectivityBanner extends ConsumerWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFFBEB),
+            color: context.palette.amber50,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.4)),
+            border: Border.all(color: context.palette.amber500.withValues(alpha: 0.4)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.wifi_off_rounded, size: 13, color: Color(0xFFD97706)),
+              Icon(Icons.wifi_off_rounded, size: 13, color: context.palette.amber600),
               const SizedBox(width: 4),
               Text(
-                syncState.pendingCount > 0 ? 'অফলাইন (${syncState.pendingCount})' : 'অফলাইন',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
+                syncState.pendingCount > 0 ? context.l10n.offlinePendingcount(syncState.pendingCount) : context.l10n.offline,
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: context.palette.amber700),
               ),
             ],
           ),
@@ -125,18 +127,18 @@ class ConnectivityBanner extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: const Color(0xFFECFDF5),
+          color: context.palette.emerald50,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
+          border: Border.all(color: context.palette.emerald500.withValues(alpha: 0.4)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.sync_rounded, size: 14, color: Color(0xFF059669)),
+            Icon(Icons.sync_rounded, size: 14, color: context.palette.emerald600),
             const SizedBox(width: 4),
             Text(
-              'সিঙ্ক (${syncState.pendingCount})',
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF047857)),
+              context.l10n.syncPendingcount(syncState.pendingCount),
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: context.palette.emerald700),
             ),
           ],
         ),
@@ -157,20 +159,20 @@ class ConnectivityBanner extends ConsumerWidget {
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: const BoxDecoration(
-            color: Color(0xFFFEF3C7),
-            border: Border(bottom: BorderSide(color: Color(0xFFFDE68A))),
+          decoration: BoxDecoration(
+            color: context.palette.amber100,
+            border: Border(bottom: BorderSide(color: context.palette.amber200)),
           ),
           child: Row(
             children: [
-              const Icon(Icons.cloud_off_rounded, size: 16, color: Color(0xFFB45309)),
+              Icon(Icons.cloud_off_rounded, size: 16, color: context.palette.amber700),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   syncState.pendingCount > 0
-                      ? 'অফলাইনে কাজ করছেন • ${syncState.pendingCount} টি কালেকশন সিঙ্কের অপেক্ষায় (দেখতে চাপুন)'
-                      : 'অফলাইনে কাজ করছেন • ডেটা নিরাপদে ডিভাইসে সংরক্ষিত হবে',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF92400E)),
+                      ? context.l10n.workingOfflinePendingcountCollectionsWaitingTo(syncState.pendingCount)
+                      : context.l10n.workingOfflineDataWillBeSaved,
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.palette.amber800),
                 ),
               ),
               TextButton(
@@ -180,7 +182,7 @@ class ConnectivityBanner extends ConsumerWidget {
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: const Text('চেক করুন', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFB45309))),
+                child: Text(context.l10n.check, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: context.palette.amber700)),
               ),
             ],
           ),
@@ -192,22 +194,22 @@ class ConnectivityBanner extends ConsumerWidget {
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: const BoxDecoration(
-          color: Color(0xFFEFF6FF),
-          border: Border(bottom: BorderSide(color: Color(0xFFBFDBFE))),
+        decoration: BoxDecoration(
+          color: context.palette.blue50,
+          border: Border(bottom: BorderSide(color: context.palette.blue200)),
         ),
-        child: const Row(
+        child: Row(
           children: [
             SizedBox(
               width: 14,
               height: 14,
-              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2563EB)),
+              child: CircularProgressIndicator(strokeWidth: 2, color: context.palette.blue600),
             ),
             SizedBox(width: 10),
             Expanded(
               child: Text(
-                'সার্ভারে অফলাইন কালেকশন সিঙ্ক হচ্ছে...',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF1D4ED8)),
+                context.l10n.syncingOfflineCollectionsToTheServer,
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.palette.blue700),
               ),
             ),
           ],
@@ -219,20 +221,20 @@ class ConnectivityBanner extends ConsumerWidget {
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: const BoxDecoration(
-          color: Color(0xFFF0FDF4),
-          border: Border(bottom: BorderSide(color: Color(0xFFBBF7D0))),
+        decoration: BoxDecoration(
+          color: context.palette.green50,
+          border: Border(bottom: BorderSide(color: context.palette.green200)),
         ),
         child: Row(
           children: [
-            const Icon(Icons.cloud_upload_outlined, size: 16, color: Color(0xFF15803D)),
+            Icon(Icons.cloud_upload_outlined, size: 16, color: context.palette.green700),
             const SizedBox(width: 8),
             Expanded(
               child: InkWell(
                 onTap: () => PendingSyncSheet.show(context),
                 child: Text(
-                  '${syncState.pendingCount} টি অফলাইন লেনদেন সিঙ্কের জন্য প্রস্তুত (তালিকা দেখুন)',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF166534)),
+                  context.l10n.pendingcountOfflineTransactionsReadyToSync(syncState.pendingCount),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.palette.green800),
                 ),
               ),
             ),
@@ -242,9 +244,9 @@ class ConnectivityBanner extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                foregroundColor: const Color(0xFF166534),
+                foregroundColor: context.palette.green800,
               ),
-              child: const Text('এখনই সিঙ্ক করুন', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+              child: Text(context.l10n.syncNow, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
           ],
         ),

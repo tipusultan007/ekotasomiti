@@ -21,6 +21,7 @@ import '../../shared/widgets/app_drawer.dart';
 import '../../shared/widgets/connectivity_banner.dart';
 import 'onboarding_repository.dart';
 import 'widgets/onboarding_form_widgets.dart';
+import '../../core/theme/app_palette.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -306,7 +307,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   void _showImagePickerSheet() {
-    final isBn = context.isBn;
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
@@ -317,17 +317,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                isBn ? 'সদস্যের ছবি নির্বাচন করুন' : 'Select Member Photo',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                context.l10n.selectMemberPhoto,
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.palette.slate900),
               ),
               const SizedBox(height: 16),
               ListTile(
                 leading: Container(
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(10)),
-                  child: const Icon(Icons.camera_alt_rounded, color: Color(0xFF2563EB)),
+                  decoration: BoxDecoration(color: context.palette.blue50, borderRadius: BorderRadius.circular(10)),
+                  child: Icon(Icons.camera_alt_rounded, color: context.palette.blue600),
                 ),
-                title: Text(isBn ? 'ক্যামেরা দিয়ে তুলুন' : 'Take with Camera', style: const TextStyle(fontWeight: FontWeight.w600)),
+                title: Text(context.l10n.takeWithCamera, style: const TextStyle(fontWeight: FontWeight.w600)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickImage(ImageSource.camera);
@@ -336,10 +336,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ListTile(
                 leading: Container(
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: const Color(0xFFF0FDF4), borderRadius: BorderRadius.circular(10)),
-                  child: const Icon(Icons.photo_library_rounded, color: Color(0xFF059669)),
+                  decoration: BoxDecoration(color: context.palette.green50, borderRadius: BorderRadius.circular(10)),
+                  child: Icon(Icons.photo_library_rounded, color: context.palette.emerald600),
                 ),
-                title: Text(isBn ? 'গ্যালারি থেকে নির্বাচন করুন' : 'Choose from Gallery', style: const TextStyle(fontWeight: FontWeight.w600)),
+                title: Text(context.l10n.chooseFromGallery, style: const TextStyle(fontWeight: FontWeight.w600)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickImage(ImageSource.gallery);
@@ -349,10 +349,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 ListTile(
                   leading: Container(
                     padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(10)),
-                    child: const Icon(Icons.delete_outline_rounded, color: Color(0xFFDC2626)),
+                    decoration: BoxDecoration(color: context.palette.red50, borderRadius: BorderRadius.circular(10)),
+                    child: Icon(Icons.delete_outline_rounded, color: context.palette.red600),
                   ),
-                  title: Text(isBn ? 'ছবি মুছে ফেলুন' : 'Remove Photo', style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFFDC2626))),
+                  title: Text(context.l10n.removePhoto, style: TextStyle(fontWeight: FontWeight.w600, color: context.palette.red600)),
                   onTap: () {
                     Navigator.pop(ctx);
                     setState(() => _selectedImage = null);
@@ -370,43 +370,42 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg),
-        backgroundColor: isError ? const Color(0xFFDC2626) : const Color(0xFF059669),
+        backgroundColor: isError ? context.palette.red600 : context.palette.emerald600,
         behavior: SnackBarBehavior.floating,
       ),
     );
   }
 
   Future<void> _submit() async {
-    final isBn = context.isBn;
 
     if (!_formKey.currentState!.validate()) {
-      _showSnackBar(isBn ? 'অনুগ্রহ করে সকল আবশ্যক তথ্য পূরণ করুন' : 'Please fill all required fields', isError: true);
+      _showSnackBar(context.l10n.pleaseFillAllRequiredFields, isError: true);
       return;
     }
 
     if (_selectedAreaId == null) {
-      _showSnackBar(isBn ? 'অনুগ্রহ করে সমিতি বা এলাকা নির্বাচন করুন' : 'Please select an area', isError: true);
+      _showSnackBar(context.l10n.pleaseSelectAnArea, isError: true);
       return;
     }
 
     if (_selectedProgram == null) {
-      _showSnackBar(isBn ? 'অনুগ্রহ করে সঞ্চয় প্রোগ্রাম নির্বাচন করুন' : 'Please select a savings program', isError: true);
+      _showSnackBar(context.l10n.pleaseSelectASavingsProgram, isError: true);
       return;
     }
 
     if (_createLoan) {
       if (_selectedLoanProduct == null) {
-        _showSnackBar(isBn ? 'অনুগ্রহ করে ঋণের প্রডাক্ট নির্বাচন করুন' : 'Please select a loan product', isError: true);
+        _showSnackBar(context.l10n.pleaseSelectALoanProduct, isError: true);
         return;
       }
       final amount = double.tryParse(_loanAmountController.text.trim()) ?? 0;
       if (amount <= 0) {
-        _showSnackBar(isBn ? 'সঠিক ঋণের পরিমাণ দিন' : 'Please enter a valid loan amount', isError: true);
+        _showSnackBar(context.l10n.pleaseEnterAValidLoanAmount, isError: true);
         return;
       }
       final term = int.tryParse(_loanTermController.text.trim()) ?? 0;
       if (term <= 0) {
-        _showSnackBar(isBn ? 'সঠিক কিস্তির সংখ্যা দিন' : 'Please enter valid loan term', isError: true);
+        _showSnackBar(context.l10n.pleaseEnterValidLoanTerm, isError: true);
         return;
       }
     }
@@ -539,7 +538,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       }
     } on DioException catch (e) {
       debugPrint('Onboarding error: ${e.response?.data}');
-      String msg = isBn ? 'অনবোর্ডিং সম্পন্ন করা যায়নি' : 'Onboarding failed';
+      String msg = context.l10n.onboardingFailed;
       if (e.response?.data is Map) {
         final resp = e.response!.data as Map;
         if (resp['message'] != null) {
@@ -566,7 +565,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     required String? loanNo,
     required double? loanPrincipal,
   }) {
-    final isBn = context.isBn;
 
     showDialog(
       context: context,
@@ -580,24 +578,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             Container(
               width: 72,
               height: 72,
-              decoration: const BoxDecoration(
-                color: Color(0xFFDCFCE7),
+              decoration: BoxDecoration(
+                color: context.palette.green100,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 48),
+              child: Icon(Icons.check_circle_rounded, color: context.palette.green600, size: 48),
             ),
             const SizedBox(height: 16),
             Text(
-              isBn ? 'অনবোর্ডিং সফল হয়েছে!' : 'Onboarding Successful!',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+              context.l10n.onboardingSuccessful,
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.palette.slate900),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
-              isBn
-                  ? 'সদস্য, সঞ্চয় হিসাব এবং সংশ্লিষ্ট তথ্য সফলভাবে তৈরি ও সক্রিয় করা হয়েছে।'
-                  : 'Member and accounts have been successfully registered.',
-              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              context.l10n.memberAndAccountsHaveBeenSuccessfully,
+              style: TextStyle(fontSize: 12, color: context.palette.slate500),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 20),
@@ -605,25 +601,25 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: context.palette.slate50,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: context.palette.slate200),
               ),
               child: Column(
                 children: [
-                  _buildSuccessRow(isBn ? 'সদস্যের নাম' : 'Member Name', memberName),
+                  _buildSuccessRow(context.l10n.memberName, memberName),
                   const Divider(height: 16),
-                  _buildSuccessRow(isBn ? 'সদস্য নম্বর' : 'Member No', memberNo, highlight: true),
+                  _buildSuccessRow(context.l10n.memberNo, memberNo, highlight: true),
                   if (savingsNo.isNotEmpty) ...[
                     const Divider(height: 16),
-                    _buildSuccessRow(isBn ? 'সঞ্চয় হিসাব নং' : 'Savings A/C No', savingsNo),
+                    _buildSuccessRow(context.l10n.savingsACNo, savingsNo),
                   ],
                   if (loanNo != null && loanNo.isNotEmpty) ...[
                     const Divider(height: 16),
-                    _buildSuccessRow(isBn ? 'ঋণ হিসাব নং' : 'Loan A/C No', loanNo),
+                    _buildSuccessRow(context.l10n.loanACNo, loanNo),
                     if (loanPrincipal != null) ...[
                       const Divider(height: 16),
-                      _buildSuccessRow(isBn ? 'বিতরণকৃত ঋণ' : 'Disbursed Loan', CurrencyFormatter.simple(loanPrincipal)),
+                      _buildSuccessRow(context.l10n.disbursedLoan, CurrencyFormatter.simple(loanPrincipal)),
                     ],
                   ],
                 ],
@@ -642,7 +638,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: Text(isBn ? 'নতুন অনবোর্ডিং' : 'New Onboard'),
+                    child: Text(context.l10n.newOnboard),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -660,12 +656,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       }
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
+                      backgroundColor: context.palette.blue600,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: Text(isBn ? 'সদস্য দেখুন' : 'View Member'),
+                    child: Text(context.l10n.viewMember),
                   ),
                 ),
               ],
@@ -680,13 +676,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+        Text(label, style: TextStyle(fontSize: 12, color: context.palette.slate500)),
         Text(
           value,
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.bold,
-            color: highlight ? const Color(0xFF2563EB) : const Color(0xFF0F172A),
+            color: highlight ? context.palette.blue600 : context.palette.slate900,
           ),
         ),
       ],
@@ -742,29 +738,29 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final productsAsync = ref.watch(loanProductsProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.slate50,
       drawer: const AppDrawer(),
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              isBn ? 'মেম্বার অনবোর্ডিং' : 'Member Onboarding',
+              context.l10n.memberOnboarding,
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
             ),
             Text(
-              isBn ? 'সদস্য + সঞ্চয় + ঋণ একত্রে নিবন্ধন' : 'All-in-One Registration',
+              context.l10n.allInOneRegistration,
               style: const TextStyle(fontSize: 11, fontWeight: FontWeight.normal, color: Colors.white70),
             ),
           ],
         ),
-        backgroundColor: const Color(0xFF2563EB),
+        backgroundColor: context.palette.blue600,
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
-            tooltip: isBn ? 'রিসেট করুন' : 'Reset Form',
+            tooltip: context.l10n.resetForm,
             onPressed: _resetForm,
           ),
         ],
@@ -818,9 +814,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   // ----------------------------------------------------
   Widget _buildMemberInfoCard(bool isBn, AsyncValue<List<AreaInfo>> areasAsync) {
     return _buildFormCard(
-      title: isBn ? 'সদস্যের তথ্য' : 'Member Information',
+      title: context.l10n.memberInformation,
       icon: Icons.assignment_ind_rounded,
-      iconColor: const Color(0xFF2563EB),
+      iconColor: context.palette.blue600,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -836,24 +832,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         width: 100,
                         height: 100,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: context.palette.slate100,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: const Color(0xFFCBD5E1), width: 1.5),
+                          border: Border.all(color: context.palette.slate300, width: 1.5),
                         ),
                         child: _selectedImage != null
                             ? ClipRRect(
                                 borderRadius: BorderRadius.circular(15),
                                 child: Image.file(File(_selectedImage!.path), fit: BoxFit.cover),
                               )
-                            : const Icon(Icons.person_rounded, size: 52, color: Color(0xFF94A3B8)),
+                            : Icon(Icons.person_rounded, size: 52, color: context.palette.slate400),
                       ),
                       Positioned(
                         bottom: 0,
                         right: 0,
                         child: Container(
                           padding: const EdgeInsets.all(6),
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF2563EB),
+                          decoration: BoxDecoration(
+                            color: context.palette.blue600,
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(Icons.camera_alt_rounded, color: Colors.white, size: 14),
@@ -864,8 +860,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  isBn ? 'সদস্যের ছবি যুক্ত করুন (ঐচ্ছিক)' : 'Add Photo (Optional)',
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  context.l10n.addPhotoOptional,
+                  style: TextStyle(fontSize: 11, color: context.palette.slate500),
                 ),
               ],
             ),
@@ -874,7 +870,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
           // Membership Date
           _buildDatePickerField(
-            label: isBn ? 'সদস্যপদ গ্রহণের তারিখ *' : 'Membership Date *',
+            label: context.l10n.membershipDate2,
             selectedDate: _membershipDate,
             onTap: () async {
               final picked = await showDatePicker(
@@ -892,11 +888,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           TextFormField(
             controller: _nameController,
             decoration: _inputDecoration(
-              label: isBn ? 'সদস্যের পুরো নাম (ইংরেজিতে) *' : 'Full Name (English) *',
-              hint: isBn ? 'যেমন: Md. Rahim Ali' : 'e.g. John Doe',
+              label: context.l10n.fullNameEnglish,
+              hint: context.l10n.eGJohnDoe,
               prefixIcon: Icons.badge_outlined,
             ),
-            validator: (val) => val == null || val.trim().isEmpty ? (isBn ? 'নাম দেওয়া আবশ্যক' : 'Name is required') : null,
+            validator: (val) => val == null || val.trim().isEmpty ? (context.l10n.nameIsRequired2) : null,
           ),
           const SizedBox(height: 14),
 
@@ -904,8 +900,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           TextFormField(
             controller: _nameBnController,
             decoration: _inputDecoration(
-              label: isBn ? 'সদস্যের নাম (বাংলায়)' : 'Name in Bangla',
-              hint: isBn ? 'যেমন: মো: রহিম আলী' : 'সদস্যের নাম',
+              label: context.l10n.nameInBangla,
+              hint: context.l10n.nameBnHintRahim,
               prefixIcon: Icons.translate_rounded,
             ),
           ),
@@ -918,8 +914,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 child: TextFormField(
                   controller: _fatherHusbandController,
                   decoration: _inputDecoration(
-                    label: isBn ? 'পিতা / স্বামীর নাম' : 'Father / Husband',
-                    hint: isBn ? 'পিতা বা স্বামীর নাম' : 'Father/Husband',
+                    label: context.l10n.fatherHusband,
+                    hint: context.l10n.fatherHusband2,
                   ),
                 ),
               ),
@@ -928,8 +924,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 child: TextFormField(
                   controller: _motherController,
                   decoration: _inputDecoration(
-                    label: isBn ? 'মাতার নাম' : 'Mother Name',
-                    hint: isBn ? 'মাতার নাম' : 'Mother',
+                    label: context.l10n.motherName,
+                    hint: context.l10n.mother,
                   ),
                 ),
               ),
@@ -942,9 +938,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             children: [
               Expanded(
                 child: _buildDatePickerField(
-                  label: isBn ? 'জন্ম তারিখ' : 'Date of Birth',
+                  label: context.l10n.dateOfBirth,
                   selectedDate: _dob,
-                  placeholder: isBn ? 'তারিখ বাছাই করুন' : 'Select DOB',
+                  placeholder: context.l10n.selectDob,
                   onTap: () async {
                     final picked = await showDatePicker(
                       context: context,
@@ -962,8 +958,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isBn ? 'লিঙ্গ' : 'Gender',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                      context.l10n.gender,
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.palette.slate700),
                     ),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
@@ -971,9 +967,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       initialValue: _gender,
                       decoration: _inputDecoration(),
                       items: [
-                        DropdownMenuItem(value: 'male', child: Text(isBn ? 'পুরুষ' : 'Male', overflow: TextOverflow.ellipsis)),
-                        DropdownMenuItem(value: 'female', child: Text(isBn ? 'মহিলা' : 'Female', overflow: TextOverflow.ellipsis)),
-                        DropdownMenuItem(value: 'other', child: Text(isBn ? 'অন্যান্য' : 'Other', overflow: TextOverflow.ellipsis)),
+                        DropdownMenuItem(value: 'male', child: Text(context.l10n.male, overflow: TextOverflow.ellipsis)),
+                        DropdownMenuItem(value: 'female', child: Text(context.l10n.female, overflow: TextOverflow.ellipsis)),
+                        DropdownMenuItem(value: 'other', child: Text(context.l10n.other, overflow: TextOverflow.ellipsis)),
                       ],
                       onChanged: (val) {
                         if (val != null) setState(() => _gender = val);
@@ -994,7 +990,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   controller: _mobileController,
                   keyboardType: TextInputType.phone,
                   decoration: _inputDecoration(
-                    label: isBn ? 'মোবাইল নম্বর' : 'Mobile Number',
+                    label: context.l10n.mobileNumber,
                     hint: '01XXXXXXXXX',
                     prefixIcon: Icons.phone_android_rounded,
                   ),
@@ -1006,8 +1002,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   controller: _nidController,
                   keyboardType: TextInputType.number,
                   decoration: _inputDecoration(
-                    label: isBn ? 'এনআইডি (NID)' : 'NID Number',
-                    hint: isBn ? 'জাতীয় পরিচয়পত্র' : 'National ID',
+                    label: context.l10n.nidNumber,
+                    hint: context.l10n.nationalId,
                     prefixIcon: Icons.credit_card_rounded,
                   ),
                 ),
@@ -1020,8 +1016,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           TextFormField(
             controller: _occupationController,
             decoration: _inputDecoration(
-              label: isBn ? 'পেশা' : 'Occupation',
-              hint: isBn ? 'যেমন: ব্যবসায়ী, চাকুরিজীবী, গৃহিণী' : 'e.g. Business, Teacher',
+              label: context.l10n.occupation,
+              hint: context.l10n.eGBusinessTeacher,
               prefixIcon: Icons.work_outline_rounded,
             ),
           ),
@@ -1032,8 +1028,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                isBn ? 'সমিতি / এলাকা *' : 'Area / Samity *',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                context.l10n.areaSamity,
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.palette.slate700),
               ),
               const SizedBox(height: 6),
               areasAsync.when(
@@ -1042,7 +1038,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     isExpanded: true,
                     initialValue: _selectedAreaId,
                     decoration: _inputDecoration(prefixIcon: Icons.location_on_outlined),
-                    hint: Text(isBn ? 'সমিতি / এলাকা নির্বাচন করুন' : 'Select Area'),
+                    hint: Text(context.l10n.selectArea2),
                     items: areas.map((area) {
                       return DropdownMenuItem<int>(
                         value: area.id,
@@ -1050,11 +1046,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       );
                     }).toList(),
                     onChanged: (val) => setState(() => _selectedAreaId = val),
-                    validator: (val) => val == null ? (isBn ? 'সমিতি নির্বাচন করুন' : 'Area is required') : null,
+                    validator: (val) => val == null ? (context.l10n.areaIsRequired) : null,
                   );
                 },
                 loading: () => const LinearProgressIndicator(),
-                error: (_, _) => Text(isBn ? 'সমিতির তালিকা লোড করা যায়নি' : 'Failed to load areas', style: const TextStyle(color: Colors.red)),
+                error: (_, _) => Text(context.l10n.failedToLoadAreas2, style: const TextStyle(color: Colors.red)),
               ),
             ],
           ),
@@ -1065,8 +1061,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             controller: _addressController,
             maxLines: 2,
             decoration: _inputDecoration(
-              label: isBn ? 'বর্তমান ও স্থায়ী ঠিকানা' : 'Address',
-              hint: isBn ? 'গ্রাম/মহল্লা, ডাকঘর, থানা ও জেলা' : 'Village, Union, Post, District',
+              label: context.l10n.address,
+              hint: context.l10n.villageUnionPostDistrict,
               prefixIcon: Icons.home_outlined,
             ),
           ),
@@ -1081,8 +1077,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isBn ? 'সদস্যের স্ট্যাটাস' : 'Status',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                      context.l10n.status2,
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.palette.slate700),
                     ),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
@@ -1090,10 +1086,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       initialValue: _memberStatus,
                       decoration: _inputDecoration(),
                       items: [
-                        DropdownMenuItem(value: 'active', child: Text(isBn ? 'সক্রিয়' : 'Active', overflow: TextOverflow.ellipsis)),
-                        DropdownMenuItem(value: 'inactive', child: Text(isBn ? 'নিষ্ক্রিয়' : 'Inactive', overflow: TextOverflow.ellipsis)),
-                        DropdownMenuItem(value: 'suspended', child: Text(isBn ? 'স্থগিত' : 'Suspended', overflow: TextOverflow.ellipsis)),
-                        DropdownMenuItem(value: 'closed', child: Text(isBn ? 'বন্ধ' : 'Closed', overflow: TextOverflow.ellipsis)),
+                        DropdownMenuItem(value: 'active', child: Text(context.l10n.active3, overflow: TextOverflow.ellipsis)),
+                        DropdownMenuItem(value: 'inactive', child: Text(context.l10n.inactive2, overflow: TextOverflow.ellipsis)),
+                        DropdownMenuItem(value: 'suspended', child: Text(context.l10n.suspended, overflow: TextOverflow.ellipsis)),
+                        DropdownMenuItem(value: 'closed', child: Text(context.l10n.closed, overflow: TextOverflow.ellipsis)),
                       ],
                       onChanged: (val) {
                         if (val != null) setState(() => _memberStatus = val);
@@ -1108,14 +1104,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isBn ? 'মন্তব্য' : 'Notes',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                      context.l10n.notes,
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.palette.slate700),
                     ),
                     const SizedBox(height: 6),
                     TextFormField(
                       controller: _notesController,
                       decoration: _inputDecoration(
-                        hint: isBn ? 'মন্তব্য (ঐচ্ছিক)' : 'Optional notes',
+                        hint: context.l10n.optionalNotes,
                       ),
                     ),
                   ],
@@ -1133,17 +1129,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   // ----------------------------------------------------
   Widget _buildNomineesCard(bool isBn) {
     return _buildFormCard(
-      title: isBn ? 'নমিনী সংক্রান্ত তথ্য' : 'Nominees Information',
+      title: context.l10n.nomineesInformation,
       icon: Icons.people_alt_rounded,
-      iconColor: const Color(0xFFD97706),
+      iconColor: context.palette.amber600,
       trailingAction: OutlinedButton.icon(
         onPressed: _addNominee,
         icon: const Icon(Icons.add, size: 16),
-        label: Text(isBn ? 'নমিনী যোগ' : 'Add Nominee', style: const TextStyle(fontSize: 12)),
+        label: Text(context.l10n.addNominee, style: const TextStyle(fontSize: 12)),
         style: OutlinedButton.styleFrom(
           visualDensity: VisualDensity.compact,
-          foregroundColor: const Color(0xFFD97706),
-          side: const BorderSide(color: Color(0xFFD97706)),
+          foregroundColor: context.palette.amber600,
+          side: BorderSide(color: context.palette.amber600),
         ),
       ),
       child: Column(
@@ -1153,17 +1149,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: context.palette.slate50,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: context.palette.slate200),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.info_outline_rounded, size: 18, color: Color(0xFF64748B)),
+                  Icon(Icons.info_outline_rounded, size: 18, color: context.palette.slate500),
                   const SizedBox(width: 8),
                   Text(
-                    isBn ? 'এখনো কোনো নমিনী যোগ করা হয়নি' : 'No nominees added yet',
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    context.l10n.noNomineesAddedYet,
+                    style: TextStyle(fontSize: 12, color: context.palette.slate500),
                   ),
                 ],
               ),
@@ -1175,9 +1171,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFFBEB),
+                  color: context.palette.amber50,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFFDE68A)),
+                  border: Border.all(color: context.palette.amber200),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1186,15 +1182,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          '${isBn ? 'নমিনী' : 'Nominee'} #${index + 1}',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF92400E)),
+                          '${context.l10n.nominee} #${index + 1}',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: context.palette.amber800),
                         ),
                         if (_nominees.length > 1)
                           InkWell(
                             onTap: () => _removeNominee(index),
-                            child: const Padding(
+                            child: Padding(
                               padding: EdgeInsets.all(4),
-                              child: Icon(Icons.close_rounded, size: 18, color: Color(0xFFDC2626)),
+                              child: Icon(Icons.close_rounded, size: 18, color: context.palette.red600),
                             ),
                           ),
                       ],
@@ -1207,8 +1203,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           child: TextFormField(
                             controller: n.name,
                             decoration: _inputDecoration(
-                              label: isBn ? 'নমিনীর নাম' : 'Nominee Name',
-                              hint: isBn ? 'পুরো নাম' : 'Full Name',
+                              label: context.l10n.nomineeName2,
+                              hint: context.l10n.fullName,
                             ),
                           ),
                         ),
@@ -1218,8 +1214,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           child: TextFormField(
                             controller: n.relationship,
                             decoration: _inputDecoration(
-                              label: isBn ? 'সম্পর্ক' : 'Relation',
-                              hint: isBn ? 'যেমন: স্ত্রী/পিতা' : 'Relation',
+                              label: context.l10n.relation,
+                              hint: context.l10n.relation2,
                             ),
                           ),
                         ),
@@ -1232,7 +1228,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           child: TextFormField(
                             controller: n.nid,
                             decoration: _inputDecoration(
-                              label: isBn ? 'এনআইডি' : 'NID',
+                              label: context.l10n.nid,
                               hint: 'NID',
                             ),
                           ),
@@ -1243,7 +1239,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             controller: n.mobile,
                             keyboardType: TextInputType.phone,
                             decoration: _inputDecoration(
-                              label: isBn ? 'মোবাইল' : 'Mobile',
+                              label: context.l10n.mobile,
                               hint: '01XXXXXXXXX',
                             ),
                           ),
@@ -1276,16 +1272,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   // ----------------------------------------------------
   Widget _buildSavingsAccountCard(bool isBn, AsyncValue<List<SavingsProgram>> programsAsync) {
     return _buildFormCard(
-      title: isBn ? 'সঞ্চয় হিসাব খোলা' : 'Savings Account Opening',
+      title: context.l10n.savingsAccountOpening,
       icon: Icons.account_balance_wallet_rounded,
-      iconColor: const Color(0xFF0D9488),
+      iconColor: context.palette.teal600,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Program Selection
           Text(
-            isBn ? 'সঞ্চয় প্রোগ্রাম নির্বাচন করুন *' : 'Savings Program *',
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+            context.l10n.savingsProgram,
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.palette.slate700),
           ),
           const SizedBox(height: 6),
           programsAsync.when(
@@ -1294,7 +1290,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 isExpanded: true,
                 initialValue: _selectedProgram,
                 decoration: _inputDecoration(prefixIcon: Icons.savings_outlined),
-                hint: Text(isBn ? 'প্রোগ্রাম বাছাই করুন' : 'Select Savings Program', overflow: TextOverflow.ellipsis),
+                hint: Text(context.l10n.selectSavingsProgram, overflow: TextOverflow.ellipsis),
                 items: programs.map((p) {
                   return DropdownMenuItem<SavingsProgram>(
                     value: p,
@@ -1302,11 +1298,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   );
                 }).toList(),
                 onChanged: _onSavingsProgramChanged,
-                validator: (val) => val == null ? (isBn ? 'প্রোগ্রাম নির্বাচন আবশ্যক' : 'Program is required') : null,
+                validator: (val) => val == null ? (context.l10n.programIsRequired) : null,
               );
             },
             loading: () => const LinearProgressIndicator(),
-            error: (_, _) => Text(isBn ? 'প্রোগ্রাম লোড করা যায়নি' : 'Failed to load programs', style: const TextStyle(color: Colors.red)),
+            error: (_, _) => Text(context.l10n.failedToLoadPrograms, style: const TextStyle(color: Colors.red)),
           ),
           const SizedBox(height: 14),
 
@@ -1315,7 +1311,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             children: [
               Expanded(
                 child: _buildDatePickerField(
-                  label: isBn ? 'হিসাব খোলার তারিখ *' : 'Opening Date *',
+                  label: context.l10n.openingDate,
                   selectedDate: _savingsOpeningDate,
                   onTap: () async {
                     final picked = await showDatePicker(
@@ -1334,7 +1330,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   controller: _savingsOpeningBalanceController,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: _inputDecoration(
-                    label: isBn ? 'প্রাথমিক জমা (৳)' : 'Opening Balance (৳)',
+                    label: context.l10n.openingBalance,
                     hint: '0.00',
                     prefixIcon: Icons.payments_outlined,
                   ),
@@ -1352,7 +1348,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   controller: _savingsMinDepositController,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: _inputDecoration(
-                    label: isBn ? 'সর্বনিম্ন জমা (৳)' : 'Min Deposit (৳)',
+                    label: context.l10n.minDeposit2,
                     hint: '0.00',
                   ),
                 ),
@@ -1363,7 +1359,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   controller: _savingsExpectedDepositController,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: _inputDecoration(
-                    label: isBn ? 'প্রত্যাশিত কিস্তি (৳)' : 'Expected Deposit (৳)',
+                    label: context.l10n.expectedDeposit3,
                     hint: '0.00',
                   ),
                 ),
@@ -1380,14 +1376,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   // ----------------------------------------------------
   Widget _buildLoanAccountCard(bool isBn, AsyncValue<List<LoanProduct>> productsAsync) {
     return _buildFormCard(
-      title: isBn ? 'ঋণ হিসাব (ঐচ্ছিক)' : 'Loan Account (Optional)',
+      title: context.l10n.loanAccountOptional,
       icon: Icons.monetization_on_rounded,
-      iconColor: const Color(0xFF7C3AED),
+      iconColor: context.palette.violet600,
       trailingAction: Transform.scale(
         scale: 0.85,
         child: Switch(
           value: _createLoan,
-          activeThumbColor: const Color(0xFF7C3AED),
+          activeThumbColor: context.palette.violet600,
           onChanged: (val) {
             setState(() {
               _createLoan = val;
@@ -1407,16 +1403,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               Icon(
                 _createLoan ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
                 size: 18,
-                color: _createLoan ? const Color(0xFF7C3AED) : const Color(0xFF94A3B8),
+                color: _createLoan ? context.palette.violet600 : context.palette.slate400,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  isBn ? 'সদস্যের জন্য একই সাথে ঋণ একাউন্ট চালু করুন' : 'Also create a loan account for this member',
+                  context.l10n.alsoCreateALoanAccountFor,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: _createLoan ? FontWeight.bold : FontWeight.normal,
-                    color: _createLoan ? const Color(0xFF7C3AED) : const Color(0xFF64748B),
+                    color: _createLoan ? context.palette.violet600 : context.palette.slate500,
                   ),
                 ),
               ),
@@ -1429,8 +1425,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
             // Product Selection
             Text(
-              isBn ? 'ঋণ প্রডাক্ট নির্বাচন করুন *' : 'Loan Product *',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              context.l10n.loanProduct,
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.palette.slate700),
             ),
             const SizedBox(height: 6),
             productsAsync.when(
@@ -1439,11 +1435,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   isExpanded: true,
                   initialValue: _selectedLoanProduct,
                   decoration: _inputDecoration(prefixIcon: Icons.category_outlined),
-                  hint: Text(isBn ? 'লোন প্রডাক্ট বাছাই করুন' : 'Select Loan Product', overflow: TextOverflow.ellipsis),
+                  hint: Text(context.l10n.selectLoanProduct, overflow: TextOverflow.ellipsis),
                   items: products.map((prod) {
-                    final freqBn = prod.frequency == 'daily' ? 'দৈনিক' : (prod.frequency == 'weekly' ? 'সাপ্তাহিক' : 'মাসিক');
+                    final freqBn = prod.frequency == 'daily' ? context.l10n.daily : (prod.frequency == 'weekly' ? context.l10n.weekly : context.l10n.monthly);
                     final interestDisplay = prod.interestMode == 'fixed'
-                        ? '৳${prod.fixedInterestAmount.toStringAsFixed(0)} ফিক্সড'
+                        ? context.l10n.valueFixed(prod.fixedInterestAmount.toStringAsFixed(0))
                         : '${prod.interestRate}%';
                     final label = prod.name.contains(freqBn)
                         ? '${prod.name} ($interestDisplay)'
@@ -1460,14 +1456,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   onChanged: _onLoanProductChanged,
                   validator: (val) {
                     if (_createLoan && val == null) {
-                      return isBn ? 'লোন প্রডাক্ট নির্বাচন আবশ্যক' : 'Product is required';
+                      return context.l10n.productIsRequired;
                     }
                     return null;
                   },
                 );
               },
               loading: () => const LinearProgressIndicator(),
-              error: (_, _) => Text(isBn ? 'লোন প্রডাক্ট লোড করা যায়নি' : 'Failed to load products', style: const TextStyle(color: Colors.red)),
+              error: (_, _) => Text(context.l10n.failedToLoadProducts, style: const TextStyle(color: Colors.red)),
             ),
             const SizedBox(height: 14),
 
@@ -1486,24 +1482,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 9),
                       decoration: BoxDecoration(
-                        color: _loanInterestMode == 'percentage' ? const Color(0xFFEFF6FF) : const Color(0xFFF8FAFC),
+                        color: _loanInterestMode == 'percentage' ? context.palette.blue50 : context.palette.slate50,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: _loanInterestMode == 'percentage' ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+                          color: _loanInterestMode == 'percentage' ? context.palette.blue600 : context.palette.slate300,
                           width: _loanInterestMode == 'percentage' ? 1.5 : 1,
                         ),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.percent_rounded, size: 15, color: _loanInterestMode == 'percentage' ? const Color(0xFF2563EB) : const Color(0xFF64748B)),
+                          Icon(Icons.percent_rounded, size: 15, color: _loanInterestMode == 'percentage' ? context.palette.blue600 : context.palette.slate500),
                           const SizedBox(width: 5),
                           Text(
-                            isBn ? 'শতকরা (%)' : 'Percentage (%)',
+                            context.l10n.percentage,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
-                              color: _loanInterestMode == 'percentage' ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                              color: _loanInterestMode == 'percentage' ? context.palette.blue600 : context.palette.slate500,
                             ),
                           ),
                         ],
@@ -1524,24 +1520,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 9),
                       decoration: BoxDecoration(
-                        color: _loanInterestMode == 'fixed' ? const Color(0xFFEFF6FF) : const Color(0xFFF8FAFC),
+                        color: _loanInterestMode == 'fixed' ? context.palette.blue50 : context.palette.slate50,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: _loanInterestMode == 'fixed' ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+                          color: _loanInterestMode == 'fixed' ? context.palette.blue600 : context.palette.slate300,
                           width: _loanInterestMode == 'fixed' ? 1.5 : 1,
                         ),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.monetization_on_outlined, size: 15, color: _loanInterestMode == 'fixed' ? const Color(0xFF2563EB) : const Color(0xFF64748B)),
+                          Icon(Icons.monetization_on_outlined, size: 15, color: _loanInterestMode == 'fixed' ? context.palette.blue600 : context.palette.slate500),
                           const SizedBox(width: 5),
                           Text(
-                            isBn ? 'নির্দিষ্ট টাকা (৳)' : 'Fixed Amount (৳)',
+                            context.l10n.fixedAmount,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
-                              color: _loanInterestMode == 'fixed' ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                              color: _loanInterestMode == 'fixed' ? context.palette.blue600 : context.palette.slate500,
                             ),
                           ),
                         ],
@@ -1558,11 +1554,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 controller: _loanInterestRateController,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: _inputDecoration(
-                  label: isBn ? 'সুদের হার (%) *' : 'Interest Rate (%) *',
+                  label: context.l10n.interestRate,
                   hint: '0.0',
-                  suffixIcon: const Padding(
+                  suffixIcon: Padding(
                     padding: EdgeInsets.all(12),
-                    child: Text('%', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
+                    child: Text('%', style: TextStyle(fontWeight: FontWeight.bold, color: context.palette.slate500)),
                   ),
                 ),
                 onChanged: (_) => _updateLoanCalculations(fromManual: false),
@@ -1572,7 +1568,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 controller: _loanFixedInterestController,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: _inputDecoration(
-                  label: isBn ? 'নির্দিষ্ট সুদের পরিমাণ (৳) *' : 'Fixed Interest (৳) *',
+                  label: context.l10n.fixedInterest,
                   hint: '0.00',
                   prefixIcon: Icons.attach_money_rounded,
                 ),
@@ -1588,7 +1584,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     controller: _loanAmountController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: _inputDecoration(
-                      label: isBn ? 'ঋণের পরিমাণ (৳) *' : 'Amount (৳) *',
+                      label: context.l10n.amount2,
                       hint: '0.00',
                     ),
                     onChanged: (_) => _updateLoanCalculations(fromManual: false),
@@ -1600,8 +1596,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     controller: _loanTermController,
                     keyboardType: TextInputType.number,
                     decoration: _inputDecoration(
-                      label: isBn ? 'কিস্তির সংখ্যা *' : 'Term (Count) *',
-                      hint: isBn ? 'যেমন: ১২' : 'e.g. 12',
+                      label: context.l10n.termCount,
+                      hint: context.l10n.eG12,
                     ),
                     onChanged: (_) => _updateLoanCalculations(fromManual: false),
                   ),
@@ -1614,9 +1610,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             TextFormField(
               controller: _loanInstallmentController,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+              style: TextStyle(fontWeight: FontWeight.bold, color: context.palette.blue600),
               decoration: _inputDecoration(
-                label: isBn ? 'প্রতি কিস্তির পরিমাণ (৳)' : 'Installment Amount (৳)',
+                label: context.l10n.installmentAmount,
                 hint: '0.00',
                 prefixIcon: Icons.calculate_outlined,
               ),
@@ -1638,7 +1634,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                  border: Border.all(color: context.palette.blue200),
                 ),
                 child: Column(
                   children: [
@@ -1648,7 +1644,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF2563EB),
+                            color: context.palette.blue600,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Row(
@@ -1656,7 +1652,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               const Icon(Icons.calculate_rounded, color: Colors.white, size: 14),
                               const SizedBox(width: 4),
                               Text(
-                                isBn ? 'পরিশোধের সারসংক্ষেপ' : 'Repayment Summary',
+                                context.l10n.repaymentSummary,
                                 style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                               ),
                             ],
@@ -1664,9 +1660,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         ),
                         Text(
                           _loanInterestMode == 'fixed'
-                              ? '৳${(double.tryParse(_loanFixedInterestController.text.trim()) ?? 0).toStringAsFixed(0)} ফিক্সড • (${_selectedLoanProduct!.frequency})'
+                              ? context.l10n.valueFixedValue2((double.tryParse(_loanFixedInterestController.text.trim()) ?? 0).toStringAsFixed(0), _selectedLoanProduct!.frequency)
                               : '${_loanInterestRateController.text.trim().isNotEmpty ? _loanInterestRateController.text.trim() : _selectedLoanProduct!.interestRate}% • ${_selectedLoanProduct!.interestType.toUpperCase()} (${_selectedLoanProduct!.frequency})',
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: context.palette.slate600),
                         ),
                       ],
                     ),
@@ -1675,17 +1671,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       children: [
                         Expanded(
                           child: _buildRepaymentBox(
-                            isBn ? 'মূল ঋণ' : 'Principal',
+                            context.l10n.principal,
                             CurrencyFormatter.simple(_calcPrincipal),
-                            const Color(0xFF0F172A),
+                            context.palette.slate900,
                           ),
                         ),
                         const SizedBox(width: 6),
                         Expanded(
                           child: _buildRepaymentBox(
-                            isBn ? 'মোট লাভ' : 'Interest',
+                            context.l10n.interest,
                             CurrencyFormatter.simple(_calcInterest),
-                            const Color(0xFFD97706),
+                            context.palette.amber600,
                           ),
                         ),
                       ],
@@ -1695,18 +1691,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       children: [
                         Expanded(
                           child: _buildRepaymentBox(
-                            isBn ? 'মোট পরিশোধযোগ্য' : 'Total Payable',
+                            context.l10n.totalPayable,
                             CurrencyFormatter.simple(_calcTotalPayable),
-                            const Color(0xFF059669),
+                            context.palette.emerald600,
                             isHighlight: true,
                           ),
                         ),
                         const SizedBox(width: 6),
                         Expanded(
                           child: _buildRepaymentBox(
-                            isBn ? 'প্রতি কিস্তি' : 'Installment',
+                            context.l10n.installment3,
                             CurrencyFormatter.simple(_calcInstallment),
-                            const Color(0xFF2563EB),
+                            context.palette.blue600,
                             isHighlight: true,
                           ),
                         ),
@@ -1723,7 +1719,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               children: [
                 Expanded(
                   child: _buildDatePickerField(
-                    label: isBn ? 'আবেদনের তারিখ' : 'Application Date',
+                    label: context.l10n.applicationDate,
                     selectedDate: _loanApplicationDate,
                     onTap: () async {
                       final picked = await showDatePicker(
@@ -1739,7 +1735,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: _buildDatePickerField(
-                    label: isBn ? 'বিতরণের তারিখ *' : 'Disbursement *',
+                    label: context.l10n.disbursement,
                     selectedDate: _loanDisbursementDate,
                     onTap: () async {
                       final picked = await showDatePicker(
@@ -1771,7 +1767,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               children: [
                 Expanded(
                   child: _buildDatePickerField(
-                    label: isBn ? 'প্রথম কিস্তির তারিখ *' : 'First Due Date *',
+                    label: context.l10n.firstDueDate,
                     selectedDate: _loanFirstDueDate,
                     onTap: () async {
                       final picked = await showDatePicker(
@@ -1790,8 +1786,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        isBn ? 'পরিশোধ মাধ্যম *' : 'Payment Method *',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                        context.l10n.paymentMethod,
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.palette.slate700),
                       ),
                       const SizedBox(height: 6),
                       DropdownButtonFormField<String>(
@@ -1820,8 +1816,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             TextFormField(
               controller: _loanPurposeController,
               decoration: _inputDecoration(
-                label: isBn ? 'ঋণের উদ্দেশ্য / ব্যবসার বিবরণ' : 'Loan Purpose / Business',
-                hint: isBn ? 'যেমন: মুদি দোকান সম্প্রসারণ' : 'e.g. Grocery store expansion',
+                label: context.l10n.loanPurposeBusiness,
+                hint: context.l10n.eGGroceryStoreExpansion,
                 prefixIcon: Icons.description_outlined,
               ),
             ),
@@ -1832,17 +1828,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  isBn ? 'জামিনদার সংক্রান্ত তথ্য' : 'Guarantors Information',
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                  context.l10n.guarantorsInformation,
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: context.palette.slate700),
                 ),
                 OutlinedButton.icon(
                   onPressed: _addGuarantor,
                   icon: const Icon(Icons.add, size: 16),
-                  label: Text(isBn ? 'জামিনদার যোগ' : 'Add Guarantor', style: const TextStyle(fontSize: 12)),
+                  label: Text(context.l10n.addGuarantor, style: const TextStyle(fontSize: 12)),
                   style: OutlinedButton.styleFrom(
                     visualDensity: VisualDensity.compact,
-                    foregroundColor: const Color(0xFF7C3AED),
-                    side: const BorderSide(color: Color(0xFF7C3AED)),
+                    foregroundColor: context.palette.violet600,
+                    side: BorderSide(color: context.palette.violet600),
                   ),
                 ),
               ],
@@ -1855,9 +1851,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFAF5FF),
+                  color: context.palette.purple50,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE9D5FF)),
+                  border: Border.all(color: context.palette.purple200),
                 ),
                 child: Column(
                   children: [
@@ -1865,15 +1861,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          '${isBn ? 'জামিনদার' : 'Guarantor'} #${idx + 1}',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF6B21A8)),
+                          '${context.l10n.guarantor} #${idx + 1}',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: context.palette.purple800),
                         ),
                         if (_guarantors.length > 1)
                           InkWell(
                             onTap: () => _removeGuarantor(idx),
-                            child: const Padding(
+                            child: Padding(
                               padding: EdgeInsets.all(4),
-                              child: Icon(Icons.close_rounded, size: 18, color: Color(0xFFDC2626)),
+                              child: Icon(Icons.close_rounded, size: 18, color: context.palette.red600),
                             ),
                           ),
                       ],
@@ -1886,8 +1882,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           child: TextFormField(
                             controller: g.name,
                             decoration: _inputDecoration(
-                              label: isBn ? 'নাম' : 'Name',
-                              hint: isBn ? 'জামিনদারের নাম' : 'Guarantor name',
+                              label: context.l10n.name,
+                              hint: context.l10n.guarantorName,
                             ),
                           ),
                         ),
@@ -1897,8 +1893,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           child: TextFormField(
                             controller: g.relationship,
                             decoration: _inputDecoration(
-                              label: isBn ? 'সম্পর্ক' : 'Relation',
-                              hint: isBn ? 'সম্পর্ক' : 'Relation',
+                              label: context.l10n.relation,
+                              hint: context.l10n.relation,
                             ),
                           ),
                         ),
@@ -1918,7 +1914,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           child: TextFormField(
                             controller: g.mobile,
                             keyboardType: TextInputType.phone,
-                            decoration: _inputDecoration(label: isBn ? 'মোবাইল' : 'Mobile', hint: '01XXXXXXXXX'),
+                            decoration: _inputDecoration(label: context.l10n.mobile, hint: '01XXXXXXXXX'),
                           ),
                         ),
                       ],
@@ -1980,31 +1976,31 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }) {
     return InputDecoration(
       labelText: label,
-      labelStyle: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+      labelStyle: TextStyle(fontSize: 12, color: context.palette.slate500),
       hintText: hint,
-      hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-      prefixIcon: prefixIcon != null ? Icon(prefixIcon, size: 18, color: const Color(0xFF64748B)) : null,
+      hintStyle: TextStyle(fontSize: 12, color: context.palette.slate400),
+      prefixIcon: prefixIcon != null ? Icon(prefixIcon, size: 18, color: context.palette.slate500) : null,
       suffixIcon: suffixIcon,
       suffixText: suffixText,
       prefixText: prefixText,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: context.palette.surface,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+        borderSide: BorderSide(color: context.palette.slate300),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+        borderSide: BorderSide(color: context.palette.slate300),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+        borderSide: BorderSide(color: context.palette.blue600, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFDC2626)),
+        borderSide: BorderSide(color: context.palette.red600),
       ),
     );
   }

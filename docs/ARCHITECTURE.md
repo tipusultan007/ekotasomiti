@@ -110,5 +110,14 @@ the offline queue is preserved and syncs after the next login.
 
 - Web: `__('English text')` with translations in `lang/bn.json`; locale stored in session
   (`/language/{bn|en}`, `SetLocale` middleware).
-- Mobile: ARB files (`lib/l10n`) via `context.l10n`, plus `AppStrings` and inline `isBn ? … : …`
-  (consolidation is on the roadmap — see REVIEW.md).
+- Mobile: every UI string lives in `lib/l10n/app_en.arb` / `app_bn.arb` and is read with
+  `context.l10n.<key>` (run `flutter gen-l10n` after editing). Code without a `BuildContext`
+  uses `lookupAppLocalizations(Locale(savedLocale))`. Receipts are intentionally Bengali-only.
+
+## 7. Theming
+
+- `AppTheme.lightTheme` / `darkTheme`, following the phone's setting (`ThemeMode.system`).
+- Colours come from `context.palette.<token>` (`lib/core/theme/app_palette.dart`): Tailwind-style
+  tokens (`slate900`, `blue600`, `emerald50`, `grey300`, `surface`, …) that keep their original
+  colour in light mode and switch to a mirrored shade in dark mode. Don't add `Color(0xFF…)`
+  literals in screens; add a token instead. Semantic colours: `context.semanticColors`.

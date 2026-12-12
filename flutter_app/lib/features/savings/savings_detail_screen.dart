@@ -13,7 +13,9 @@ import '../../shared/widgets/app_loading_indicator.dart';
 import '../../shared/widgets/connectivity_banner.dart';
 import '../../shared/widgets/status_badge.dart';
 import '../../shared/widgets/app_drawer.dart';
-import '../../shared/widgets/app_bottom_nav.dart';
+import '../../shared/widgets/app_bottom_nav.dart';
+import '../../l10n/l10n.dart';
+import '../../core/theme/app_palette.dart';
 
 final savingsDetailProvider = FutureProvider.family<SavingsAccount, int>((ref, id) async {
   final api = ref.read(apiClientProvider);
@@ -41,12 +43,12 @@ class SavingsDetailScreen extends ConsumerWidget {
     final accountAsync = ref.watch(savingsDetailProvider(accountId));
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.slate50,
       drawer: const AppDrawer(),
       appBar: AppBar(
         leading: const BackButton(),
-        title: const Text(
-          'সঞ্চয় হিসাব বিবরণী',
+        title: Text(
+          context.l10n.savingsAccountDetails,
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         elevation: 0,
@@ -54,22 +56,22 @@ class SavingsDetailScreen extends ConsumerWidget {
           const ConnectivityBanner(compact: true),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'রিফ্রেশ করুন',
+            tooltip: context.l10n.refresh,
             onPressed: () => ref.invalidate(savingsDetailProvider(accountId)),
           ),
           Builder(
             builder: (ctx) => IconButton(
               icon: const Icon(Icons.menu_rounded),
-              tooltip: 'মেনু',
+              tooltip: context.l10n.menu,
               onPressed: () => Scaffold.of(ctx).openDrawer(),
             ),
           ),
         ],
       ),
       body: accountAsync.when(
-        loading: () => const AppLoadingIndicator(message: 'হিসাবের বিবরণ লোড হচ্ছে...'),
+        loading: () => AppLoadingIndicator(message: context.l10n.loadingAccountDetails),
         error: (e, _) => AppErrorWidget(
-          message: 'বিবরণ লোড করা যায়নি: $e',
+          message: context.l10n.couldNotLoadDetailsE(e),
           onRetry: () => ref.invalidate(savingsDetailProvider(accountId)),
         ),
         data: (account) {
@@ -96,7 +98,7 @@ class SavingsDetailScreen extends ConsumerWidget {
   }
 
   Widget _buildHeroCard(BuildContext context, SavingsAccount account) {
-    final memberName = account.memberName ?? 'সদস্য';
+    final memberName = account.memberName ?? context.l10n.member;
 
     return Container(
       decoration: BoxDecoration(
@@ -108,7 +110,7 @@ class SavingsDetailScreen extends ConsumerWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF1E3A8A).withValues(alpha: 0.25),
+            color: context.palette.blue900.withValues(alpha: 0.25),
             blurRadius: 14,
             offset: const Offset(0, 6),
           ),
@@ -123,7 +125,7 @@ class SavingsDetailScreen extends ConsumerWidget {
             children: [
               CircleAvatar(
                 radius: 22,
-                backgroundColor: Colors.white.withValues(alpha: 0.15),
+                backgroundColor: context.palette.surface.withValues(alpha: 0.15),
                 child: Text(
                   memberName.isNotEmpty ? memberName[0].toUpperCase() : 'স',
                   style: const TextStyle(
@@ -170,9 +172,9 @@ class SavingsDetailScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'হিসাব নং: ${account.accountNo}',
-                      style: const TextStyle(
-                        color: Color(0xFF93C5FD),
+                      context.l10n.accountNoAccountno(account.accountNo),
+                      style: TextStyle(
+                        color: context.palette.blue300,
                         fontWeight: FontWeight.w600,
                         fontSize: 12,
                       ),
@@ -187,8 +189,8 @@ class SavingsDetailScreen extends ConsumerWidget {
           const Divider(color: Colors.white12, height: 28),
 
           // Current Balance Label & Value
-          const Text(
-            'বর্তমান সঞ্চয় স্থিতি (ব্যালেন্স)',
+          Text(
+            context.l10n.currentSavingsBalance,
             style: TextStyle(
               color: Colors.white70,
               fontSize: 11,
@@ -213,19 +215,19 @@ class SavingsDetailScreen extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
+              color: context.palette.surface.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _buildHeroStat('কিস্তির পরিমাণ', CurrencyFormatter.simple(account.expectedDeposit)),
+                _buildHeroStat(context.l10n.installmentAmount2, CurrencyFormatter.simple(account.expectedDeposit)),
                 Container(width: 1, height: 24, color: Colors.white12),
-                _buildHeroStat('সর্বনিম্ন জমা', CurrencyFormatter.simple(account.minDeposit)),
+                _buildHeroStat(context.l10n.minimumDeposit, CurrencyFormatter.simple(account.minDeposit)),
                 if (account.programName != null) ...[
                   Container(width: 1, height: 24, color: Colors.white12),
-                  _buildHeroStat('স্কিম', account.programName!),
+                  _buildHeroStat(context.l10n.scheme, account.programName!),
                 ],
               ],
             ),
@@ -255,9 +257,9 @@ class SavingsDetailScreen extends ConsumerWidget {
   Widget _buildInfoCard(BuildContext context, SavingsAccount account) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -270,50 +272,50 @@ class SavingsDetailScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'হিসাবের মৌলিক তথ্য',
+          Text(
+            context.l10n.accountInformation,
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF0F172A),
+              color: context.palette.slate900,
             ),
           ),
           const SizedBox(height: 12),
           if (account.memberPhone != null && account.memberPhone!.isNotEmpty)
-            _buildDetailRow(
+            _buildDetailRow(context, 
               icon: Icons.phone_outlined,
-              label: 'মোবাইল নম্বর',
+              label: context.l10n.mobileNumber2,
               value: account.memberPhone!,
               isHighlight: true,
             ),
           if (account.memberNo != null && account.memberNo!.isNotEmpty)
-            _buildDetailRow(
+            _buildDetailRow(context, 
               icon: Icons.badge_outlined,
-              label: 'সদস্য নম্বর',
+              label: context.l10n.memberNumber,
               value: account.memberNo!,
             ),
           if (account.areaName != null && account.areaName!.isNotEmpty)
-            _buildDetailRow(
+            _buildDetailRow(context, 
               icon: Icons.location_on_outlined,
-              label: 'সমিতি / এলাকা',
+              label: context.l10n.somitiArea,
               value: account.areaName!,
             ),
           if (account.fieldOfficerName != null && account.fieldOfficerName!.isNotEmpty)
-            _buildDetailRow(
+            _buildDetailRow(context, 
               icon: Icons.person_outline_rounded,
-              label: 'দায়িত্বপ্রাপ্ত অফিসার',
+              label: context.l10n.assignedOfficer,
               value: account.fieldOfficerName!,
             ),
           if (account.openingDate != null && account.openingDate!.isNotEmpty)
-            _buildDetailRow(
+            _buildDetailRow(context, 
               icon: Icons.calendar_today_outlined,
-              label: 'হিসাব খোলার তারিখ',
+              label: context.l10n.accountOpeningDate,
               value: DateFormatter.full(account.openingDate),
             ),
           if (account.openingBalance != null && account.openingBalance! > 0)
-            _buildDetailRow(
+            _buildDetailRow(context, 
               icon: Icons.account_balance_wallet_outlined,
-              label: 'প্রারম্ভিক ব্যালেন্স',
+              label: context.l10n.openingBalance2,
               value: CurrencyFormatter.simple(account.openingBalance!),
             ),
         ],
@@ -321,7 +323,7 @@ class SavingsDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildDetailRow({
+  Widget _buildDetailRow(BuildContext context, {
     required IconData icon,
     required String label,
     required String value,
@@ -331,12 +333,12 @@ class SavingsDetailScreen extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: const Color(0xFF64748B)),
+          Icon(icon, size: 16, color: context.palette.slate500),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 12, color: context.palette.slate500),
             ),
           ),
           Text(
@@ -344,7 +346,7 @@ class SavingsDetailScreen extends ConsumerWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
-              color: isHighlight ? const Color(0xFF1D4ED8) : const Color(0xFF0F172A),
+              color: isHighlight ? context.palette.blue700 : context.palette.slate900,
             ),
           ),
         ],
@@ -359,17 +361,17 @@ class SavingsDetailScreen extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'সাম্প্রতিক লেনদেনসমূহ',
+            Text(
+              context.l10n.recentTransactions,
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF0F172A),
+                color: context.palette.slate900,
               ),
             ),
             Text(
-              '${txns.length}টি লেনদেন',
-              style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+              context.l10n.lengthTransactions(txns.length),
+              style: TextStyle(fontSize: 11, color: context.palette.grey500),
             ),
           ],
         ),
@@ -379,17 +381,17 @@ class SavingsDetailScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(24),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: context.palette.slate200),
             ),
             child: Column(
               children: [
-                Icon(Icons.receipt_long_outlined, size: 36, color: Colors.grey.shade400),
+                Icon(Icons.receipt_long_outlined, size: 36, color: context.palette.grey400),
                 const SizedBox(height: 6),
                 Text(
-                  'কোনো লেনদেন রেকর্ড পাওয়া যায়নি',
-                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                  context.l10n.noTransactionsFound,
+                  style: TextStyle(color: context.palette.grey600, fontSize: 12),
                 ),
               ],
             ),
@@ -397,9 +399,9 @@ class SavingsDetailScreen extends ConsumerWidget {
         else
           Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.surface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: context.palette.slate200),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.02),
@@ -412,15 +414,15 @@ class SavingsDetailScreen extends ConsumerWidget {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: txns.length,
-              separatorBuilder: (context, index) => const Divider(height: 1, indent: 52, color: Color(0xFFF1F5F9)),
+              separatorBuilder: (context, index) => Divider(height: 1, indent: 52, color: context.palette.slate100),
               itemBuilder: (context, index) {
                 final t = txns[index];
                 final isDeposit = t.type.toLowerCase() == 'deposit' || t.type.toLowerCase() == 'account_opening';
                 final typeTitle = t.type.toLowerCase() == 'deposit'
-                    ? 'সঞ্চয় জমা'
+                    ? context.l10n.savingsDeposit2
                     : (t.type.toLowerCase() == 'account_opening'
-                        ? 'হিসাব খোলার ফি'
-                        : (t.type.toLowerCase() == 'withdraw' ? 'সঞ্চয় উত্তোলন' : t.type));
+                        ? context.l10n.accountOpeningFee
+                        : (t.type.toLowerCase() == 'withdraw' ? context.l10n.savingsWithdrawal : t.type));
 
                 return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -429,12 +431,12 @@ class SavingsDetailScreen extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: isDeposit ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
+                          color: isDeposit ? context.palette.emerald50 : context.palette.red50,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(
                           isDeposit ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
-                          color: isDeposit ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                          color: isDeposit ? context.palette.emerald600 : context.palette.red600,
                           size: 16,
                         ),
                       ),
@@ -445,16 +447,16 @@ class SavingsDetailScreen extends ConsumerWidget {
                           children: [
                             Text(
                               '${t.txnNo} • $typeTitle',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 12,
-                                color: Color(0xFF0F172A),
+                                color: context.palette.slate900,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               DateFormatter.human(t.date, showTime: true),
-                              style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
+                              style: TextStyle(fontSize: 10, color: context.palette.grey500),
                             ),
                           ],
                         ),
@@ -467,14 +469,14 @@ class SavingsDetailScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
-                              color: isDeposit ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                              color: isDeposit ? context.palette.emerald600 : context.palette.red600,
                             ),
                           ),
                           if (t.balanceAfter != null) ...[
                             const SizedBox(height: 2),
                             Text(
-                              'স্থিতি: ${CurrencyFormatter.simple(t.balanceAfter!)}',
-                              style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
+                              context.l10n.statusValue(CurrencyFormatter.simple(t.balanceAfter!)),
+                              style: TextStyle(fontSize: 10, color: context.palette.grey600),
                             ),
                           ],
                         ],

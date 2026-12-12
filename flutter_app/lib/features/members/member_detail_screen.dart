@@ -16,7 +16,9 @@ import '../../shared/widgets/app_drawer.dart';
 import '../../shared/widgets/app_bottom_nav.dart';
 import 'member_edit_screen.dart';
 import '../savings/savings_create_screen.dart';
-import '../loan_application/loan_application_screen.dart';
+import '../loan_application/loan_application_screen.dart';
+import '../../l10n/l10n.dart';
+import '../../core/theme/app_palette.dart';
 
 final memberDetailProvider = FutureProvider.family<Map<String, dynamic>, int>((ref, id) async {
   final api = ref.read(apiClientProvider);
@@ -42,12 +44,12 @@ class MemberDetailScreen extends ConsumerWidget {
     final memberAsync = ref.watch(memberDetailProvider(memberId));
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.slate50,
       drawer: const AppDrawer(),
       appBar: AppBar(
         leading: const BackButton(),
-        title: const Text(
-          'সদস্যের বিস্তারিত প্রোফাইল',
+        title: Text(
+          context.l10n.memberProfile,
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         elevation: 0,
@@ -56,7 +58,7 @@ class MemberDetailScreen extends ConsumerWidget {
           if (memberAsync.hasValue && memberAsync.value != null)
             IconButton(
               icon: const Icon(Icons.edit_outlined),
-              tooltip: 'প্রোফাইল সম্পাদন',
+              tooltip: context.l10n.editProfile,
               onPressed: () {
                 final m = Member.fromJson(Map<String, dynamic>.from(memberAsync.value!['member'] as Map));
                 Navigator.push(
@@ -67,22 +69,22 @@ class MemberDetailScreen extends ConsumerWidget {
             ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'রিফ্রেশ করুন',
+            tooltip: context.l10n.refresh,
             onPressed: () => ref.invalidate(memberDetailProvider(memberId)),
           ),
           Builder(
             builder: (ctx) => IconButton(
               icon: const Icon(Icons.menu_rounded),
-              tooltip: 'মেনু',
+              tooltip: context.l10n.menu,
               onPressed: () => Scaffold.of(ctx).openDrawer(),
             ),
           ),
         ],
       ),
       body: memberAsync.when(
-        loading: () => const AppLoadingIndicator(message: 'সদস্যের তথ্য লোড হচ্ছে...'),
+        loading: () => AppLoadingIndicator(message: context.l10n.loadingMemberDetails),
         error: (e, _) => AppErrorWidget(
-          message: 'তথ্য লোড করা যায়নি: $e',
+          message: context.l10n.couldNotLoadDetailsE2(e),
           onRetry: () => ref.invalidate(memberDetailProvider(memberId)),
         ),
         data: (data) {
@@ -100,7 +102,7 @@ class MemberDetailScreen extends ConsumerWidget {
               children: [
                 _buildHeroProfile(context, m),
                 const SizedBox(height: 14),
-                _buildFinancialSummary(totalSavings, totalLoanOutstanding),
+                _buildFinancialSummary(context, totalSavings, totalLoanOutstanding),
                 const SizedBox(height: 14),
                 _buildMemberActionButtons(context, m),
                 const SizedBox(height: 16),
@@ -134,7 +136,7 @@ class MemberDetailScreen extends ConsumerWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF1E3A8A).withValues(alpha: 0.2),
+            color: context.palette.blue900.withValues(alpha: 0.2),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -151,7 +153,7 @@ class MemberDetailScreen extends ConsumerWidget {
                 photoUrl: m.photoUrl,
                 radius: 29,
                 fontSize: 22,
-                backgroundColor: const Color(0xFF2563EB),
+                backgroundColor: context.palette.blue600,
                 border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 2.5),
                 showCameraBadge: true,
                 onCameraTap: () => Navigator.push(
@@ -178,7 +180,7 @@ class MemberDetailScreen extends ConsumerWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.15),
+                            color: context.palette.surface.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -232,16 +234,16 @@ class MemberDetailScreen extends ConsumerWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
+                    color: context.palette.surface.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: Colors.white24),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.edit_outlined, size: 13, color: Colors.white),
                       SizedBox(width: 4),
-                      Text('প্রোফাইল পরিবর্তন', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                      Text(context.l10n.editProfile2, style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ),
@@ -253,7 +255,7 @@ class MemberDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildFinancialSummary(double totalSavings, double totalLoans) {
+  Widget _buildFinancialSummary(BuildContext context, double totalSavings, double totalLoans) {
     return Row(
       children: [
         // Total Savings Box
@@ -261,9 +263,9 @@ class MemberDetailScreen extends ConsumerWidget {
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: context.palette.slate200),
               boxShadow: [
                 BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 6, offset: const Offset(0, 2)),
               ],
@@ -276,22 +278,22 @@ class MemberDetailScreen extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.all(5),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFECFDF5),
+                        color: context.palette.emerald50,
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Icon(Icons.savings_outlined, color: Color(0xFF059669), size: 16),
+                      child: Icon(Icons.savings_outlined, color: context.palette.emerald600, size: 16),
                     ),
                     const SizedBox(width: 6),
-                    Text('মোট সঞ্চয় জমা', style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontWeight: FontWeight.w500)),
+                    Text(context.l10n.totalSavings2, style: TextStyle(fontSize: 11, color: context.palette.grey600, fontWeight: FontWeight.w500)),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Text(
                   CurrencyFormatter.simple(totalSavings),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF059669),
+                    color: context.palette.emerald600,
                   ),
                 ),
               ],
@@ -304,9 +306,9 @@ class MemberDetailScreen extends ConsumerWidget {
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: context.palette.slate200),
               boxShadow: [
                 BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 6, offset: const Offset(0, 2)),
               ],
@@ -319,22 +321,22 @@ class MemberDetailScreen extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.all(5),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF0FDFA),
+                        color: context.palette.teal50,
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Icon(Icons.monetization_on_outlined, color: Color(0xFF0D9488), size: 16),
+                      child: Icon(Icons.monetization_on_outlined, color: context.palette.teal600, size: 16),
                     ),
                     const SizedBox(width: 6),
-                    Text('অবশিষ্ট লোন স্থিতি', style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontWeight: FontWeight.w500)),
+                    Text(context.l10n.outstandingLoanBalance, style: TextStyle(fontSize: 11, color: context.palette.grey600, fontWeight: FontWeight.w500)),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Text(
                   CurrencyFormatter.simple(totalLoans),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF0D9488),
+                    color: context.palette.teal600,
                   ),
                 ),
               ],
@@ -348,9 +350,9 @@ class MemberDetailScreen extends ConsumerWidget {
   Widget _buildPersonalInfoCard(BuildContext context, Member m) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 6, offset: const Offset(0, 2)),
         ],
@@ -362,9 +364,9 @@ class MemberDetailScreen extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'ব্যক্তিগত তথ্য',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+              Text(
+                context.l10n.personalInformation,
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.slate900),
               ),
               InkWell(
                 onTap: () => Navigator.push(
@@ -372,19 +374,19 @@ class MemberDetailScreen extends ConsumerWidget {
                   MaterialPageRoute(builder: (_) => MemberEditScreen(member: m)),
                 ),
                 borderRadius: BorderRadius.circular(6),
-                child: const Padding(
+                child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.edit_outlined, size: 13, color: Color(0xFF2563EB)),
+                      Icon(Icons.edit_outlined, size: 13, color: context.palette.blue600),
                       SizedBox(width: 3),
                       Text(
-                        'সম্পাদন',
+                        context.l10n.edit,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF2563EB),
+                          color: context.palette.blue600,
                         ),
                       ),
                     ],
@@ -395,50 +397,50 @@ class MemberDetailScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           if (m.nameBn != null && m.nameBn!.isNotEmpty) ...[
-            _buildInfoRow(Icons.translate_rounded, 'বাংলা নাম', m.nameBn!),
-            const Divider(height: 16, color: Color(0xFFF1F5F9)),
+            _buildInfoRow(context, Icons.translate_rounded, context.l10n.nameInBangla2, m.nameBn!),
+            Divider(height: 16, color: context.palette.slate100),
           ],
-          _buildInfoRow(Icons.phone_outlined, 'মোবাইল নম্বর', m.mobile ?? 'দেওয়া হয়নি', isPhone: true),
-          const Divider(height: 16, color: Color(0xFFF1F5F9)),
-          _buildInfoRow(Icons.badge_outlined, 'জাতীয় পরিচয়পত্র (NID)', m.nid ?? '-'),
-          const Divider(height: 16, color: Color(0xFFF1F5F9)),
+          _buildInfoRow(context, Icons.phone_outlined, context.l10n.mobileNumber2, m.mobile ?? context.l10n.notProvided, isPhone: true),
+          Divider(height: 16, color: context.palette.slate100),
+          _buildInfoRow(context, Icons.badge_outlined, context.l10n.nationalIdNid, m.nid ?? '-'),
+          Divider(height: 16, color: context.palette.slate100),
           if (m.gender != null && m.gender!.isNotEmpty) ...[
-            _buildInfoRow(Icons.wc_outlined, 'লিঙ্গ', m.gender == 'female' ? 'মহিলা' : (m.gender == 'male' ? 'পুরুষ' : m.gender!)),
-            const Divider(height: 16, color: Color(0xFFF1F5F9)),
+            _buildInfoRow(context, Icons.wc_outlined, context.l10n.gender, m.gender == 'female' ? context.l10n.female : (m.gender == 'male' ? context.l10n.male : m.gender!)),
+            Divider(height: 16, color: context.palette.slate100),
           ],
           if (m.dob != null && m.dob!.isNotEmpty) ...[
-            _buildInfoRow(Icons.cake_outlined, 'জন্ম তারিখ', DateFormatter.display(m.dob!)),
-            const Divider(height: 16, color: Color(0xFFF1F5F9)),
+            _buildInfoRow(context, Icons.cake_outlined, context.l10n.dateOfBirth2, DateFormatter.display(m.dob!)),
+            Divider(height: 16, color: context.palette.slate100),
           ],
           if (m.occupation != null && m.occupation!.isNotEmpty) ...[
-            _buildInfoRow(Icons.work_outline_rounded, 'পেশা', m.occupation!),
-            const Divider(height: 16, color: Color(0xFFF1F5F9)),
+            _buildInfoRow(context, Icons.work_outline_rounded, context.l10n.occupation, m.occupation!),
+            Divider(height: 16, color: context.palette.slate100),
           ],
           if (m.fatherHusbandName != null && m.fatherHusbandName!.isNotEmpty) ...[
-            _buildInfoRow(Icons.family_restroom_outlined, 'পিতা / স্বামীর নাম', m.fatherHusbandName!),
-            const Divider(height: 16, color: Color(0xFFF1F5F9)),
+            _buildInfoRow(context, Icons.family_restroom_outlined, context.l10n.fatherSHusbandSName, m.fatherHusbandName!),
+            Divider(height: 16, color: context.palette.slate100),
           ],
-          _buildInfoRow(Icons.location_on_outlined, 'ঠিকানা', m.address ?? '-'),
-          const Divider(height: 16, color: Color(0xFFF1F5F9)),
-          _buildInfoRow(Icons.map_outlined, 'সমিতি / এলাকা', m.area?.name ?? '-'),
-          const Divider(height: 16, color: Color(0xFFF1F5F9)),
-          _buildInfoRow(Icons.person_pin_outlined, 'দায়িত্বপ্রাপ্ত অফিসার', m.fieldOfficer?.name ?? '-'),
+          _buildInfoRow(context, Icons.location_on_outlined, context.l10n.address2, m.address ?? '-'),
+          Divider(height: 16, color: context.palette.slate100),
+          _buildInfoRow(context, Icons.map_outlined, context.l10n.somitiArea, m.area?.name ?? '-'),
+          Divider(height: 16, color: context.palette.slate100),
+          _buildInfoRow(context, Icons.person_pin_outlined, context.l10n.assignedOfficer, m.fieldOfficer?.name ?? '-'),
         ],
       ),
     );
   }
 
-  Widget _buildInfoRow(IconData icon, String label, String value, {bool isPhone = false}) {
+  Widget _buildInfoRow(BuildContext context, IconData icon, String label, String value, {bool isPhone = false}) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 16, color: const Color(0xFF64748B)),
+        Icon(icon, size: 16, color: context.palette.slate500),
         const SizedBox(width: 10),
         SizedBox(
           width: 120,
           child: Text(
             label,
-            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+            style: TextStyle(fontSize: 12, color: context.palette.slate500, fontWeight: FontWeight.w500),
           ),
         ),
         Expanded(
@@ -447,7 +449,7 @@ class MemberDetailScreen extends ConsumerWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
-              color: isPhone ? const Color(0xFF1D4ED8) : const Color(0xFF0F172A),
+              color: isPhone ? context.palette.blue700 : context.palette.slate900,
             ),
           ),
         ),
@@ -461,9 +463,9 @@ class MemberDetailScreen extends ConsumerWidget {
         Expanded(
           child: ElevatedButton.icon(
             icon: const Icon(Icons.savings_rounded, size: 16),
-            label: const Text('সঞ্চয় হিসাব খুলুন', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            label: Text(context.l10n.openSavingsAccount3, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2563EB),
+              backgroundColor: context.palette.blue600,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 12),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -479,9 +481,9 @@ class MemberDetailScreen extends ConsumerWidget {
         Expanded(
           child: ElevatedButton.icon(
             icon: const Icon(Icons.monetization_on_rounded, size: 16),
-            label: const Text('লোন আবেদন', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            label: Text(context.l10n.loanApplication, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF0D9488),
+              backgroundColor: context.palette.teal600,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 12),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -504,9 +506,9 @@ class MemberDetailScreen extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'সঞ্চয় হিসাবসমূহ',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF0F172A)),
+            Text(
+              context.l10n.savingsAccounts2,
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: context.palette.slate900),
             ),
             Row(
               children: [
@@ -514,12 +516,12 @@ class MemberDetailScreen extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: context.palette.blue50,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      '${accounts.length}টি সক্রিয়',
-                      style: const TextStyle(color: Color(0xFF2563EB), fontSize: 11, fontWeight: FontWeight.bold),
+                      context.l10n.lengthActive(accounts.length),
+                      style: TextStyle(color: context.palette.blue600, fontSize: 11, fontWeight: FontWeight.bold),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -533,18 +535,18 @@ class MemberDetailScreen extends ConsumerWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: context.palette.blue50,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFBFDBFE)),
+                      border: Border.all(color: context.palette.blue200),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.add_rounded, size: 14, color: Color(0xFF2563EB)),
+                        Icon(Icons.add_rounded, size: 14, color: context.palette.blue600),
                         SizedBox(width: 2),
                         Text(
-                          'নতুন হিসাব',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                          context.l10n.newAccount2,
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: context.palette.blue600),
                         ),
                       ],
                     ),
@@ -560,30 +562,30 @@ class MemberDetailScreen extends ConsumerWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: context.palette.slate200),
             ),
             child: Column(
               children: [
-                Icon(Icons.account_balance_wallet_outlined, size: 36, color: Colors.grey.shade400),
+                Icon(Icons.account_balance_wallet_outlined, size: 36, color: context.palette.grey400),
                 const SizedBox(height: 8),
-                const Text(
-                  'কোনো সঞ্চয় হিসাব নেই',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                Text(
+                  context.l10n.noSavingsAccounts,
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: context.palette.slate600),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'এই সদস্যের জন্য নতুন সঞ্চয় হিসাব খুলুন',
-                  style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                  context.l10n.openANewSavingsAccountFor,
+                  style: TextStyle(fontSize: 11, color: context.palette.grey500),
                 ),
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.add_rounded, size: 16),
-                  label: const Text('হিসাব খুলুন'),
+                  label: Text(context.l10n.openAccount),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF2563EB),
-                    side: const BorderSide(color: Color(0xFF2563EB)),
+                    foregroundColor: context.palette.blue600,
+                    side: BorderSide(color: context.palette.blue600),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
                   onPressed: () => Navigator.push(
@@ -599,19 +601,19 @@ class MemberDetailScreen extends ConsumerWidget {
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.surface,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: context.palette.slate200),
                 ),
                 child: Row(
                   children: [
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
+                        color: context.palette.blue50,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF2563EB), size: 20),
+                      child: Icon(Icons.account_balance_wallet_rounded, color: context.palette.blue600, size: 20),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -620,11 +622,11 @@ class MemberDetailScreen extends ConsumerWidget {
                         children: [
                           Text(
                             a.accountNo,
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1D4ED8)),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: context.palette.blue700),
                           ),
                           Text(
-                            a.programName ?? 'সঞ্চয় স্কিম',
-                            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                            a.programName ?? context.l10n.savingsScheme2,
+                            style: TextStyle(fontSize: 11, color: context.palette.grey600),
                           ),
                         ],
                       ),
@@ -634,9 +636,9 @@ class MemberDetailScreen extends ConsumerWidget {
                       children: [
                         Text(
                           CurrencyFormatter.simple(a.currentBalance),
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF059669)),
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.emerald600),
                         ),
-                        Text('ব্যালেন্স', style: TextStyle(fontSize: 10, color: Colors.grey.shade500)),
+                        Text(context.l10n.balance2, style: TextStyle(fontSize: 10, color: context.palette.grey500)),
                       ],
                     ),
                   ],
@@ -653,9 +655,9 @@ class MemberDetailScreen extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'লোন হিসাব বিবরণী',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF0F172A)),
+            Text(
+              context.l10n.loanAccounts2,
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: context.palette.slate900),
             ),
             Row(
               children: [
@@ -663,12 +665,12 @@ class MemberDetailScreen extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF0FDFA),
+                      color: context.palette.teal50,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      '${loans.length}টি লোন',
-                      style: const TextStyle(color: Color(0xFF0D9488), fontSize: 11, fontWeight: FontWeight.bold),
+                      context.l10n.lengthLoans(loans.length),
+                      style: TextStyle(color: context.palette.teal600, fontSize: 11, fontWeight: FontWeight.bold),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -682,18 +684,18 @@ class MemberDetailScreen extends ConsumerWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF0FDFA),
+                      color: context.palette.teal50,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFF99F6E4)),
+                      border: Border.all(color: context.palette.teal200),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.add_rounded, size: 14, color: Color(0xFF0D9488)),
+                        Icon(Icons.add_rounded, size: 14, color: context.palette.teal600),
                         SizedBox(width: 2),
                         Text(
-                          'নতুন লোন',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0D9488)),
+                          context.l10n.newLoan,
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: context.palette.teal600),
                         ),
                       ],
                     ),
@@ -709,30 +711,30 @@ class MemberDetailScreen extends ConsumerWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: context.palette.slate200),
             ),
             child: Column(
               children: [
-                Icon(Icons.monetization_on_outlined, size: 36, color: Colors.grey.shade400),
+                Icon(Icons.monetization_on_outlined, size: 36, color: context.palette.grey400),
                 const SizedBox(height: 8),
-                const Text(
-                  'কোনো সক্রিয় লোন নেই',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                Text(
+                  context.l10n.noActiveLoans,
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: context.palette.slate600),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'এই সদস্যের জন্য নতুন লোন আবেদন করুন',
-                  style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                  context.l10n.applyForANewLoanFor,
+                  style: TextStyle(fontSize: 11, color: context.palette.grey500),
                 ),
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.post_add_rounded, size: 16),
-                  label: const Text('লোন আবেদন করুন'),
+                  label: Text(context.l10n.applyForLoan2),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF0D9488),
-                    side: const BorderSide(color: Color(0xFF0D9488)),
+                    foregroundColor: context.palette.teal600,
+                    side: BorderSide(color: context.palette.teal600),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
                   onPressed: () => Navigator.push(
@@ -748,9 +750,9 @@ class MemberDetailScreen extends ConsumerWidget {
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.surface,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: context.palette.slate200),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -760,10 +762,10 @@ class MemberDetailScreen extends ConsumerWidget {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF0FDFA),
+                            color: context.palette.teal50,
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(Icons.monetization_on_rounded, color: Color(0xFF0D9488), size: 20),
+                          child: Icon(Icons.monetization_on_rounded, color: context.palette.teal600, size: 20),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -772,11 +774,11 @@ class MemberDetailScreen extends ConsumerWidget {
                             children: [
                               Text(
                                 l.loanNo,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0F766E)),
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: context.palette.teal700),
                               ),
                               Text(
-                                l.productName ?? 'লোন প্রোডাক্ট',
-                                style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                l.productName ?? context.l10n.loanProduct2,
+                                style: TextStyle(fontSize: 11, color: context.palette.grey600),
                               ),
                             ],
                           ),
@@ -788,15 +790,15 @@ class MemberDetailScreen extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: context.palette.slate50,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          _buildLoanSubStat('মূল ঋণ', CurrencyFormatter.simple(l.principalAmount)),
-                          _buildLoanSubStat('কিস্তির পরিমাণ', CurrencyFormatter.simple(l.installmentAmount)),
-                          _buildLoanSubStat('অবশিষ্ট বকেয়া', CurrencyFormatter.simple(l.outstanding), isPrimary: true),
+                          _buildLoanSubStat(context, context.l10n.principal, CurrencyFormatter.simple(l.principalAmount)),
+                          _buildLoanSubStat(context, context.l10n.installmentAmount2, CurrencyFormatter.simple(l.installmentAmount)),
+                          _buildLoanSubStat(context, context.l10n.outstanding2, CurrencyFormatter.simple(l.outstanding), isPrimary: true),
                         ],
                       ),
                     ),
@@ -807,17 +809,17 @@ class MemberDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildLoanSubStat(String label, String value, {bool isPrimary = false}) {
+  Widget _buildLoanSubStat(BuildContext context, String label, String value, {bool isPrimary = false}) {
     return Column(
       children: [
-        Text(label, style: TextStyle(fontSize: 10, color: Colors.grey.shade500)),
+        Text(label, style: TextStyle(fontSize: 10, color: context.palette.grey500)),
         const SizedBox(height: 1),
         Text(
           value,
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.bold,
-            color: isPrimary ? const Color(0xFF0D9488) : const Color(0xFF0F172A),
+            color: isPrimary ? context.palette.teal600 : context.palette.slate900,
           ),
         ),
       ],
@@ -828,16 +830,16 @@ class MemberDetailScreen extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'সাম্প্রতিক লেনদেনসমূহ',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF0F172A)),
+        Text(
+          context.l10n.recentTransactions,
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: context.palette.slate900),
         ),
         const SizedBox(height: 10),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: context.palette.slate200),
           ),
           child: Column(
             children: transactions.asMap().entries.map((entry) {
@@ -846,8 +848,8 @@ class MemberDetailScreen extends ConsumerWidget {
               final isDepositOrRepay = t['type'] == 'deposit' || t['type'] == 'repayment';
               final amount = double.tryParse('${t['amount'] ?? 0}') ?? 0;
               final typeName = t['type'] == 'deposit'
-                  ? 'সঞ্চয় জমা'
-                  : (t['type'] == 'repayment' ? 'লোন কিস্তি' : (t['type'] == 'withdraw' ? 'সঞ্চয় উত্তোলন' : t['type']));
+                  ? context.l10n.savingsDeposit2
+                  : (t['type'] == 'repayment' ? context.l10n.loanInstallment : (t['type'] == 'withdraw' ? context.l10n.savingsWithdrawal : t['type']));
 
               return Column(
                 children: [
@@ -858,12 +860,12 @@ class MemberDetailScreen extends ConsumerWidget {
                         Container(
                           padding: const EdgeInsets.all(7),
                           decoration: BoxDecoration(
-                            color: isDepositOrRepay ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
+                            color: isDepositOrRepay ? context.palette.emerald50 : context.palette.red50,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Icon(
                             isDepositOrRepay ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
-                            color: isDepositOrRepay ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                            color: isDepositOrRepay ? context.palette.emerald600 : context.palette.red600,
                             size: 16,
                           ),
                         ),
@@ -874,11 +876,11 @@ class MemberDetailScreen extends ConsumerWidget {
                             children: [
                               Text(
                                 '${t['txn_no'] ?? ''} • $typeName',
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF0F172A)),
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: context.palette.slate900),
                               ),
                               Text(
                                 DateFormatter.human(t['date'] ?? t['txn_date'] ?? t['created_at'], showTime: true),
-                                style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
+                                style: TextStyle(fontSize: 10, color: context.palette.grey500),
                               ),
                             ],
                           ),
@@ -888,14 +890,14 @@ class MemberDetailScreen extends ConsumerWidget {
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
-                            color: isDepositOrRepay ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                            color: isDepositOrRepay ? context.palette.emerald600 : context.palette.red600,
                           ),
                         ),
                       ],
                     ),
                   ),
                   if (idx < transactions.length - 1)
-                    const Divider(height: 1, indent: 48, color: Color(0xFFF1F5F9)),
+                    Divider(height: 1, indent: 48, color: context.palette.slate100),
                 ],
               );
             }).toList(),

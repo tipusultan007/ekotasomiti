@@ -12,6 +12,7 @@ import '../../shared/widgets/app_drawer.dart';
 import '../../shared/widgets/connectivity_banner.dart';
 import 'member_detail_screen.dart';
 import 'members_screen.dart';
+import '../../core/theme/app_palette.dart';
 
 final officerAreasProvider = FutureProvider<List<AreaInfo>>((ref) async {
   final api = ref.read(apiClientProvider);
@@ -130,16 +131,15 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
       }
     } catch (e) {
       if (mounted) {
-        _showSnackBar('ছবি নির্বাচন করা যায়নি: $e', isError: true);
+        _showSnackBar(context.l10n.couldNotSelectPhotoE(e), isError: true);
       }
     }
   }
 
   void _showImagePickerModal() {
-    final isBn = context.isBn;
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: context.palette.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -151,20 +151,20 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
                 width: 40,
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 16),
-                decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(color: context.palette.grey300, borderRadius: BorderRadius.circular(2)),
               ),
               Text(
-                isBn ? 'সদস্যের ছবি নির্বাচন করুন' : 'Select Member Photo',
+                context.l10n.selectMemberPhoto,
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
               ListTile(
                 leading: Container(
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(10)),
-                  child: const Icon(Icons.camera_alt_rounded, color: Color(0xFF2563EB)),
+                  decoration: BoxDecoration(color: context.palette.blue50, borderRadius: BorderRadius.circular(10)),
+                  child: Icon(Icons.camera_alt_rounded, color: context.palette.blue600),
                 ),
-                title: Text(isBn ? 'ক্যামেরা দিয়ে ছবি তুলুন' : 'Take Photo with Camera', style: const TextStyle(fontWeight: FontWeight.w600)),
+                title: Text(context.l10n.takePhotoWithCamera, style: const TextStyle(fontWeight: FontWeight.w600)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickImage(ImageSource.camera);
@@ -173,10 +173,10 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
               ListTile(
                 leading: Container(
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: const Color(0xFFECFDF5), borderRadius: BorderRadius.circular(10)),
-                  child: const Icon(Icons.photo_library_rounded, color: Color(0xFF059669)),
+                  decoration: BoxDecoration(color: context.palette.emerald50, borderRadius: BorderRadius.circular(10)),
+                  child: Icon(Icons.photo_library_rounded, color: context.palette.emerald600),
                 ),
-                title: Text(isBn ? 'গ্যালারি থেকে নির্বাচন করুন' : 'Choose from Gallery', style: const TextStyle(fontWeight: FontWeight.w600)),
+                title: Text(context.l10n.chooseFromGallery, style: const TextStyle(fontWeight: FontWeight.w600)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickImage(ImageSource.gallery);
@@ -186,10 +186,10 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
                 ListTile(
                   leading: Container(
                     padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(10)),
-                    child: const Icon(Icons.delete_outline_rounded, color: Color(0xFFDC2626)),
+                    decoration: BoxDecoration(color: context.palette.red50, borderRadius: BorderRadius.circular(10)),
+                    child: Icon(Icons.delete_outline_rounded, color: context.palette.red600),
                   ),
-                  title: Text(isBn ? 'ছবি মুছে ফেলুন' : 'Remove Photo', style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFFDC2626))),
+                  title: Text(context.l10n.removePhoto, style: TextStyle(fontWeight: FontWeight.w600, color: context.palette.red600)),
                   onTap: () {
                     Navigator.pop(ctx);
                     setState(() => _selectedImage = null);
@@ -207,21 +207,20 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg),
-        backgroundColor: isError ? const Color(0xFFDC2626) : const Color(0xFF059669),
+        backgroundColor: isError ? context.palette.red600 : context.palette.emerald600,
       ),
     );
   }
 
   Future<void> _submit() async {
-    final isBn = context.isBn;
 
     if (!_formKey.currentState!.validate()) {
-      _showSnackBar(isBn ? 'অনুগ্রহ করে সকল আবশ্যক তথ্য সঠিকভাবে পূরণ করুন' : 'Please fill all required fields correctly', isError: true);
+      _showSnackBar(context.l10n.pleaseFillAllRequiredFieldsCorrectly, isError: true);
       return;
     }
 
     if (_selectedAreaId == null) {
-      _showSnackBar(isBn ? 'অনুগ্রহ করে সমিতি বা এলাকা নির্বাচন করুন' : 'Please select an area/samity', isError: true);
+      _showSnackBar(context.l10n.pleaseSelectAnAreaSamity, isError: true);
       return;
     }
 
@@ -290,9 +289,7 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
 
       if (mounted) {
         _showSnackBar(
-          isBn
-              ? 'সদস্য $memberName ($memberNo) সফলভাবে নিবন্ধিত হয়েছে!'
-              : 'Member $memberName ($memberNo) registered successfully!',
+          context.l10n.memberMembernameMembernoRegisteredSuccessfully(memberName, memberNo),
         );
         if (memberId > 0) {
           Navigator.of(context).pushReplacement(
@@ -314,7 +311,7 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
             errMsg = errors.values.map((v) => (v is List ? v.join(', ') : v.toString())).join('\n');
           }
         }
-        _showSnackBar(isBn ? 'সদস্য তৈরি করা যায়নি:\n$errMsg' : 'Failed to register member:\n$errMsg', isError: true);
+        _showSnackBar(context.l10n.failedToRegisterMemberErrmsg(errMsg), isError: true);
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -329,12 +326,12 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
     final areasAsync = ref.watch(officerAreasProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.slate50,
       drawer: const AppDrawer(),
       appBar: AppBar(
         leading: const BackButton(),
         title: Text(
-          isBn ? 'নতুন সদস্য নিবন্ধন' : 'Register New Member',
+          context.l10n.registerNewMember,
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         elevation: 0,
@@ -343,7 +340,7 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
           Builder(
             builder: (ctx) => IconButton(
               icon: const Icon(Icons.menu_rounded),
-              tooltip: isBn ? 'মেনু' : 'Menu',
+              tooltip: context.l10n.menu,
               onPressed: () => Scaffold.of(ctx).openDrawer(),
             ),
           ),
@@ -402,7 +399,7 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
                           const Icon(Icons.person_add_rounded, size: 20),
                           const SizedBox(width: 8),
                           Text(
-                            isBn ? 'সদস্য নিবন্ধন সম্পন্ন করুন' : 'Complete Registration',
+                            context.l10n.completeRegistration,
                             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                           ),
                         ],
@@ -419,9 +416,9 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
   Widget _buildAvatarSection(bool isBn) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 6, offset: const Offset(0, 2)),
         ],
@@ -442,11 +439,11 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
                         width: 72,
                         height: 72,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
+                          color: context.palette.blue50,
                           shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFFBFDBFE), width: 1.5),
+                          border: Border.all(color: context.palette.blue200, width: 1.5),
                         ),
-                        child: const Icon(Icons.person_outline_rounded, size: 36, color: Color(0xFF2563EB)),
+                        child: Icon(Icons.person_outline_rounded, size: 36, color: context.palette.blue600),
                       ),
               ),
               Positioned(
@@ -456,8 +453,8 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
                   onTap: _showImagePickerModal,
                   child: Container(
                     padding: const EdgeInsets.all(6),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF2563EB),
+                    decoration: BoxDecoration(
+                      color: context.palette.blue600,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(Icons.camera_alt_rounded, size: 14, color: Colors.white),
@@ -472,22 +469,22 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isBn ? 'সদস্যের ছবি (ঐচ্ছিক)' : 'Member Photo (Optional)',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                  context.l10n.memberPhotoOptional,
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.slate900),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  isBn ? 'ক্যামেরা দিয়ে ছবি তুলুন বা গ্যালারি থেকে যুক্ত করুন' : 'Take a photo with camera or choose from gallery',
-                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                  context.l10n.takeAPhotoWithCameraOr,
+                  style: TextStyle(fontSize: 11, color: context.palette.grey600),
                 ),
                 const SizedBox(height: 8),
                 InkWell(
                   onTap: _showImagePickerModal,
                   child: Text(
                     _selectedImage != null
-                        ? (isBn ? 'ছবি পরিবর্তন করুন ›' : 'Change Photo ›')
-                        : (isBn ? '+ ছবি যোগ করুন ›' : '+ Add Photo ›'),
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                        ? (context.l10n.changePhoto)
+                        : (context.l10n.addPhoto),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.palette.blue600),
                   ),
                 ),
               ],
@@ -501,9 +498,9 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
   Widget _buildBasicInfoSection(bool isBn) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 6, offset: const Offset(0, 2)),
         ],
@@ -514,11 +511,11 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.badge_rounded, color: Color(0xFF2563EB), size: 18),
+              Icon(Icons.badge_rounded, color: context.palette.blue600, size: 18),
               const SizedBox(width: 8),
               Text(
-                isBn ? 'প্রাথমিক তথ্য *' : 'Basic Information *',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                context.l10n.basicInformation,
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.slate900),
               ),
             ],
           ),
@@ -527,10 +524,10 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
           // Name (Required)
           TextFormField(
             controller: _nameController,
-            decoration: _inputDeco(isBn ? 'সদস্যের পুরো নাম (ইংরেজিতে) *' : 'Full Name (English) *', isBn ? 'যেমন: Rasheda Begum' : 'e.g. Rasheda Begum'),
+            decoration: _inputDeco(context.l10n.fullNameEnglish, context.l10n.eGRashedaBegum),
             validator: (v) {
               if (v == null || v.trim().isEmpty) {
-                return isBn ? 'নাম প্রদান করা আবশ্যক' : 'Name is required';
+                return context.l10n.nameIsRequired;
               }
               return null;
             },
@@ -540,7 +537,7 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
           // Bengali Name (Optional)
           TextFormField(
             controller: _nameBnController,
-            decoration: _inputDeco(isBn ? 'নাম (বাংলায়)' : 'Name (in Bengali)', isBn ? 'যেমন: রাশেদা বেগম' : 'e.g. রাশেদা বেগম'),
+            decoration: _inputDeco(context.l10n.nameInBengali, context.l10n.nameBnHintRasheda),
           ),
           const SizedBox(height: 12),
 
@@ -551,7 +548,7 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
                 child: TextFormField(
                   controller: _mobileController,
                   keyboardType: TextInputType.phone,
-                  decoration: _inputDeco(isBn ? 'মোবাইল নম্বর' : 'Mobile Number', '01XXXXXXXXX'),
+                  decoration: _inputDeco(context.l10n.mobileNumber, '01XXXXXXXXX'),
                 ),
               ),
               const SizedBox(width: 10),
@@ -559,7 +556,7 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
                 child: TextFormField(
                   controller: _nidController,
                   keyboardType: TextInputType.number,
-                  decoration: _inputDeco(isBn ? 'এনআইডি / জন্মসনদ' : 'NID / Smart Card', '10/17 সংখ্যার NID'),
+                  decoration: _inputDeco(context.l10n.nidSmartCard, context.l10n.n1017DigitNid),
                 ),
               ),
             ],
@@ -568,17 +565,17 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
 
           // Gender Selector
           Text(
-            isBn ? 'লিঙ্গ' : 'Gender',
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+            context.l10n.gender,
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.palette.slate600),
           ),
           const SizedBox(height: 6),
           Row(
             children: [
-              _buildGenderChip('female', isBn ? 'মহিলা' : 'Female', Icons.female_rounded),
+              _buildGenderChip('female', context.l10n.female, Icons.female_rounded),
               const SizedBox(width: 8),
-              _buildGenderChip('male', isBn ? 'পুরুষ' : 'Male', Icons.male_rounded),
+              _buildGenderChip('male', context.l10n.male, Icons.male_rounded),
               const SizedBox(width: 8),
-              _buildGenderChip('other', isBn ? 'অন্যান্য' : 'Other', Icons.transgender_rounded),
+              _buildGenderChip('other', context.l10n.other, Icons.transgender_rounded),
             ],
           ),
           const SizedBox(height: 12),
@@ -599,12 +596,12 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
                   },
                   borderRadius: BorderRadius.circular(10),
                   child: InputDecorator(
-                    decoration: _inputDeco(isBn ? 'ভর্তির তারিখ *' : 'Membership Date *', ''),
+                    decoration: _inputDeco(context.l10n.membershipDate, ''),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(DateFormatter.display(_membershipDate), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                        const Icon(Icons.calendar_today_rounded, size: 15, color: Color(0xFF2563EB)),
+                        Icon(Icons.calendar_today_rounded, size: 15, color: context.palette.blue600),
                       ],
                     ),
                   ),
@@ -624,15 +621,15 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
                   },
                   borderRadius: BorderRadius.circular(10),
                   child: InputDecorator(
-                    decoration: _inputDeco(isBn ? 'জন্ম তারিখ' : 'Date of Birth', ''),
+                    decoration: _inputDeco(context.l10n.dateOfBirth, ''),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          _dob != null ? DateFormatter.display(_dob!) : (isBn ? 'নির্বাচন করুন' : 'Select'),
+                          _dob != null ? DateFormatter.display(_dob!) : (context.l10n.select),
                           style: TextStyle(fontSize: 12, fontWeight: _dob != null ? FontWeight.bold : FontWeight.normal),
                         ),
-                        const Icon(Icons.cake_outlined, size: 15, color: Color(0xFF64748B)),
+                        Icon(Icons.cake_outlined, size: 15, color: context.palette.slate500),
                       ],
                     ),
                   ),
@@ -654,10 +651,10 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 9),
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFFEFF6FF) : Colors.white,
+            color: isSelected ? context.palette.blue50 : context.palette.surface,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
+              color: isSelected ? context.palette.blue600 : context.palette.slate200,
               width: isSelected ? 1.5 : 1,
             ),
           ),
@@ -665,14 +662,14 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 16, color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF64748B)),
+              Icon(icon, size: 16, color: isSelected ? context.palette.blue600 : context.palette.slate500),
               const SizedBox(width: 4),
               Text(
                 label,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF334155),
+                  color: isSelected ? context.palette.blue600 : context.palette.slate700,
                 ),
               ),
             ],
@@ -685,9 +682,9 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
   Widget _buildFamilySection(bool isBn) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 6, offset: const Offset(0, 2)),
         ],
@@ -698,28 +695,28 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.family_restroom_rounded, color: Color(0xFF0D9488), size: 18),
+              Icon(Icons.family_restroom_rounded, color: context.palette.teal600, size: 18),
               const SizedBox(width: 8),
               Text(
-                isBn ? 'পরিবার ও পেশা' : 'Family & Occupation',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                context.l10n.familyOccupation,
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.slate900),
               ),
             ],
           ),
           const SizedBox(height: 14),
           TextFormField(
             controller: _fatherHusbandController,
-            decoration: _inputDeco(isBn ? 'পিতা / স্বামীর নাম' : 'Father / Husband Name', isBn ? 'নাম লিখুন' : 'Enter name'),
+            decoration: _inputDeco(context.l10n.fatherHusbandName, context.l10n.enterName),
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _motherController,
-            decoration: _inputDeco(isBn ? 'মাতার নাম' : 'Mother Name', isBn ? 'মাতার নাম লিখুন' : 'Enter mother name'),
+            decoration: _inputDeco(context.l10n.motherName, context.l10n.enterMotherName),
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _occupationController,
-            decoration: _inputDeco(isBn ? 'পেশা' : 'Occupation', isBn ? 'যেমন: ক্ষুদ্র ব্যবসা, সেলাই, গৃহিণী' : 'e.g. Small Business, Tailor, Homemaker'),
+            decoration: _inputDeco(context.l10n.occupation, context.l10n.eGSmallBusinessTailorHomemaker),
           ),
         ],
       ),
@@ -729,9 +726,9 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
   Widget _buildAreaAndAddressSection(bool isBn, AsyncValue<List<AreaInfo>> areasAsync) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 6, offset: const Offset(0, 2)),
         ],
@@ -742,11 +739,11 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.location_on_rounded, color: Color(0xFFEA580C), size: 18),
+              Icon(Icons.location_on_rounded, color: context.palette.orange600, size: 18),
               const SizedBox(width: 8),
               Text(
-                isBn ? 'সমিতি এলাকা ও ঠিকানা *' : 'Area & Address *',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                context.l10n.areaAddress,
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.slate900),
               ),
             ],
           ),
@@ -761,7 +758,7 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
               ),
             ),
             error: (e, _) => Text(
-              isBn ? 'সমিতি তালিকা লোড করা যায়নি' : 'Failed to load areas',
+              context.l10n.failedToLoadAreas,
               style: const TextStyle(color: Colors.red, fontSize: 12),
             ),
             data: (areas) {
@@ -776,7 +773,7 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
               return DropdownButtonFormField<int>(
                 isExpanded: true,
                 initialValue: _selectedAreaId ?? (areas.isNotEmpty ? areas.first.id : null),
-                decoration: _inputDeco(isBn ? 'সমিতি / এলাকা *' : 'Area / Samity *', isBn ? 'সমিতি নির্বাচন করুন' : 'Select area'),
+                decoration: _inputDeco(context.l10n.areaSamity, context.l10n.selectArea),
                 items: areas.map((a) {
                   return DropdownMenuItem<int>(
                     value: a.id,
@@ -787,7 +784,7 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
                   );
                 }).toList(),
                 onChanged: (v) => setState(() => _selectedAreaId = v),
-                validator: (v) => v == null ? (isBn ? 'সমিতি নির্বাচন করুন' : 'Area is required') : null,
+                validator: (v) => v == null ? (context.l10n.areaIsRequired) : null,
               );
             },
           ),
@@ -796,7 +793,7 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
           TextFormField(
             controller: _addressController,
             maxLines: 2,
-            decoration: _inputDeco(isBn ? 'স্থায়ী / বর্তমান ঠিকানা' : 'Address / Residence', isBn ? 'গ্রাম, ডাকঘর, থানা, জেলা...' : 'Village, Road, Thana, District...'),
+            decoration: _inputDeco(context.l10n.addressResidence, context.l10n.villageRoadThanaDistrict),
           ),
         ],
       ),
@@ -806,9 +803,9 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
   Widget _buildNomineesSection(bool isBn) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 6, offset: const Offset(0, 2)),
         ],
@@ -822,11 +819,11 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.person_pin_rounded, color: Color(0xFF7C3AED), size: 18),
+                  Icon(Icons.person_pin_rounded, color: context.palette.violet600, size: 18),
                   const SizedBox(width: 8),
                   Text(
-                    isBn ? 'নমিনী বিবরণী (ঐচ্ছিক)' : 'Nominee Details (Optional)',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                    context.l10n.nomineeDetailsOptional,
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.slate900),
                   ),
                 ],
               ),
@@ -834,9 +831,9 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
                 TextButton.icon(
                   onPressed: _addNominee,
                   icon: const Icon(Icons.add_circle_outline_rounded, size: 16),
-                  label: Text(isBn ? '+ নমিনী' : '+ Add', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  label: Text(context.l10n.add, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF7C3AED),
+                    foregroundColor: context.palette.violet600,
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -850,13 +847,13 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: context.palette.slate50,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: context.palette.slate200),
               ),
               child: Text(
-                isBn ? 'কোনো নমিনী যোগ করা হয়নি। প্রয়োজনে উপরে "+ নমিনী" বাটনে ট্যাপ করুন।' : 'No nominees added yet. Tap "+ Add" above to add one.',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+                context.l10n.noNomineesAddedYetTapAdd,
+                style: TextStyle(fontSize: 12, color: context.palette.grey500),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -867,9 +864,9 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: context.palette.slate50,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: context.palette.slate200),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -878,22 +875,22 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          '${isBn ? "নমিনী" : "Nominee"} #${i + 1}',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF7C3AED)),
+                          '${context.l10n.nominee} #${i + 1}',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: context.palette.violet600),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close_rounded, size: 16, color: Color(0xFFDC2626)),
+                          icon: Icon(Icons.close_rounded, size: 16, color: context.palette.red600),
                           onPressed: () => _removeNominee(i),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
-                          tooltip: isBn ? 'মুছুন' : 'Remove',
+                          tooltip: context.l10n.remove,
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
                     TextFormField(
                       controller: _nominees[i].name,
-                      decoration: _inputDeco(isBn ? 'নমিনীর পুরো নাম *' : 'Nominee Name *', isBn ? 'নাম লিখুন' : 'Enter name'),
+                      decoration: _inputDeco(context.l10n.nomineeName, context.l10n.enterName),
                     ),
                     const SizedBox(height: 8),
                     Row(
@@ -901,7 +898,7 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
                         Expanded(
                           child: TextFormField(
                             controller: _nominees[i].relationship,
-                            decoration: _inputDeco(isBn ? 'সম্পর্ক' : 'Relationship', isBn ? 'যেমন: স্বামী/স্ত্রী/পুত্র' : 'e.g. Spouse, Son'),
+                            decoration: _inputDeco(context.l10n.relationship, context.l10n.eGSpouseSon),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -909,7 +906,7 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
                           child: TextFormField(
                             controller: _nominees[i].percentage,
                             keyboardType: TextInputType.number,
-                            decoration: _inputDeco(isBn ? 'অংশ (%)' : 'Share (%)', '100'),
+                            decoration: _inputDeco(context.l10n.share, '100'),
                           ),
                         ),
                       ],
@@ -921,7 +918,7 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
                           child: TextFormField(
                             controller: _nominees[i].mobile,
                             keyboardType: TextInputType.phone,
-                            decoration: _inputDeco(isBn ? 'মোবাইল' : 'Mobile', '01XXXXXXXXX'),
+                            decoration: _inputDeco(context.l10n.mobile, '01XXXXXXXXX'),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -929,7 +926,7 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
                           child: TextFormField(
                             controller: _nominees[i].nid,
                             keyboardType: TextInputType.number,
-                            decoration: _inputDeco(isBn ? 'এনআইডি' : 'NID', 'NID'),
+                            decoration: _inputDeco(context.l10n.nid, 'NID'),
                           ),
                         ),
                       ],
@@ -947,9 +944,9 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
   Widget _buildNotesSection(bool isBn) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 6, offset: const Offset(0, 2)),
         ],
@@ -960,11 +957,11 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.notes_rounded, color: Color(0xFF64748B), size: 18),
+              Icon(Icons.notes_rounded, color: context.palette.slate500, size: 18),
               const SizedBox(width: 8),
               Text(
-                isBn ? 'মন্তব্য ও নোট (ঐচ্ছিক)' : 'Remarks & Notes (Optional)',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                context.l10n.remarksNotesOptional,
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.slate900),
               ),
             ],
           ),
@@ -972,7 +969,7 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
           TextFormField(
             controller: _notesController,
             maxLines: 2,
-            decoration: _inputDeco(isBn ? 'অতিরিক্ত মন্তব্য' : 'Additional Notes', isBn ? 'সদস্য সম্পর্কে কোনো বিশেষ তথ্য থাকলে লিখুন...' : 'Enter any notes...'),
+            decoration: _inputDeco(context.l10n.additionalNotes, context.l10n.enterAnyNotes),
           ),
         ],
       ),
@@ -983,21 +980,21 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
     return InputDecoration(
       labelText: label,
       hintText: hint,
-      labelStyle: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-      hintStyle: TextStyle(fontSize: 12, color: Colors.grey.shade400),
+      labelStyle: TextStyle(fontSize: 12, color: context.palette.grey700),
+      hintStyle: TextStyle(fontSize: 12, color: context.palette.grey400),
       filled: true,
-      fillColor: const Color(0xFFF8FAFC),
+      fillColor: context.palette.slate50,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderSide: BorderSide(color: context.palette.slate200),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderSide: BorderSide(color: context.palette.slate200),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+        borderSide: BorderSide(color: context.palette.blue600, width: 1.5),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
     );

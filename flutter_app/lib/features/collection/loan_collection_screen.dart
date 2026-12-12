@@ -16,6 +16,7 @@ import '../../shared/widgets/app_error_widget.dart';
 import '../../shared/widgets/connectivity_banner.dart';
 import '../../shared/widgets/app_drawer.dart';
 import '../../shared/helpers/amount_guard.dart';
+import '../../core/theme/app_palette.dart';
 
 final loanSheetProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, cacheKey) async {
   final api = ref.read(apiClientProvider);
@@ -56,9 +57,10 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
   String _searchQuery = '';
   String _statusFilter = 'all'; // 'all', 'due', 'paid', 'overdue'
 
-  static const Color _loanPrimary = Color(0xFF0D9488); // Teal 600
+  Color get _loanPrimary => context.palette.teal600;
+  // Fixed (not adaptive): background of the selected filter chip, which uses white text.
   static const Color _loanDark = Color(0xFF0F766E); // Teal 700
-  static const Color _loanLight = Color(0xFFF0FDFA); // Teal 50
+  Color get _loanLight => context.palette.teal50;
 
   @override
   void initState() {
@@ -151,7 +153,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
     if (amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(isBn ? 'সঠিক কিস্তির পরিমাণ লিখুন' : 'Please enter a valid installment amount'),
+          content: Text(context.l10n.pleaseEnterAValidInstallmentAmount),
           backgroundColor: Colors.orange,
         ),
       );
@@ -205,7 +207,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
           await syncNotifier.addToPending(
             endpoint: ApiEndpoints.loanRepay,
             data: payload,
-            title: isBn ? 'কিস্তি আদায় (লোন #$loanId: ৳$amount)' : 'Loan Repay (Loan #$loanId: ৳$amount)',
+            title: context.l10n.loanRepayLoanLoanidAmount(loanId, amount),
           );
           isSavedOffline = true;
         } else {
@@ -231,14 +233,14 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
                 Expanded(
                   child: Text(
                     isSavedOffline
-                        ? (isBn ? 'অফলাইনে সংরক্ষিত হয়েছে (${CurrencyFormatter.simple(amount)})' : 'Saved offline (${CurrencyFormatter.simple(amount)})')
-                        : (isBn ? 'কিস্তি আদায় সফল: ${CurrencyFormatter.simple(amount)}' : 'Repayment recorded: ${CurrencyFormatter.simple(amount)}'),
+                        ? (context.l10n.savedOfflineValue(CurrencyFormatter.simple(amount)))
+                        : (context.l10n.repaymentRecordedValue(CurrencyFormatter.simple(amount))),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
             ),
-            backgroundColor: isSavedOffline ? const Color(0xFFD97706) : const Color(0xFF0F766E),
+            backgroundColor: isSavedOffline ? context.palette.amber600 : context.palette.teal700,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           ),
@@ -267,14 +269,14 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
     final cacheKey = '${_frequency}_$_date';
     final sheetAsync = ref.watch(loanSheetProvider(cacheKey));
     final freqTitle = _frequency == 'daily'
-        ? (isBn ? 'দৈনিক' : 'Daily')
-        : (_frequency == 'weekly' ? (isBn ? 'সাপ্তাহিক' : 'Weekly') : (isBn ? 'মাসিক' : 'Monthly'));
+        ? (context.l10n.daily)
+        : (_frequency == 'weekly' ? (context.l10n.weekly) : (context.l10n.monthly));
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.slate50,
       appBar: AppBar(
         title: Text(
-          isBn ? '$freqTitle লোন কিস্তি কালেকশন' : '$freqTitle Loan Collection',
+          context.l10n.freqtitleLoanCollection(freqTitle),
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         elevation: 0,
@@ -282,12 +284,12 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
           const ConnectivityBanner(compact: true),
           IconButton(
             icon: const Icon(Icons.calendar_month_outlined),
-            tooltip: isBn ? 'তারিখ নির্বাচন' : 'Choose Date',
+            tooltip: context.l10n.chooseDate,
             onPressed: _pickDate,
           ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
-            tooltip: isBn ? 'রিফ্রেশ করুন' : 'Refresh',
+            tooltip: context.l10n.refresh,
             onPressed: _refresh,
           ),
         ],
@@ -300,7 +302,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
           Expanded(
             child: sheetAsync.when(
               loading: () => AppLoadingIndicator(
-                message: isBn ? 'লোন কালেকশন তালিকা লোড হচ্ছে...' : 'Loading loan collection list...',
+                message: context.l10n.loadingLoanCollectionList,
               ),
               error: (e, _) => AppErrorWidget(
                 message: AppErrorHandler.getMessage(e, isBn: isBn),
@@ -319,22 +321,22 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
     final parsedDate = DateTime.tryParse(_date) ?? DateTime.now();
 
     return Container(
-      color: Colors.white,
+      color: context.palette.surface,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
       child: Column(
         children: [
           Container(
             height: 38,
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: context.palette.slate100,
               borderRadius: BorderRadius.circular(10),
             ),
             padding: const EdgeInsets.all(3),
             child: Row(
               children: [
-                _buildFreqTab('daily', isBn ? 'দৈনিক' : 'Daily'),
-                _buildFreqTab('weekly', isBn ? 'সাপ্তাহিক' : 'Weekly'),
-                _buildFreqTab('monthly', isBn ? 'মাসিক' : 'Monthly'),
+                _buildFreqTab('daily', context.l10n.daily),
+                _buildFreqTab('weekly', context.l10n.weekly),
+                _buildFreqTab('monthly', context.l10n.monthly),
               ],
             ),
           ),
@@ -347,7 +349,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade300),
+                    border: Border.all(color: context.palette.grey300),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Icon(Icons.chevron_left_rounded, size: 20),
@@ -361,9 +363,9 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: isToday ? _loanLight : const Color(0xFFF8FAFC),
+                      color: isToday ? _loanLight : context.palette.slate50,
                       border: Border.all(
-                        color: isToday ? _loanPrimary : Colors.grey.shade300,
+                        color: isToday ? _loanPrimary : context.palette.grey300,
                       ),
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -373,7 +375,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
                         Icon(
                           Icons.event_outlined,
                           size: 16,
-                          color: isToday ? _loanPrimary : Colors.grey.shade700,
+                          color: isToday ? _loanPrimary : context.palette.grey700,
                         ),
                         const SizedBox(width: 6),
                         Text(
@@ -381,7 +383,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: isToday ? _loanDark : Colors.grey.shade800,
+                            color: isToday ? _loanDark : context.palette.grey800,
                           ),
                         ),
                         if (isToday) ...[
@@ -393,7 +395,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              isBn ? 'আজ' : 'TODAY',
+                              context.l10n.today3,
                               style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
                             ),
                           ),
@@ -410,7 +412,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade300),
+                    border: Border.all(color: context.palette.grey300),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Icon(Icons.chevron_right_rounded, size: 20),
@@ -435,7 +437,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
         },
         child: Container(
           decoration: BoxDecoration(
-            color: isSelected ? Colors.white : Colors.transparent,
+            color: isSelected ? context.palette.surface : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
             boxShadow: isSelected
                 ? [
@@ -453,7 +455,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
             style: TextStyle(
               fontSize: 13,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-              color: isSelected ? _loanDark : const Color(0xFF64748B),
+              color: isSelected ? _loanDark : context.palette.slate500,
             ),
           ),
         ),
@@ -517,13 +519,13 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
               alignment: Alignment.center,
               child: Column(
                 children: [
-                  Icon(Icons.assignment_outlined, size: 48, color: Colors.grey.shade400),
+                  Icon(Icons.assignment_outlined, size: 48, color: context.palette.grey400),
                   const SizedBox(height: 8),
                   Text(
                     _frequency == 'monthly'
-                        ? (isBn ? 'এই মাসে কোনো লোন কিস্তি কালেকশন নির্ধারিত নেই' : 'No monthly loan installments scheduled for this month')
-                        : (isBn ? 'নির্বাচিত তারিখে কোনো লোন কিস্তি কালেকশন নির্ধারিত নেই' : 'No loan installments scheduled for collection on this date'),
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
+                        ? (context.l10n.noMonthlyLoanInstallmentsScheduledFor)
+                        : (context.l10n.noLoanInstallmentsScheduledForCollection),
+                    style: TextStyle(color: context.palette.grey600, fontSize: 14),
                     textAlign: TextAlign.center,
                   ),
                 ],
@@ -535,11 +537,11 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
               alignment: Alignment.center,
               child: Column(
                 children: [
-                  Icon(Icons.search_off_rounded, size: 48, color: Colors.grey.shade400),
+                  Icon(Icons.search_off_rounded, size: 48, color: context.palette.grey400),
                   const SizedBox(height: 8),
                   Text(
-                    isBn ? 'ফিল্টারের সাথে কোনো লোন মেলেনি' : 'No loans match your filter',
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
+                    context.l10n.noLoansMatchYourFilter,
+                    style: TextStyle(color: context.palette.grey600, fontSize: 14),
                   ),
                 ],
               ),
@@ -561,9 +563,9 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -579,16 +581,16 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
             children: [
               _buildStatItem(
                 _frequency == 'monthly'
-                    ? (isBn ? 'চলতি মাসের কিস্তি' : 'This Month')
-                    : (isBn ? 'আজকের কিস্তি' : 'Due Today'),
+                    ? (context.l10n.thisMonth)
+                    : (context.l10n.dueToday),
                 CurrencyFormatter.simple(dueToday),
-                const Color(0xFFEA580C),
+                context.palette.orange600,
                 Icons.event_available,
               ),
-              Container(width: 1, height: 36, color: Colors.grey.shade200),
-              _buildStatItem(isBn ? 'আদায় হয়েছে' : 'Collected', CurrencyFormatter.simple(collected), _loanPrimary, Icons.check_circle_outline),
-              Container(width: 1, height: 36, color: Colors.grey.shade200),
-              _buildStatItem(isBn ? 'বকেয়া / খেলাপি' : 'Overdue', CurrencyFormatter.simple(overdue), const Color(0xFFDC2626), Icons.warning_amber_rounded),
+              Container(width: 1, height: 36, color: context.palette.grey200),
+              _buildStatItem(context.l10n.collected2, CurrencyFormatter.simple(collected), _loanPrimary, Icons.check_circle_outline),
+              Container(width: 1, height: 36, color: context.palette.grey200),
+              _buildStatItem(context.l10n.overdue2, CurrencyFormatter.simple(overdue), context.palette.red600, Icons.warning_amber_rounded),
             ],
           ),
           const SizedBox(height: 12),
@@ -600,20 +602,18 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
                   child: LinearProgressIndicator(
                     value: percent,
                     minHeight: 6,
-                    backgroundColor: const Color(0xFFE2E8F0),
-                    valueColor: const AlwaysStoppedAnimation<Color>(_loanPrimary),
+                    backgroundColor: context.palette.slate200,
+                    valueColor: AlwaysStoppedAnimation<Color>(_loanPrimary),
                   ),
                 ),
               ),
               const SizedBox(width: 10),
               Text(
-                isBn
-                    ? '$paidCount/$totalCount আদায় সম্পন্ন (${(percent * 100).toStringAsFixed(0)}%)'
-                    : '$paidCount/$totalCount Collected (${(percent * 100).toStringAsFixed(0)}%)',
-                style: const TextStyle(
+                context.l10n.paidcountTotalcountCollectedValue(paidCount, totalCount, (percent * 100).toStringAsFixed(0)),
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF475569),
+                  color: context.palette.slate600,
                 ),
               ),
             ],
@@ -638,7 +638,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
           const SizedBox(height: 2),
           Text(
             label,
-            style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontWeight: FontWeight.w500),
+            style: TextStyle(fontSize: 11, color: context.palette.grey600, fontWeight: FontWeight.w500),
           ),
         ],
       ),
@@ -651,17 +651,17 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
         Container(
           height: 40,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: Colors.grey.shade300),
+            border: Border.all(color: context.palette.grey300),
           ),
           child: TextField(
             onChanged: (val) => setState(() => _searchQuery = val.trim()),
             style: const TextStyle(fontSize: 13),
             decoration: InputDecoration(
-              hintText: isBn ? 'সদস্যের নাম, লোন নং বা মোবাইল দিয়ে খুঁজুন...' : 'Search member, loan number, phone...',
-              hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
-              prefixIcon: Icon(Icons.search, size: 18, color: Colors.grey.shade500),
+              hintText: context.l10n.searchMemberLoanNumberPhone,
+              hintStyle: TextStyle(color: context.palette.grey400, fontSize: 13),
+              prefixIcon: Icon(Icons.search, size: 18, color: context.palette.grey500),
               suffixIcon: _searchQuery.isNotEmpty
                   ? IconButton(
                       icon: const Icon(Icons.clear, size: 16),
@@ -678,14 +678,14 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              _buildFilterChip('all', isBn ? 'সকল ($total)' : 'All ($total)'),
+              _buildFilterChip('all', context.l10n.allTotal(total)),
               const SizedBox(width: 6),
-              _buildFilterChip('due', isBn ? 'বকেয়া ($due)' : 'Due ($due)'),
+              _buildFilterChip('due', context.l10n.dueDue(due)),
               const SizedBox(width: 6),
-              _buildFilterChip('paid', isBn ? 'আদায়কৃত ($paid)' : 'Collected ($paid)'),
+              _buildFilterChip('paid', context.l10n.collectedPaid(paid)),
               if (overdue > 0) ...[
                 const SizedBox(width: 6),
-                _buildFilterChip('overdue', isBn ? 'খেলাপি ($overdue)' : 'Overdue ($overdue)'),
+                _buildFilterChip('overdue', context.l10n.overdueOverdue(overdue)),
               ],
             ],
           ),
@@ -702,10 +702,10 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected ? _loanDark : Colors.white,
+          color: isSelected ? _loanDark : context.palette.surface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? _loanDark : Colors.grey.shade300,
+            color: isSelected ? _loanDark : context.palette.grey300,
           ),
         ),
         child: Text(
@@ -713,7 +713,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
           style: TextStyle(
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-            color: isSelected ? Colors.white : const Color(0xFF475569),
+            color: isSelected ? Colors.white : context.palette.slate600,
           ),
         ),
       ),
@@ -729,7 +729,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
     final installment = (row['installment_amount'] ?? 0).toDouble();
     final totalDue = (row['total_due'] ?? (dueToday + overdue - collected)).toDouble();
     final outstanding = (row['outstanding'] ?? 0).toDouble();
-    final memberName = row['member_name'] ?? (isBn ? 'সদস্য' : 'Member');
+    final memberName = row['member_name'] ?? (context.l10n.member);
     final loanNo = (row['loan_no'] ?? '').toString();
     final phone = (row['phone'] ?? row['mobile'] ?? '').toString();
 
@@ -748,15 +748,15 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isPaid ? const Color(0xFFBBF7D0) : const Color(0xFFE2E8F0),
+          color: isPaid ? context.palette.green200 : context.palette.slate200,
           width: isPaid ? 1.5 : 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: isPaid ? const Color(0xFF22C55E).withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.02),
+            color: isPaid ? context.palette.green500.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.02),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -770,11 +770,11 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
             children: [
               CircleAvatar(
                 radius: 18,
-                backgroundColor: isPaid ? const Color(0xFFDCFCE7) : _loanLight,
+                backgroundColor: isPaid ? context.palette.green100 : _loanLight,
                 child: Text(
                   memberName.isNotEmpty ? memberName[0].toUpperCase() : 'L',
                   style: TextStyle(
-                    color: isPaid ? const Color(0xFF16A34A) : _loanDark,
+                    color: isPaid ? context.palette.green600 : _loanDark,
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
                   ),
@@ -787,10 +787,10 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
                   children: [
                     Text(
                       memberName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
-                        color: Color(0xFF0F172A),
+                        color: context.palette.slate900,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -798,7 +798,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
                       children: [
                         Text(
                           loanNo,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
                             color: _loanDark,
@@ -806,15 +806,15 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
                           ),
                         ),
                         if (phone.isNotEmpty) ...[
-                          const Text(' • ', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
-                          Icon(Icons.phone_outlined, size: 12, color: Colors.grey.shade600),
+                          Text(' • ', style: TextStyle(fontSize: 12, color: context.palette.slate400)),
+                          Icon(Icons.phone_outlined, size: 12, color: context.palette.grey600),
                           const SizedBox(width: 3),
                           Text(
                             phone,
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
-                              color: Colors.grey.shade700,
+                              color: context.palette.grey700,
                             ),
                           ),
                         ],
@@ -830,14 +830,14 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: context.palette.slate50,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
               children: [
-                _buildCardStat(isBn ? 'কিস্তির পরিমাণ' : 'Installment', CurrencyFormatter.simple(installment), const Color(0xFF334155)),
-                _buildCardStat(isBn ? 'আজকের প্রদেয়' : 'Due Today', CurrencyFormatter.simple(dueToday), const Color(0xFFEA580C)),
-                _buildCardStat(isBn ? 'অবশিষ্ট ঋণ স্থিতি' : 'Outstanding', CurrencyFormatter.simple(outstanding), const Color(0xFF6366F1)),
+                _buildCardStat(context.l10n.installment, CurrencyFormatter.simple(installment), context.palette.slate700),
+                _buildCardStat(context.l10n.dueToday2, CurrencyFormatter.simple(dueToday), context.palette.orange600),
+                _buildCardStat(context.l10n.outstanding, CurrencyFormatter.simple(outstanding), context.palette.indigo500),
               ],
             ),
           ),
@@ -846,20 +846,20 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
+                color: context.palette.red50,
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFFECACA)),
+                border: Border.all(color: context.palette.red200),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.error_outline, size: 14, color: Color(0xFFDC2626)),
+                  Icon(Icons.error_outline, size: 14, color: context.palette.red600),
                   const SizedBox(width: 6),
                   Text(
-                    isBn ? 'বকেয়া কিস্তি: ${CurrencyFormatter.simple(overdue)}' : 'Past Overdue: ${CurrencyFormatter.simple(overdue)}',
-                    style: const TextStyle(
+                    context.l10n.pastOverdueValue(CurrencyFormatter.simple(overdue)),
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFFB91C1C),
+                      color: context.palette.red700,
                     ),
                   ),
                 ],
@@ -871,21 +871,19 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0FDF4),
+                color: context.palette.green50,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFF86EFAC)),
+                border: Border.all(color: context.palette.green300),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 18),
+                  Icon(Icons.check_circle_rounded, color: context.palette.green600, size: 18),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      isBn
-                          ? 'আদায়কৃত ${CurrencyFormatter.simple(collected)} • কিস্তি পরিশোধ সম্পন্ন'
-                          : 'Collected ${CurrencyFormatter.simple(collected)} • Paid in Full',
-                      style: const TextStyle(
-                        color: Color(0xFF15803D),
+                      context.l10n.collectedValuePaidInFull(CurrencyFormatter.simple(collected)),
+                      style: TextStyle(
+                        color: context.palette.green700,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -899,9 +897,9 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       child: Text(
-                        isBn ? '+ আরও জমা' : '+ Add More',
-                        style: const TextStyle(
-                          color: Color(0xFF16A34A),
+                        context.l10n.addMore,
+                        style: TextStyle(
+                          color: context.palette.green600,
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                         ),
@@ -918,18 +916,18 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
                   child: Container(
                     height: 40,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: context.palette.slate50,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.grey.shade300),
+                      border: Border.all(color: context.palette.grey300),
                     ),
                     child: TextField(
                       controller: _amountControllers[loanId],
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                       decoration: InputDecoration(
-                        hintText: isBn ? 'পরিমাণ' : 'Amount',
+                        hintText: context.l10n.amount,
                         prefixText: '৳ ',
-                        prefixStyle: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                        prefixStyle: TextStyle(fontWeight: FontWeight.bold, color: context.palette.slate900),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         border: InputBorder.none,
                         isDense: true,
@@ -960,7 +958,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
                             children: [
                               const Icon(Icons.check, size: 16),
                               const SizedBox(width: 4),
-                              Text(isBn ? 'কিস্তি নিন' : 'Collect', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                              Text(context.l10n.collectInstallment, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                             ],
                           ),
                   ),
@@ -978,7 +976,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
+          Text(label, style: TextStyle(fontSize: 10, color: context.palette.grey600)),
           const SizedBox(height: 1),
           Text(
             value,

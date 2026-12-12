@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 
 class EmptyState extends StatelessWidget {
   final String message;
@@ -12,9 +13,9 @@ class EmptyState extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 64, color: Colors.grey[400]),
+          Icon(icon, size: 64, color: context.palette.grey400),
           const SizedBox(height: 16),
-          Text(message, style: TextStyle(fontSize: 16, color: Colors.grey[600]), textAlign: TextAlign.center),
+          Text(message, style: TextStyle(fontSize: 16, color: context.palette.grey600), textAlign: TextAlign.center),
         ],
       ),
     );

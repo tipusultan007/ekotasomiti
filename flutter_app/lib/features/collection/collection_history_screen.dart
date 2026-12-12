@@ -13,7 +13,8 @@ import '../../shared/widgets/app_error_widget.dart';
 import '../../shared/helpers/error_handler.dart';
 import '../../shared/widgets/connectivity_banner.dart';
 import '../../shared/widgets/app_drawer.dart';
-import '../../shared/widgets/app_bottom_nav.dart';
+import '../../shared/widgets/app_bottom_nav.dart';
+import '../../core/theme/app_palette.dart';
 
 class CollectionHistoryFilter {
   final String dateFrom;
@@ -98,11 +99,11 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
     final historyAsync = ref.watch(collectionHistoryProvider(filter));
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.slate50,
       appBar: AppBar(
         leading: const BackButton(),
         title: Text(
-          isBn ? 'কালেকশন হিস্ট্রি' : 'Collection History',
+          context.l10n.collectionHistory2,
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         elevation: 0,
@@ -111,7 +112,7 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
           Builder(
             builder: (ctx) => IconButton(
               icon: const Icon(Icons.menu_rounded),
-              tooltip: isBn ? 'মেনু' : 'Menu',
+              tooltip: context.l10n.menu,
               onPressed: () => Scaffold.of(ctx).openDrawer(),
             ),
           ),
@@ -128,7 +129,7 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
               child: historyAsync.when(
                 loading: () => Center(
                   child: AppLoadingIndicator(
-                    message: isBn ? 'কালেকশন রেকর্ড লোড হচ্ছে...' : 'Loading collection logs...',
+                    message: context.l10n.loadingCollectionLogs,
                   ),
                 ),
                 error: (e, _) => Center(
@@ -149,18 +150,18 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
 
   Widget _buildFilterBar(bool isBn) {
     return Container(
-      color: Colors.white,
+      color: context.palette.surface,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Column(
         children: [
           // Type filter chips
           Row(
             children: [
-              _buildTypeChip('both', isBn ? 'সকল কালেকশন' : 'All Collections'),
+              _buildTypeChip('both', context.l10n.allCollections),
               const SizedBox(width: 8),
-              _buildTypeChip('savings', isBn ? 'সঞ্চয় আদায়' : 'Savings'),
+              _buildTypeChip('savings', context.l10n.savings2),
               const SizedBox(width: 8),
-              _buildTypeChip('loan', isBn ? 'লোন আদায়' : 'Loans'),
+              _buildTypeChip('loan', context.l10n.loans2),
             ],
           ),
           const SizedBox(height: 10),
@@ -169,11 +170,11 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
           Row(
             children: [
               Expanded(
-                child: _buildDateButton(isBn ? 'শুরু' : 'From', _dateFrom, (d) => setState(() => _dateFrom = d)),
+                child: _buildDateButton(context.l10n.from, _dateFrom, (d) => setState(() => _dateFrom = d)),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: _buildDateButton(isBn ? 'শেষ' : 'To', _dateTo, (d) => setState(() => _dateTo = d)),
+                child: _buildDateButton(context.l10n.to, _dateTo, (d) => setState(() => _dateTo = d)),
               ),
             ],
           ),
@@ -184,13 +185,13 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                _buildPresetChip(isBn ? 'আজকের' : 'Today', 0),
+                _buildPresetChip(context.l10n.today2, 0),
                 const SizedBox(width: 6),
-                _buildPresetChip(isBn ? '৭ দিন' : '7 Days', 7),
+                _buildPresetChip(context.l10n.n7Days, 7),
                 const SizedBox(width: 6),
-                _buildPresetChip(isBn ? '৩০ দিন' : '30 Days', 30),
+                _buildPresetChip(context.l10n.n30Days, 30),
                 const SizedBox(width: 6),
-                _buildPresetChip(isBn ? '৯০ দিন' : '90 Days', 90),
+                _buildPresetChip(context.l10n.n90Days, 90),
               ],
             ),
           ),
@@ -208,7 +209,7 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+            color: isSelected ? context.palette.slate900 : context.palette.slate100,
             borderRadius: BorderRadius.circular(10),
           ),
           alignment: Alignment.center,
@@ -217,7 +218,7 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
             style: TextStyle(
               fontSize: 12,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-              color: isSelected ? Colors.white : const Color(0xFF475569),
+              color: isSelected ? Colors.white : context.palette.slate600,
             ),
           ),
         ),
@@ -232,11 +233,11 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
+          color: context.palette.slate50,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: context.palette.slate200),
         ),
-        child: Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+        child: Text(label, style: TextStyle(fontSize: 11, color: context.palette.slate500, fontWeight: FontWeight.w600)),
       ),
     );
   }
@@ -256,18 +257,18 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
+          color: context.palette.slate50,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFCBD5E1)),
+          border: Border.all(color: context.palette.slate300),
         ),
         child: Row(
           children: [
-            const Icon(Icons.calendar_today_outlined, size: 14, color: Color(0xFF64748B)),
+            Icon(Icons.calendar_today_outlined, size: 14, color: context.palette.slate500),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
                 '$prefix: ${DateFormatter.display(date)}',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: context.palette.slate900),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -307,8 +308,8 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
         // Savings Section
         if (savingsTxns.isNotEmpty && (_selectedType == 'both' || _selectedType == 'savings')) ...[
           _buildSectionHeader(
-            isBn ? 'সঞ্চয় আদায় (${savingsTxns.length})' : 'Savings Collections (${savingsTxns.length})',
-            const Color(0xFF2563EB),
+            context.l10n.savingsCollectionsLength(savingsTxns.length),
+            context.palette.blue600,
           ),
           const SizedBox(height: 8),
           ...savingsTxns.map((t) => _buildTransactionItem(t, isSavings: true, isBn: isBn)),
@@ -318,8 +319,8 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
         // Loans Section
         if (loanTxns.isNotEmpty && (_selectedType == 'both' || _selectedType == 'loan')) ...[
           _buildSectionHeader(
-            isBn ? 'লোন কিস্তি আদায় (${loanTxns.length})' : 'Loan Installments (${loanTxns.length})',
-            const Color(0xFF0D9488),
+            context.l10n.loanInstallmentsLength(loanTxns.length),
+            context.palette.teal600,
           ),
           const SizedBox(height: 8),
           ...loanTxns.map((t) => _buildTransactionItem(t, isSavings: false, isBn: isBn)),
@@ -331,9 +332,7 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
             padding: const EdgeInsets.only(top: 40),
             child: EmptyState(
               icon: Icons.history_rounded,
-              message: isBn
-                  ? 'নির্বাচিত তারিখ ও ফিল্টারে কোনো কালেকশন তথ্য পাওয়া যায়নি।'
-                  : 'No collection records found for the selected date & filter.',
+              message: context.l10n.noCollectionRecordsFoundForThe,
             ),
           ),
       ],
@@ -357,7 +356,7 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.15),
+            color: context.palette.slate900.withValues(alpha: 0.15),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -371,17 +370,17 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                isBn ? 'মোট কালেকশন' : 'Total Collection',
+                context.l10n.totalCollection,
                 style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.15),
+                  color: context.palette.surface.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  isBn ? '$count টি লেনদেন' : '$count transactions',
+                  context.l10n.countTransactions(count),
                   style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                 ),
               ),
@@ -404,11 +403,11 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(isBn ? 'সঞ্চয় আদায়' : 'Savings Total', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                    Text(context.l10n.savingsTotal, style: const TextStyle(color: Colors.white60, fontSize: 11)),
                     const SizedBox(height: 3),
                     Text(
                       CurrencyFormatter.simple(savingsTotal),
-                      style: const TextStyle(color: Color(0xFF93C5FD), fontSize: 14, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: context.palette.blue300, fontSize: 14, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
@@ -419,11 +418,11 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(isBn ? 'লোন আদায়' : 'Loans Total', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                    Text(context.l10n.loansTotal, style: const TextStyle(color: Colors.white60, fontSize: 11)),
                     const SizedBox(height: 3),
                     Text(
                       CurrencyFormatter.simple(loanTotal),
-                      style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 14, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: context.palette.emerald300, fontSize: 14, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
@@ -451,7 +450,7 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
   Widget _buildTransactionItem(Map<String, dynamic> txn, {required bool isSavings, required bool isBn}) {
     final amount = (txn['amount'] as num?)?.toDouble() ?? 0;
     final dateStr = txn['date']?.toString() ?? '';
-    final memberName = txn['member_name']?.toString() ?? (isBn ? 'সদস্য' : 'Member');
+    final memberName = txn['member_name']?.toString() ?? (context.l10n.member);
     final memberNo = txn['member_no']?.toString() ?? '';
     final txnNo = txn['txn_no']?.toString() ?? '';
     final programOrProduct = (isSavings ? txn['program'] : txn['product'])?.toString() ?? '';
@@ -460,9 +459,9 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.015),
@@ -478,12 +477,12 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: isSavings ? const Color(0xFFEFF6FF) : const Color(0xFFECFDF5),
+              color: isSavings ? context.palette.blue50 : context.palette.emerald50,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
               isSavings ? Icons.savings_outlined : Icons.monetization_on_outlined,
-              color: isSavings ? const Color(0xFF2563EB) : const Color(0xFF059669),
+              color: isSavings ? context.palette.blue600 : context.palette.emerald600,
               size: 20,
             ),
           ),
@@ -497,7 +496,7 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
                     Expanded(
                       child: Text(
                         memberName,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0F172A)),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: context.palette.slate900),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -507,7 +506,7 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
                       style: TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: 14,
-                        color: isSavings ? const Color(0xFF2563EB) : const Color(0xFF059669),
+                        color: isSavings ? context.palette.blue600 : context.palette.emerald600,
                       ),
                     ),
                   ],
@@ -518,11 +517,11 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
                   children: [
                     Text(
                       '${memberNo.isNotEmpty ? '$memberNo • ' : ''}$programOrProduct',
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                      style: TextStyle(fontSize: 11, color: context.palette.slate500, fontWeight: FontWeight.w500),
                     ),
                     Text(
                       DateFormatter.human(dateStr),
-                      style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
+                      style: TextStyle(fontSize: 10, color: context.palette.slate400),
                     ),
                   ],
                 ),
@@ -531,18 +530,18 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      isBn ? 'লেনদেন নং: $txnNo' : 'Txn No: $txnNo',
-                      style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
+                      context.l10n.txnNoTxnno(txnNo),
+                      style: TextStyle(fontSize: 10, color: context.palette.slate400),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: context.palette.slate100,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
-                        method == 'cash' ? (isBn ? 'নগদ' : 'CASH') : method.toUpperCase(),
-                        style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                        method == 'cash' ? (context.l10n.cash) : method.toUpperCase(),
+                        style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: context.palette.slate600),
                       ),
                     ),
                   ],

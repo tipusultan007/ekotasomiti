@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/helpers/currency_formatter.dart';
 import '../../../shared/helpers/date_formatter.dart';
+import '../../../core/theme/app_palette.dart';
 
 class DashboardHeroCard extends StatelessWidget {
   final String officerName;
@@ -15,7 +16,6 @@ class DashboardHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isBn = Localizations.localeOf(context).languageCode == 'bn';
     final l10n = context.l10n;
     final todayCollected = (data['today_collection'] ?? 0).toDouble();
     final expectedToday = (data['expected_today'] ?? 0).toDouble();
@@ -32,7 +32,7 @@ class DashboardHeroCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF1E3A8A).withValues(alpha: 0.25),
+            color: context.palette.blue900.withValues(alpha: 0.25),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -66,7 +66,7 @@ class DashboardHeroCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
+                  color: context.palette.surface.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
                 ),
@@ -87,7 +87,7 @@ class DashboardHeroCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
+              color: context.palette.surface.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
             ),
@@ -98,7 +98,7 @@ class DashboardHeroCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      isBn ? 'আজকের মোট আদায়' : "Today's Total Collection",
+                      context.l10n.todaySTotalCollection,
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.8),
                         fontSize: 12,
@@ -109,15 +109,13 @@ class DashboardHeroCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.2),
+                        color: context.palette.emerald500.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
+                        border: Border.all(color: context.palette.emerald500.withValues(alpha: 0.4)),
                       ),
                       child: Text(
-                        isBn
-                            ? 'লক্ষ্যমাত্রার ${(percent * 100).toStringAsFixed(0)}%'
-                            : '${(percent * 100).toStringAsFixed(0)}% of Target',
-                        style: const TextStyle(color: Color(0xFF34D399), fontSize: 10, fontWeight: FontWeight.bold),
+                        context.l10n.valueOfTarget((percent * 100).toStringAsFixed(0)),
+                        style: TextStyle(color: context.palette.emerald400, fontSize: 10, fontWeight: FontWeight.bold),
                       ),
                     ),
                   ],
@@ -138,8 +136,8 @@ class DashboardHeroCard extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: percent,
                     minHeight: 5,
-                    backgroundColor: Colors.white.withValues(alpha: 0.15),
-                    valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF10B981)),
+                    backgroundColor: context.palette.surface.withValues(alpha: 0.15),
+                    valueColor: AlwaysStoppedAnimation<Color>(context.palette.emerald500),
                   ),
                 ),
               ],
@@ -151,9 +149,9 @@ class DashboardHeroCard extends StatelessWidget {
               Expanded(
                 child: _SubMetric(
                   icon: Icons.account_balance_wallet_rounded,
-                  iconColor: const Color(0xFFFBBF24),
-                  bgColor: const Color(0xFFF59E0B),
-                  label: isBn ? 'হাতে থাকা ক্যাশ' : 'Cash in Hand',
+                  iconColor: context.palette.amber400,
+                  bgColor: context.palette.amber500,
+                  label: context.l10n.cashInHand,
                   value: CurrencyFormatter.simple(cashInHand),
                 ),
               ),
@@ -161,9 +159,9 @@ class DashboardHeroCard extends StatelessWidget {
               Expanded(
                 child: _SubMetric(
                   icon: Icons.track_changes_rounded,
-                  iconColor: const Color(0xFF38BDF8),
-                  bgColor: const Color(0xFF38BDF8),
-                  label: isBn ? 'আজকের সম্ভাব্য আদায়' : 'Expected Today',
+                  iconColor: context.palette.sky400,
+                  bgColor: context.palette.sky400,
+                  label: context.l10n.expectedToday,
                   value: CurrencyFormatter.simple(expectedToday),
                 ),
               ),
@@ -195,7 +193,7 @@ class _SubMetric extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
+        color: context.palette.surface.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(

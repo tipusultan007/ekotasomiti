@@ -15,7 +15,8 @@ import '../../shared/widgets/member_avatar.dart';
 import '../../shared/widgets/app_drawer.dart';
 import 'member_detail_screen.dart';
 import 'member_create_screen.dart';
-import '../onboarding/onboarding_screen.dart';
+import '../onboarding/onboarding_screen.dart';
+import '../../core/theme/app_palette.dart';
 
 final membersProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, search) async {
   final api = ref.read(apiClientProvider);
@@ -79,10 +80,10 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
     final membersAsync = ref.watch(membersProvider(_search));
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.slate50,
       appBar: AppBar(
         title: Text(
-          isBn ? 'সদস্যবৃন্দ' : 'Members',
+          context.l10n.members,
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         elevation: 0,
@@ -90,7 +91,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
           const ConnectivityBanner(compact: true),
           IconButton(
             icon: const Icon(Icons.how_to_reg_rounded),
-            tooltip: isBn ? 'মেম্বার অনবোর্ডিং' : 'Member Onboarding',
+            tooltip: context.l10n.memberOnboarding,
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const OnboardingScreen()),
@@ -98,7 +99,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.person_add_rounded),
-            tooltip: isBn ? 'নতুন সদস্য নিবন্ধন' : 'Register Member',
+            tooltip: context.l10n.createMember,
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const MemberCreateScreen()),
@@ -106,7 +107,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
-            tooltip: isBn ? 'রিফ্রেশ করুন' : 'Refresh',
+            tooltip: context.l10n.refresh,
             onPressed: _refresh,
           ),
         ],
@@ -116,25 +117,25 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
         children: [
           const ConnectivityBanner(),
           Container(
-            color: Colors.white,
+            color: context.palette.surface,
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: Column(
               children: [
                 Container(
                   height: 42,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: context.palette.slate100,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: context.palette.slate200),
                   ),
                   child: TextField(
                     controller: _searchController,
                     onChanged: (v) => setState(() => _search = v.trim()),
                     style: const TextStyle(fontSize: 13),
                     decoration: InputDecoration(
-                      hintText: isBn ? 'নাম, সদস্য নম্বর বা মোবাইল নম্বর দিয়ে খুঁজুন...' : 'Search by name, member no or phone...',
-                      hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
-                      prefixIcon: Icon(Icons.search_rounded, size: 18, color: Colors.grey.shade500),
+                      hintText: context.l10n.searchByNameMemberNoOr,
+                      hintStyle: TextStyle(color: context.palette.grey400, fontSize: 13),
+                      prefixIcon: Icon(Icons.search_rounded, size: 18, color: context.palette.grey500),
                       suffixIcon: _search.isNotEmpty
                           ? IconButton(
                               icon: const Icon(Icons.clear, size: 16),
@@ -152,11 +153,11 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    _buildFilterChip('all', isBn ? 'সকল সদস্য' : 'All Members'),
+                    _buildFilterChip('all', context.l10n.allMembers),
                     const SizedBox(width: 6),
-                    _buildFilterChip('active', isBn ? 'সক্রিয়' : 'Active'),
+                    _buildFilterChip('active', context.l10n.active2),
                     const SizedBox(width: 6),
-                    _buildFilterChip('inactive', isBn ? 'নিষ্ক্রিয়' : 'Inactive'),
+                    _buildFilterChip('inactive', context.l10n.inactive),
                   ],
                 ),
               ],
@@ -167,7 +168,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
               onRefresh: () async => _refresh(),
               child: membersAsync.when(
                 loading: () => AppLoadingIndicator(
-                  message: isBn ? 'সদস্য তালিকা লোড হচ্ছে...' : 'Loading member list...',
+                  message: context.l10n.loadingMemberList,
                 ),
                 error: (e, _) => AppErrorWidget(
                   message: AppErrorHandler.getMessage(e, isBn: isBn),
@@ -177,7 +178,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                   final rawData = (data['data'] as List?) ?? [];
                   final allMembers = rawData.map((m) => Map<String, dynamic>.from(m as Map)).toList();
                   if (allMembers.isEmpty) {
-                    return EmptyState(message: isBn ? 'কোনো সদস্য পাওয়া যায়নি' : 'No members found');
+                    return EmptyState(message: context.l10n.noMembersFound);
                   }
 
                   final members = allMembers.where((m) {
@@ -194,11 +195,11 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.person_search_rounded, size: 48, color: Colors.grey.shade400),
+                          Icon(Icons.person_search_rounded, size: 48, color: context.palette.grey400),
                           const SizedBox(height: 8),
                           Text(
-                            isBn ? 'অনুসন্ধানের সাথে কোনো সদস্য মেলেনি' : 'No members match your search criteria',
-                            style: TextStyle(color: Colors.grey.shade600),
+                            context.l10n.noMembersMatchYourSearchCriteria,
+                            style: TextStyle(color: context.palette.grey600),
                           ),
                         ],
                       ),
@@ -224,7 +225,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
         foregroundColor: Colors.white,
         icon: const Icon(Icons.person_add_rounded, size: 20),
         label: Text(
-          isBn ? 'নতুন সদস্য' : 'New Member',
+          context.l10n.newMember2,
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
         ),
         onPressed: () => Navigator.push(
@@ -243,10 +244,10 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0F172A) : Colors.white,
+          color: isSelected ? context.palette.slate900 : context.palette.surface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? const Color(0xFF0F172A) : Colors.grey.shade300,
+            color: isSelected ? context.palette.slate900 : context.palette.grey300,
           ),
         ),
         child: Text(
@@ -254,7 +255,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? Colors.white : const Color(0xFF475569),
+            color: isSelected ? Colors.white : context.palette.slate600,
           ),
         ),
       ),
@@ -262,7 +263,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
   }
 
   Widget _buildMemberCard(BuildContext context, Map<String, dynamic> m, bool isBn) {
-    final name = m['name'] ?? (isBn ? 'অজ্ঞাত' : 'Unknown');
+    final name = m['name'] ?? (context.l10n.unknown);
     final memberNo = (m['member_no'] ?? '').toString();
     final mobile = (m['mobile'] ?? '').toString();
     final areaName = m['area']?['name'] ?? '';
@@ -272,9 +273,9 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -300,8 +301,8 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                   photoUrl: m['photo_url'] ?? m['photo_path'],
                   radius: 22,
                   fontSize: 16,
-                  backgroundColor: isActive ? const Color(0xFFEFF6FF) : const Color(0xFFF1F5F9),
-                  textColor: isActive ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                  backgroundColor: isActive ? context.palette.blue50 : context.palette.slate100,
+                  textColor: isActive ? context.palette.blue600 : context.palette.slate500,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -313,10 +314,10 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                           Expanded(
                             child: Text(
                               name,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 14,
-                                color: Color(0xFF0F172A),
+                                color: context.palette.slate900,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -330,22 +331,22 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                         children: [
                           Text(
                             memberNo,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF1D4ED8),
+                              color: context.palette.blue700,
                             ),
                           ),
                           if (mobile.isNotEmpty) ...[
-                            const Text(' • ', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
-                            Icon(Icons.phone_outlined, size: 12, color: Colors.grey.shade600),
+                            Text(' • ', style: TextStyle(fontSize: 12, color: context.palette.slate400)),
+                            Icon(Icons.phone_outlined, size: 12, color: context.palette.grey600),
                             const SizedBox(width: 3),
                             Text(
                               mobile,
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w500,
-                                color: Colors.grey.shade700,
+                                color: context.palette.grey700,
                               ),
                             ),
                           ],
@@ -355,11 +356,11 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                         const SizedBox(height: 3),
                         Row(
                           children: [
-                            Icon(Icons.location_on_outlined, size: 12, color: Colors.grey.shade500),
+                            Icon(Icons.location_on_outlined, size: 12, color: context.palette.grey500),
                             const SizedBox(width: 3),
                             Text(
                               areaName,
-                              style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                              style: TextStyle(fontSize: 11, color: context.palette.grey500),
                             ),
                           ],
                         ),
@@ -368,7 +369,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Icon(Icons.chevron_right_rounded, color: Color(0xFFCBD5E1), size: 20),
+                Icon(Icons.chevron_right_rounded, color: context.palette.slate300, size: 20),
               ],
             ),
           ),

@@ -34,6 +34,8 @@ production rollout.
 | 18 | Flutter i18n, theming & architecture (foundation) | `AppStrings` duplicated ARB; no `l10n.yaml` / `darkTheme`; `dashboard_screen.dart`, `loan_application_screen.dart`, `onboarding_screen.dart` held inline providers & API calls. | Added `l10n.yaml` (`flutter gen-l10n`), merged `AppStrings` (125+ keys) into `app_en.arb`/`app_bn.arb`, wired `AppLocalizations` + `context.l10n` in `app.dart` & shared widgets; added `AppTheme.darkTheme` + `AppSemanticColors` `ThemeExtension`; extracted `dashboard_provider.dart`, `DashboardHeroCard`, `DashboardWeeklyChart`, `loan_application_provider.dart`, and `onboarding_repository.dart`. |
 | 19 | Mobile ↔ API | **Online collection that timed out could be posted twice.** The app gave up after 10 s, queued the item offline, and the batch posted it again under a new id. The collection sheet's "submit all" also queued validation errors (422), which then failed on every sync. | `local_id` is created before the first attempt and sent with the direct POST; `/collection/savings/deposit` and `/collection/loans/repay` dedupe on it (shared lock with the batch). The bulk path queues only network errors and reports the rest. Test: `CollectionSyncIdempotencyTest::test_direct_deposit_then_queued_retry_does_not_duplicate`. |
 | 20 | Flutter tests & cleanup | Default `widget_test.dart` always failed (no `ProviderScope`/Hive); stale `lib/l10n/app_localizations*.dart` copies; unused import; CI didn't run `flutter test`. | Removed the broken test and stale copies, fixed the import, added `flutter test` to CI. |
+| 21 | Flutter i18n | 482 `isBn ? … : …` ternaries and ~360 hard-coded Bengali-only strings (snackbars, titles, offline-sync messages) never switched to English. | All moved to `app_en.arb` / `app_bn.arb` (≈750 keys added) and read via `context.l10n`; context-free code (sync service, auth, error handler) uses `lookupAppLocalizations()` with the saved locale. Receipts stay Bengali on purpose (member-facing). |
+| 22 | Flutter theming / dark mode | Dark mode was on (`ThemeMode.system`) but ~1,150 hard-coded light colours made screens unreadable on dark phones. | New adaptive `AppPalette` (`context.palette.blue600` …): light values identical to before, mirrored shades in dark mode; `Colors.white` backgrounds → `palette.surface`; dark theme scaffold/surface aligned. Gradients, dark hero cards, receipt and logo keep fixed colours. |
 
 ---
 
@@ -45,8 +47,6 @@ _None — all high-priority items from the initial review have been resolved._
 
 | Area | Issue | Suggestion |
 |---|---|---|
-| Flutter i18n | Screen-level `isBn ? … : …` ternaries still exist in feature screens (shared widgets and `AppStrings` are now on ARB/`AppLocalizations`). | Incrementally move remaining screen-level strings to `app_en.arb` / `app_bn.arb` (`context.l10n`). |
-| Flutter theming | Screen-level `Color(0x…)` literals remain in feature screens (`AppTheme.darkTheme` and `AppSemanticColors` are now wired). | Incrementally replace remaining screen-level `Color(0x…)` literals with `context.colors` / `context.semanticColors`. |
 | Flutter size | Form step sections inside `onboarding_screen.dart` and `loan_application_screen.dart` are still large (data providers/repositories and dashboard widgets are extracted). | Split remaining form step sections into dedicated step widgets. |
 
 ## 🟢 UX improvement ideas

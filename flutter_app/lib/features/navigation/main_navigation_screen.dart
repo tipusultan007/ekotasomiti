@@ -9,6 +9,7 @@ import '../collection/loan_collection_screen.dart';
 import '../members/members_screen.dart';
 import '../settlement/settlement_screen.dart';
 import '../../shared/widgets/app_bottom_nav.dart';
+import '../../core/theme/app_palette.dart';
 
 final bottomNavIndexProvider = StateProvider<int>((ref) => 0);
 
@@ -21,7 +22,7 @@ class MainNavigationScreen extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        backgroundColor: Colors.white,
+        backgroundColor: context.palette.surface,
         contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         content: Column(
@@ -31,10 +32,10 @@ class MainNavigationScreen extends ConsumerWidget {
             const SizedBox(height: 16),
             Text(
               l10n.exitAppTitle,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF0F172A),
+                color: context.palette.slate900,
               ),
             ),
             const SizedBox(height: 8),
@@ -43,7 +44,7 @@ class MainNavigationScreen extends ConsumerWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
-                color: Colors.grey.shade600,
+                color: context.palette.grey600,
                 height: 1.4,
               ),
             ),
@@ -58,9 +59,9 @@ class MainNavigationScreen extends ConsumerWidget {
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    side: BorderSide(color: Colors.grey.shade300),
+                    side: BorderSide(color: context.palette.grey300),
                   ),
-                  child: Text(l10n.cancel, style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+                  child: Text(l10n.cancel, style: TextStyle(fontWeight: FontWeight.w600, color: context.palette.slate600)),
                 ),
               ),
               const SizedBox(width: 12),
@@ -68,7 +69,7 @@ class MainNavigationScreen extends ConsumerWidget {
                 child: ElevatedButton(
                   onPressed: () => Navigator.of(ctx).pop(true),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFDC2626),
+                    backgroundColor: context.palette.red600,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

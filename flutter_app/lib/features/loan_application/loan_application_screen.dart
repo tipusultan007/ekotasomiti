@@ -15,6 +15,8 @@ import '../loans/loans_list_screen.dart';
 import '../loans/loan_detail_screen.dart';
 import 'loan_application_provider.dart';
 import 'widgets/loan_form_widgets.dart';
+import '../../l10n/l10n.dart';
+import '../../core/theme/app_palette.dart';
 
 export 'loan_application_provider.dart'
     show loanProductsProvider, membersSearchQueryProvider, membersSearchProvider, GuarantorFieldGroup, DocumentFieldGroup;
@@ -168,7 +170,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
       }
     } catch (e) {
       if (mounted) {
-        _showErrorSnackBar('ফাইল নির্বাচন করা যায়নি: $e');
+        _showErrorSnackBar(context.l10n.couldNotSelectFileE(e));
       }
     }
   }
@@ -177,7 +179,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      backgroundColor: Colors.white,
+      backgroundColor: context.palette.surface,
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
@@ -188,17 +190,17 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                 width: 40,
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 16),
-                decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(color: context.palette.grey300, borderRadius: BorderRadius.circular(2)),
               ),
-              const Text('ডকুমেন্ট ছবি আপলোড করুন', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              Text(context.l10n.uploadDocumentPhoto, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               const SizedBox(height: 16),
               ListTile(
                 leading: Container(
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(10)),
-                  child: const Icon(Icons.photo_camera_rounded, color: Color(0xFF2563EB)),
+                  decoration: BoxDecoration(color: context.palette.blue50, borderRadius: BorderRadius.circular(10)),
+                  child: Icon(Icons.photo_camera_rounded, color: context.palette.blue600),
                 ),
-                title: const Text('ক্যামেরা দিয়ে ছবি তুলুন', style: TextStyle(fontWeight: FontWeight.w600)),
+                title: Text(context.l10n.takeAPhotoWithTheCamera, style: TextStyle(fontWeight: FontWeight.w600)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickDocumentImage(index, ImageSource.camera);
@@ -207,10 +209,10 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
               ListTile(
                 leading: Container(
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: const Color(0xFFECFDF5), borderRadius: BorderRadius.circular(10)),
-                  child: const Icon(Icons.photo_library_rounded, color: Color(0xFF059669)),
+                  decoration: BoxDecoration(color: context.palette.emerald50, borderRadius: BorderRadius.circular(10)),
+                  child: Icon(Icons.photo_library_rounded, color: context.palette.emerald600),
                 ),
-                title: const Text('গ্যালারি / ফাইল থেকে নির্বাচন করুন', style: TextStyle(fontWeight: FontWeight.w600)),
+                title: Text(context.l10n.chooseFromGalleryFiles, style: TextStyle(fontWeight: FontWeight.w600)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickDocumentImage(index, ImageSource.gallery);
@@ -226,17 +228,17 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
   String _getDocumentTypeLabel(String type) {
     switch (type) {
       case 'nid':
-        return 'জাতীয় পরিচয়পত্র (NID)';
+        return context.l10n.nationalIdNid;
       case 'utility_bill':
-        return 'বিদ্যুৎ / ইউটিলিটি বিল';
+        return context.l10n.electricityUtilityBill;
       case 'agreement':
-        return 'লোন চুক্তিপত্র / স্ট্যাম্প';
+        return context.l10n.loanAgreementStampPaper;
       case 'income_proof':
-        return 'আয়ের প্রমাণপত্র';
+        return context.l10n.proofOfIncome;
       case 'guarantor_doc':
-        return 'জামিনদারের ডকুমেন্ট';
+        return context.l10n.guarantorDocument;
       default:
-        return 'অন্যান্য ডকুমেন্ট';
+        return context.l10n.otherDocument;
     }
   }
 
@@ -321,11 +323,11 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedMemberId == null) {
-      _showErrorSnackBar('অনুগ্রহ করে একজন সদস্য নির্বাচন করুন');
+      _showErrorSnackBar(context.l10n.pleaseSelectAMember);
       return;
     }
     if (_selectedProduct == null) {
-      _showErrorSnackBar('অনুগ্রহ করে একটি লোন প্রোডাক্ট নির্বাচন করুন');
+      _showErrorSnackBar(context.l10n.pleaseSelectALoanProduct2);
       return;
     }
 
@@ -334,23 +336,23 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
     final requestedInstallment = double.tryParse(_installmentController.text) ?? 0;
 
     if (requestedAmount <= 0) {
-      _showErrorSnackBar('লোনের পরিমাণ ০ এর বেশি হতে হবে');
+      _showErrorSnackBar(context.l10n.loanAmountMustBeGreaterThan);
       return;
     }
     if (_selectedProduct!.minAmount > 0 && requestedAmount < _selectedProduct!.minAmount) {
-      _showErrorSnackBar('সর্বনিম্ন লোনের পরিমাণ ${CurrencyFormatter.simple(_selectedProduct!.minAmount)}');
+      _showErrorSnackBar(context.l10n.minimumLoanAmountIsValue(CurrencyFormatter.simple(_selectedProduct!.minAmount)));
       return;
     }
     if (_selectedProduct!.maxAmount > 0 && requestedAmount > _selectedProduct!.maxAmount) {
-      _showErrorSnackBar('সর্বোচ্চ লোনের পরিমাণ ${CurrencyFormatter.simple(_selectedProduct!.maxAmount)}');
+      _showErrorSnackBar(context.l10n.maximumLoanAmountIsValue(CurrencyFormatter.simple(_selectedProduct!.maxAmount)));
       return;
     }
     if (requestedTerm < _selectedProduct!.minTerm || requestedTerm > _selectedProduct!.maxTerm) {
-      _showErrorSnackBar('কিস্তির সংখ্যা ${_selectedProduct!.minTerm} থেকে ${_selectedProduct!.maxTerm} এর মধ্যে হতে হবে');
+      _showErrorSnackBar(context.l10n.numberOfInstallmentsMustBeBetween(_selectedProduct!.minTerm, _selectedProduct!.maxTerm));
       return;
     }
     if (requestedInstallment <= 0) {
-      _showErrorSnackBar('অনুগ্রহ করে সঠিক কিস্তির পরিমাণ লিখুন');
+      _showErrorSnackBar(context.l10n.pleaseEnterAValidInstallmentAmount2);
       return;
     }
 
@@ -435,11 +437,11 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                 const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text('লোন $loanNo ($appNo) সফলভাবে অনুমোদিত ও বিতরণ করা হয়েছে!'),
+                  child: Text(context.l10n.loanLoannoAppnoApprovedAndDisbursed(loanNo, appNo)),
                 ),
               ],
             ),
-            backgroundColor: const Color(0xFF059669),
+            backgroundColor: context.palette.emerald600,
             duration: const Duration(seconds: 4),
             behavior: SnackBarBehavior.floating,
           ),
@@ -454,7 +456,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
       }
     } catch (e) {
       if (mounted) {
-        _showErrorSnackBar('আবেদন সম্পন্ন করা যায়নি: $e');
+        _showErrorSnackBar(context.l10n.couldNotCompleteTheApplicationE(e));
       }
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -471,7 +473,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
             Expanded(child: Text(message)),
           ],
         ),
-        backgroundColor: const Color(0xFFDC2626),
+        backgroundColor: context.palette.red600,
       ),
     );
   }
@@ -479,12 +481,12 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.slate50,
       drawer: const AppDrawer(),
       appBar: AppBar(
         leading: const BackButton(),
-        title: const Text(
-          'নতুন লোন আবেদন ও বিতরণ',
+        title: Text(
+          context.l10n.newLoanApplicationDisbursement,
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         elevation: 0,
@@ -492,7 +494,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
           Builder(
             builder: (ctx) => IconButton(
               icon: const Icon(Icons.menu_rounded),
-              tooltip: 'মেনু',
+              tooltip: context.l10n.menu,
               onPressed: () => Scaffold.of(ctx).openDrawer(),
             ),
           ),
@@ -547,8 +549,8 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                     )
-                  : const Text(
-                      'লোন তৈরি ও বিতরণ করুন',
+                  : Text(
+                      context.l10n.createDisburseLoan,
                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                     ),
             ),
@@ -565,9 +567,9 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -582,11 +584,11 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.person_outline_rounded, color: Color(0xFF2563EB), size: 18),
+              Icon(Icons.person_outline_rounded, color: context.palette.blue600, size: 18),
               const SizedBox(width: 8),
-              const Text(
-                'সদস্য তথ্য *',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+              Text(
+                context.l10n.memberInformation2,
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.slate900),
               ),
               const Spacer(),
               if (hasSelectedMember)
@@ -603,7 +605,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  child: const Text('পরিবর্তন', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  child: Text(context.l10n.change, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 ),
             ],
           ),
@@ -613,9 +615,9 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
+                color: context.palette.blue50,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFBFDBFE)),
+                border: Border.all(color: context.palette.blue200),
               ),
               child: Row(
                 children: [
@@ -632,17 +634,17 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                       children: [
                         Text(
                           _selectedMemberName,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1E40AF)),
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: context.palette.blue800),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'সদস্য নং: $_selectedMemberNo${_selectedMemberPhone != null ? ' • $_selectedMemberPhone' : ''}',
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF3B82F6)),
+                          context.l10n.memberNoSelectedmembernoValue(_selectedMemberNo, _selectedMemberPhone != null ? ' • $_selectedMemberPhone' : ''),
+                          style: TextStyle(fontSize: 11, color: context.palette.blue500),
                         ),
                       ],
                     ),
                   ),
-                  const Icon(Icons.check_circle_rounded, color: Color(0xFF2563EB), size: 20),
+                  Icon(Icons.check_circle_rounded, color: context.palette.blue600, size: 20),
                 ],
               ),
             ),
@@ -650,9 +652,9 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
             TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: 'নাম, মোবাইল নম্বর বা সদস্য নম্বর দিয়ে খুঁজুন...',
-                hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
-                prefixIcon: const Icon(Icons.search_rounded, size: 20, color: Color(0xFF64748B)),
+                hintText: context.l10n.searchByNameMobileOrMember,
+                hintStyle: TextStyle(color: context.palette.grey400, fontSize: 13),
+                prefixIcon: Icon(Icons.search_rounded, size: 20, color: context.palette.slate500),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.clear_rounded, size: 16),
@@ -663,9 +665,9 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                       )
                     : null,
                 filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                fillColor: context.palette.slate50,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.grey300)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.grey300)),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               ),
               onChanged: (v) {
@@ -687,30 +689,30 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                 ),
                 error: (e, _) => Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text('ত্রুটি: $e', style: const TextStyle(color: Colors.red, fontSize: 12)),
+                  child: Text(context.l10n.errorE(e), style: const TextStyle(color: Colors.red, fontSize: 12)),
                 ),
                 data: (members) {
                   if (members.isEmpty) {
-                    return const Padding(
+                    return Padding(
                       padding: EdgeInsets.symmetric(vertical: 10),
-                      child: Text('কোনো সক্রিয় সদস্য মেলেনি', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                      child: Text(context.l10n.noActiveMembersFound, style: TextStyle(color: Colors.grey, fontSize: 12)),
                     );
                   }
                   return Container(
                     margin: const EdgeInsets.only(top: 8),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.palette.surface,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.grey.shade200),
+                      border: Border.all(color: context.palette.grey200),
                     ),
                     child: ListView.separated(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: members.take(5).length,
-                      separatorBuilder: (context, index) => Divider(height: 1, color: Colors.grey.shade100),
+                      separatorBuilder: (context, index) => Divider(height: 1, color: context.palette.grey100),
                       itemBuilder: (context, index) {
                         final m = members[index];
-                        final mName = m['name'] ?? 'অজ্ঞাত';
+                        final mName = m['name'] ?? context.l10n.unknown;
                         final mNo = m['member_no'] ?? '';
                         final mPhone = m['mobile'] ?? '';
 
@@ -718,7 +720,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                           dense: true,
                           leading: MemberAvatar(name: mName, photoUrl: m['photo_url'] ?? m['photo_path'], radius: 16, fontSize: 12),
                           title: Text(mName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                          subtitle: Text('$mNo${mPhone.isNotEmpty ? ' • $mPhone' : ''}', style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                          subtitle: Text('$mNo${mPhone.isNotEmpty ? ' • $mPhone' : ''}', style: TextStyle(fontSize: 11, color: context.palette.grey600)),
                           trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: Colors.grey),
                           onTap: () {
                             setState(() {
@@ -749,9 +751,9 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -764,13 +766,13 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.category_outlined, color: Color(0xFF2563EB), size: 18),
+              Icon(Icons.category_outlined, color: context.palette.blue600, size: 18),
               SizedBox(width: 8),
               Text(
-                'লোন প্রোডাক্ট স্কিম *',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                context.l10n.loanProductScheme,
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.slate900),
               ),
             ],
           ),
@@ -782,29 +784,29 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                 child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
               ),
             ),
-            error: (e, _) => Text('প্রোডাক্ট লোড করা যায়নি: $e', style: const TextStyle(color: Colors.red, fontSize: 12)),
+            error: (e, _) => Text(context.l10n.couldNotLoadProductsE(e), style: const TextStyle(color: Colors.red, fontSize: 12)),
             data: (products) {
               if (products.isEmpty) {
-                return const Text('কোনো সক্রিয় লোন প্রোডাক্ট পাওয়া যায়নি।', style: TextStyle(color: Colors.grey, fontSize: 12));
+                return Text(context.l10n.noActiveLoanProductsFound, style: TextStyle(color: Colors.grey, fontSize: 12));
               }
 
               return DropdownButtonFormField<LoanProduct>(
                 isExpanded: true,
                 initialValue: _selectedProduct,
                 decoration: InputDecoration(
-                  labelText: 'প্রোডাক্ট নির্বাচন করুন',
-                  hintText: 'লোন স্কিম বাছুন',
+                  labelText: context.l10n.selectProduct,
+                  hintText: context.l10n.chooseALoanScheme,
                   filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5)),
+                  fillColor: context.palette.slate50,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.grey300)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.grey300)),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.blue600, width: 1.5)),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
                 items: products.map((p) {
-                  final freqBn = p.frequency == 'daily' ? 'দৈনিক' : (p.frequency == 'weekly' ? 'সাপ্তাহিক' : 'মাসিক');
+                  final freqBn = p.frequency == 'daily' ? context.l10n.daily : (p.frequency == 'weekly' ? context.l10n.weekly : context.l10n.monthly);
                   final interestDisplay = p.interestMode == 'fixed'
-                      ? '৳${p.fixedInterestAmount.toStringAsFixed(0)} ফিক্সড'
+                      ? context.l10n.valueFixed(p.fixedInterestAmount.toStringAsFixed(0))
                       : '${p.interestRate.toStringAsFixed(1)}%';
                   final label = p.name.contains(freqBn)
                       ? '${p.name} ($interestDisplay)'
@@ -813,13 +815,13 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                     value: p,
                     child: Text(
                       label,
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.palette.slate900),
                       overflow: TextOverflow.ellipsis,
                     ),
                   );
                 }).toList(),
                 onChanged: _onProductSelected,
-                validator: (v) => v == null ? 'অনুগ্রহ করে লোন প্রোডাক্ট নির্বাচন করুন' : null,
+                validator: (v) => v == null ? context.l10n.pleaseSelectALoanProduct3 : null,
               );
             },
           ),
@@ -829,9 +831,9 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: context.palette.slate50,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: context.palette.slate200),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -843,12 +845,12 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                       _buildProductTag(
                         icon: _selectedProduct!.interestMode == 'fixed' ? Icons.monetization_on_outlined : Icons.percent_rounded,
                         text: _selectedProduct!.interestMode == 'fixed'
-                            ? '৳${CurrencyFormatter.simple(_selectedProduct!.fixedInterestAmount)} (ফিক্সড)'
+                            ? context.l10n.valueFixed2(CurrencyFormatter.simple(_selectedProduct!.fixedInterestAmount))
                             : '${_selectedProduct!.interestRate}% (${_selectedProduct!.interestType == 'flat' ? 'ফ্ল্যাট' : 'হ্রাসমান'})',
                       ),
                       _buildProductTag(
                         icon: Icons.repeat_rounded,
-                        text: '${_selectedProduct!.frequency == 'daily' ? 'দৈনিক' : (_selectedProduct!.frequency == 'weekly' ? 'সাপ্তাহিক' : 'মাসিক')} (${_selectedProduct!.minTerm}-${_selectedProduct!.maxTerm} কিস্তি)',
+                        text: context.l10n.valueValue2Value3Installments(_selectedProduct!.frequency == 'daily' ? context.l10n.daily : (_selectedProduct!.frequency == 'weekly' ? context.l10n.weekly : context.l10n.monthly), _selectedProduct!.minTerm, _selectedProduct!.maxTerm),
                       ),
                       if (_selectedProduct!.minAmount > 0 || _selectedProduct!.maxAmount > 0)
                         _buildProductTag(
@@ -861,7 +863,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                     const SizedBox(height: 6),
                     Text(
                       _selectedProduct!.description!,
-                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                      style: TextStyle(fontSize: 11, color: context.palette.grey600),
                     ),
                   ],
                 ],
@@ -881,7 +883,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
     final term = int.tryParse(_termController.text) ?? 0;
     final rate = double.tryParse(_interestRateController.text) ?? _selectedProduct?.interestRate ?? 0.0;
     final frequency = _selectedProduct?.frequency ?? 'monthly';
-    final freqLabel = frequency == 'daily' ? 'দিন' : (frequency == 'weekly' ? 'সপ্তাহ' : 'মাস');
+    final freqLabel = frequency == 'daily' ? context.l10n.day : (frequency == 'weekly' ? context.l10n.week : context.l10n.month);
 
     final manualInstallment = double.tryParse(_installmentController.text) ?? 0.0;
     double totalRepayable = 0.0;
@@ -909,9 +911,9 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -924,13 +926,13 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.calculate_outlined, color: Color(0xFF2563EB), size: 18),
+              Icon(Icons.calculate_outlined, color: context.palette.blue600, size: 18),
               SizedBox(width: 8),
               Text(
-                'লোনের পরিমাণ ও মুনাফার হিসাব *',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                context.l10n.loanAmountProfitCalculation,
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.slate900),
               ),
             ],
           ),
@@ -940,9 +942,9 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'মুনাফা / সুদের ধরণ (Interest Type) *',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              Text(
+                context.l10n.profitInterestType,
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.palette.slate700),
               ),
               const SizedBox(height: 6),
               Row(
@@ -959,24 +961,24 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         decoration: BoxDecoration(
-                          color: _interestMode == 'percentage' ? const Color(0xFFEFF6FF) : const Color(0xFFF8FAFC),
+                          color: _interestMode == 'percentage' ? context.palette.blue50 : context.palette.slate50,
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: _interestMode == 'percentage' ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+                            color: _interestMode == 'percentage' ? context.palette.blue600 : context.palette.slate300,
                             width: _interestMode == 'percentage' ? 1.5 : 1,
                           ),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.percent_rounded, size: 16, color: _interestMode == 'percentage' ? const Color(0xFF2563EB) : const Color(0xFF64748B)),
+                            Icon(Icons.percent_rounded, size: 16, color: _interestMode == 'percentage' ? context.palette.blue600 : context.palette.slate500),
                             const SizedBox(width: 6),
                             Text(
-                              'শতকরা (%)',
+                              context.l10n.percentage,
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
-                                color: _interestMode == 'percentage' ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                                color: _interestMode == 'percentage' ? context.palette.blue600 : context.palette.slate500,
                               ),
                             ),
                           ],
@@ -997,24 +999,24 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         decoration: BoxDecoration(
-                          color: _interestMode == 'fixed' ? const Color(0xFFEFF6FF) : const Color(0xFFF8FAFC),
+                          color: _interestMode == 'fixed' ? context.palette.blue50 : context.palette.slate50,
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: _interestMode == 'fixed' ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+                            color: _interestMode == 'fixed' ? context.palette.blue600 : context.palette.slate300,
                             width: _interestMode == 'fixed' ? 1.5 : 1,
                           ),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.monetization_on_outlined, size: 16, color: _interestMode == 'fixed' ? const Color(0xFF2563EB) : const Color(0xFF64748B)),
+                            Icon(Icons.monetization_on_outlined, size: 16, color: _interestMode == 'fixed' ? context.palette.blue600 : context.palette.slate500),
                             const SizedBox(width: 6),
                             Text(
-                              'নির্দিষ্ট টাকা (৳)',
+                              context.l10n.fixedAmount2,
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
-                                color: _interestMode == 'fixed' ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                                color: _interestMode == 'fixed' ? context.palette.blue600 : context.palette.slate500,
                               ),
                             ),
                           ],
@@ -1030,14 +1032,14 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                   controller: _interestRateController,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
-                    labelText: 'সুদের হার (%) *',
-                    hintText: 'যেমন: 10.0',
+                    labelText: context.l10n.interestRate2,
+                    hintText: context.l10n.eG100,
                     suffixText: '%',
                     filled: true,
-                    fillColor: const Color(0xFFF8FAFC),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5)),
+                    fillColor: context.palette.slate50,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.grey300)),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.grey300)),
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.blue600, width: 1.5)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   ),
                 )
@@ -1046,14 +1048,14 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                   controller: _fixedInterestController,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
-                    labelText: 'নির্দিষ্ট সুদের পরিমাণ (৳) *',
-                    hintText: 'যেমন: 500.00',
+                    labelText: context.l10n.fixedInterestAmount,
+                    hintText: context.l10n.eG50000,
                     prefixText: '৳ ',
                     filled: true,
-                    fillColor: const Color(0xFFF8FAFC),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5)),
+                    fillColor: context.palette.slate50,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.grey300)),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.grey300)),
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.blue600, width: 1.5)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   ),
                 ),
@@ -1071,20 +1073,20 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                   decoration: InputDecoration(
-                    labelText: 'কাঙ্ক্ষিত লোনের পরিমাণ *',
+                    labelText: context.l10n.requestedLoanAmount,
                     hintText: '0.00',
                     prefixText: '৳ ',
                     filled: true,
-                    fillColor: const Color(0xFFF8FAFC),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5)),
+                    fillColor: context.palette.slate50,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.grey300)),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.grey300)),
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.blue600, width: 1.5)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   ),
                   validator: (v) {
-                    if (v == null || v.trim().isEmpty) return 'পরিমাণ আবশ্যক';
+                    if (v == null || v.trim().isEmpty) return context.l10n.amountIsRequired;
                     final val = double.tryParse(v);
-                    if (val == null || val <= 0) return 'সঠিক পরিমাণ লিখুন';
+                    if (val == null || val <= 0) return context.l10n.enterAValidAmount;
                     return null;
                   },
                 ),
@@ -1097,19 +1099,19 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                   keyboardType: TextInputType.number,
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                   decoration: InputDecoration(
-                    labelText: 'মেয়াদ (কিস্তি) *',
-                    hintText: 'যেমন: ১২',
+                    labelText: context.l10n.termInstallments,
+                    hintText: context.l10n.eG12,
                     filled: true,
-                    fillColor: const Color(0xFFF8FAFC),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5)),
+                    fillColor: context.palette.slate50,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.grey300)),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.grey300)),
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.blue600, width: 1.5)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   ),
                   validator: (v) {
-                    if (v == null || v.trim().isEmpty) return 'কিস্তি আবশ্যক';
+                    if (v == null || v.trim().isEmpty) return context.l10n.installmentsAreRequired;
                     final val = int.tryParse(v);
-                    if (val == null || val <= 0) return 'সঠিক সংখ্যা লিখুন';
+                    if (val == null || val <= 0) return context.l10n.enterAValidNumber;
                     return null;
                   },
                 ),
@@ -1123,12 +1125,12 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
           TextFormField(
             controller: _installmentController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF1D4ED8)),
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.blue700),
             decoration: InputDecoration(
-              labelText: 'প্রতি কিস্তির পরিমাণ (ম্যানুয়াল নির্ধারণযোগ্য) *',
+              labelText: context.l10n.amountPerInstallmentCanBeSet,
               hintText: '0.00',
               prefixText: '৳ ',
-              prefixStyle: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8)),
+              prefixStyle: TextStyle(fontWeight: FontWeight.bold, color: context.palette.blue700),
               suffixIcon: _isInstallmentManuallyEdited
                   ? TextButton.icon(
                       onPressed: () {
@@ -1137,27 +1139,27 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                           _autoCalculateInstallment();
                         });
                       },
-                      icon: const Icon(Icons.refresh_rounded, size: 14, color: Color(0xFF2563EB)),
-                      label: const Text('স্বয়ংক্রিয়', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                      icon: Icon(Icons.refresh_rounded, size: 14, color: context.palette.blue600),
+                      label: Text(context.l10n.auto, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: context.palette.blue600)),
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                       ),
                     )
-                  : const Padding(
+                  : Padding(
                       padding: EdgeInsets.only(right: 12),
                       child: Tooltip(
-                        message: 'স্বয়ংক্রিয়ভাবে হিসাবকৃত',
-                        child: Icon(Icons.auto_awesome_rounded, size: 18, color: Color(0xFF2563EB)),
+                        message: context.l10n.calculatedAutomatically,
+                        child: Icon(Icons.auto_awesome_rounded, size: 18, color: context.palette.blue600),
                       ),
                     ),
               filled: true,
-              fillColor: const Color(0xFFEFF6FF),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFBFDBFE))),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFBFDBFE))),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5)),
+              fillColor: context.palette.blue50,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.blue200)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.blue200)),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.blue600, width: 1.5)),
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              helperText: 'ফিল্ড অফিসার চাইলে এই কিস্তির পরিমাণ ম্যানুয়ালি পরিবর্তন করতে পারেন',
-              helperStyle: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+              helperText: context.l10n.theFieldOfficerCanChangeThis,
+              helperStyle: TextStyle(fontSize: 11, color: context.palette.grey600),
             ),
             onChanged: (val) {
               setState(() {
@@ -1165,9 +1167,9 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
               });
             },
             validator: (v) {
-              if (v == null || v.trim().isEmpty) return 'কিস্তির পরিমাণ আবশ্যক';
+              if (v == null || v.trim().isEmpty) return context.l10n.installmentAmountIsRequired;
               final val = double.tryParse(v);
-              if (val == null || val <= 0) return 'সঠিক কিস্তির পরিমাণ লিখুন';
+              if (val == null || val <= 0) return context.l10n.enterAValidInstallmentAmount;
               return null;
             },
           ),
@@ -1185,7 +1187,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
               borderRadius: BorderRadius.circular(14),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF1E3A8A).withValues(alpha: 0.2),
+                  color: context.palette.blue900.withValues(alpha: 0.2),
                   blurRadius: 8,
                   offset: const Offset(0, 3),
                 ),
@@ -1197,7 +1199,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('মোট পরিশোধযোগ্য টাকা', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                    Text(context.l10n.totalRepayable, style: TextStyle(color: Colors.white70, fontSize: 12)),
                     Text(
                       CurrencyFormatter.simple(totalRepayable),
                       style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900),
@@ -1213,8 +1215,8 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                       children: [
                         Text(
                           _interestMode == 'fixed'
-                              ? 'নির্দিষ্ট মুনাফা / সুদ (ফিক্সড)'
-                              : 'মুনাফা / সুদ (${_interestRateController.text.isNotEmpty ? _interestRateController.text : rate}%)',
+                              ? context.l10n.fixedProfitInterest
+                              : context.l10n.profitInterestValue(_interestRateController.text.isNotEmpty ? _interestRateController.text : rate),
                           style: const TextStyle(color: Colors.white60, fontSize: 10),
                         ),
                         const SizedBox(height: 2),
@@ -1227,11 +1229,11 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text('প্রতি $freqLabel কিস্তির পরিমাণ', style: const TextStyle(color: Colors.white60, fontSize: 10)),
+                        Text(context.l10n.installmentAmountPerFreqlabel(freqLabel), style: const TextStyle(color: Colors.white60, fontSize: 10)),
                         const SizedBox(height: 2),
                         Text(
                           CurrencyFormatter.simple(finalInstallment),
-                          style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 13, fontWeight: FontWeight.w900),
+                          style: TextStyle(color: context.palette.emerald300, fontSize: 13, fontWeight: FontWeight.w900),
                         ),
                       ],
                     ),
@@ -1248,9 +1250,9 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
   Widget _buildDisbursementSection() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -1263,13 +1265,13 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.calendar_month_outlined, color: Color(0xFF2563EB), size: 18),
+              Icon(Icons.calendar_month_outlined, color: context.palette.blue600, size: 18),
               SizedBox(width: 8),
               Text(
-                'তারিখ ও পেমেন্ট মাধ্যম *',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                context.l10n.datesPaymentMethod,
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.slate900),
               ),
             ],
           ),
@@ -1278,7 +1280,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
             children: [
               Expanded(
                 child: _buildDatePicker(
-                  label: 'আবেদনের তারিখ',
+                  label: context.l10n.applicationDate2,
                   date: _applicationDate,
                   onChanged: (d) => setState(() => _applicationDate = d),
                 ),
@@ -1286,7 +1288,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: _buildDatePicker(
-                  label: 'বিতরণের তারিখ',
+                  label: context.l10n.disbursementDate,
                   date: _disbursementDate,
                   onChanged: (d) => setState(() => _disbursementDate = d),
                 ),
@@ -1295,7 +1297,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
           ),
           const SizedBox(height: 10),
           _buildDatePicker(
-            label: 'প্রথম কিস্তির তারিখ',
+            label: context.l10n.firstInstallmentDate,
             date: _firstDueDate,
             onChanged: (d) => setState(() => _firstDueDate = d),
           ),
@@ -1304,20 +1306,20 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
             isExpanded: true,
             initialValue: _paymentMethod,
             decoration: InputDecoration(
-              labelText: 'পেমেন্ট মাধ্যম *',
+              labelText: context.l10n.paymentMethod2,
               filled: true,
-              fillColor: const Color(0xFFF8FAFC),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5)),
+              fillColor: context.palette.slate50,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.grey300)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.grey300)),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.blue600, width: 1.5)),
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             ),
-            items: const [
-              DropdownMenuItem(value: 'cash', child: Text('নগদ (Cash)')),
-              DropdownMenuItem(value: 'bank', child: Text('ব্যাংক ট্রান্সফার')),
-              DropdownMenuItem(value: 'bkash', child: Text('বিকাশ (bKash)')),
-              DropdownMenuItem(value: 'nagad', child: Text('নগদ (Nagad)')),
-              DropdownMenuItem(value: 'other', child: Text('অন্যান্য')),
+            items: [
+              DropdownMenuItem(value: 'cash', child: Text(context.l10n.cash2)),
+              DropdownMenuItem(value: 'bank', child: Text(context.l10n.bankTransfer)),
+              DropdownMenuItem(value: 'bkash', child: Text(context.l10n.bkash)),
+              DropdownMenuItem(value: 'nagad', child: Text(context.l10n.nagad)),
+              DropdownMenuItem(value: 'other', child: Text(context.l10n.other)),
             ],
             onChanged: (v) => setState(() => _paymentMethod = v ?? 'cash'),
           ),
@@ -1336,9 +1338,9 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
   Widget _buildGuarantorsSection() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -1353,12 +1355,12 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.people_outline_rounded, color: Color(0xFF2563EB), size: 18),
+              Icon(Icons.people_outline_rounded, color: context.palette.blue600, size: 18),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'জামিনদারগণ (ঐচ্ছিক)',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                  context.l10n.guarantorsOptional,
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.slate900),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -1366,7 +1368,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                 TextButton.icon(
                   onPressed: _addGuarantor,
                   icon: const Icon(Icons.add_circle_outline_rounded, size: 14),
-                  label: const Text('যোগ করুন', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  label: Text(context.l10n.add2, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   style: TextButton.styleFrom(
                     padding: EdgeInsets.zero,
                     minimumSize: Size.zero,
@@ -1378,8 +1380,8 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
           if (_guarantors.isEmpty) ...[
             const SizedBox(height: 8),
             Text(
-              'এখনও কোনো জামিনদার যোগ করা হয়নি। প্রয়োজনে "জামিনদার যোগ করুন" বোতামে ট্যাপ করুন।',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+              context.l10n.noGuarantorsAddedYetTapAdd,
+              style: TextStyle(fontSize: 12, color: context.palette.grey500),
             ),
           ],
           for (int i = 0; i < _guarantors.length; i++) ...[
@@ -1387,9 +1389,9 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: context.palette.slate50,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: context.palette.slate200),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1398,15 +1400,15 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'জামিনদার #${i + 1}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF1E3A8A)),
+                        context.l10n.guarantorValue(i + 1),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: context.palette.blue900),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 16, color: Color(0xFFDC2626)),
+                        icon: Icon(Icons.close_rounded, size: 16, color: context.palette.red600),
                         onPressed: () => _removeGuarantor(i),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
-                        tooltip: 'মুছুন',
+                        tooltip: context.l10n.remove,
                       ),
                     ],
                   ),
@@ -1417,7 +1419,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                         child: TextFormField(
                           controller: _guarantors[i].name,
                           style: const TextStyle(fontSize: 12),
-                          decoration: _inputDeco('পূর্ণ নাম *', 'জামিনদারের নাম'),
+                          decoration: _inputDeco(context.l10n.fullName2, context.l10n.guarantorSName),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -1425,7 +1427,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                         child: TextFormField(
                           controller: _guarantors[i].relation,
                           style: const TextStyle(fontSize: 12),
-                          decoration: _inputDeco('সম্পর্ক', 'যেমন: ভাই, চাচা, প্রতিবেশী'),
+                          decoration: _inputDeco(context.l10n.relationship, context.l10n.eGBrotherUncleNeighbour),
                         ),
                       ),
                     ],
@@ -1438,7 +1440,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                           controller: _guarantors[i].mobile,
                           keyboardType: TextInputType.phone,
                           style: const TextStyle(fontSize: 12),
-                          decoration: _inputDeco('মোবাইল নম্বর', '০১XXXXXXXXX'),
+                          decoration: _inputDeco(context.l10n.mobileNumber2, context.l10n.n01xxxxxxxxx),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -1446,7 +1448,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                         child: TextFormField(
                           controller: _guarantors[i].nid,
                           style: const TextStyle(fontSize: 12),
-                          decoration: _inputDeco('জাতীয় পরিচয়পত্র (NID)', 'NID নম্বর'),
+                          decoration: _inputDeco(context.l10n.nationalIdNid, context.l10n.nidNumber2),
                         ),
                       ),
                     ],
@@ -1463,9 +1465,9 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
   Widget _buildDocumentsSection() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -1480,12 +1482,12 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.attach_file_rounded, color: Color(0xFF2563EB), size: 18),
+              Icon(Icons.attach_file_rounded, color: context.palette.blue600, size: 18),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'লোন ডকুমেন্টস (ঐচ্ছিক)',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                  context.l10n.loanDocumentsOptional,
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.slate900),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -1493,7 +1495,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                 TextButton.icon(
                   onPressed: _addDocument,
                   icon: const Icon(Icons.add_circle_outline_rounded, size: 14),
-                  label: const Text('যোগ করুন', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  label: Text(context.l10n.add2, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   style: TextButton.styleFrom(
                     padding: EdgeInsets.zero,
                     minimumSize: Size.zero,
@@ -1505,8 +1507,8 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
           if (_documents.isEmpty) ...[
             const SizedBox(height: 8),
             Text(
-              'এখনও কোনো ফাইল যুক্ত করা হয়নি। NID, চুক্তিপত্র, বা বিলের ছবি আপলোড করতে "ডকুমেন্ট যোগ করুন" চাপুন।',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+              context.l10n.noFilesAttachedYetTapAdd,
+              style: TextStyle(fontSize: 12, color: context.palette.grey500),
             ),
           ],
           for (int i = 0; i < _documents.length; i++) ...[
@@ -1514,9 +1516,9 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: context.palette.slate50,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: context.palette.slate200),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1524,16 +1526,16 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                   Row(
                     children: [
                       Text(
-                        'ডকুমেন্ট #${i + 1}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF1E3A8A)),
+                        context.l10n.documentValue(i + 1),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: context.palette.blue900),
                       ),
                       const Spacer(),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 16, color: Color(0xFFDC2626)),
+                        icon: Icon(Icons.close_rounded, size: 16, color: context.palette.red600),
                         onPressed: () => _removeDocument(i),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
-                        tooltip: 'মুছুন',
+                        tooltip: context.l10n.remove,
                       ),
                     ],
                   ),
@@ -1541,14 +1543,14 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                   DropdownButtonFormField<String>(
                     isExpanded: true,
                     initialValue: _documents[i].type,
-                    decoration: _inputDeco('ডকুমেন্টের ধরণ', 'নির্বাচন করুন'),
-                    items: const [
-                      DropdownMenuItem(value: 'nid', child: Text('জাতীয় পরিচয়পত্র (NID)')),
-                      DropdownMenuItem(value: 'utility_bill', child: Text('বিদ্যুৎ / ইউটিলিটি বিল')),
-                      DropdownMenuItem(value: 'agreement', child: Text('লোন চুক্তিপত্র / স্ট্যাম্প')),
-                      DropdownMenuItem(value: 'income_proof', child: Text('আয়ের প্রমাণপত্র')),
-                      DropdownMenuItem(value: 'guarantor_doc', child: Text('জামিনদারের ডকুমেন্ট')),
-                      DropdownMenuItem(value: 'other', child: Text('অন্যান্য')),
+                    decoration: _inputDeco(context.l10n.documentType, context.l10n.select),
+                    items: [
+                      DropdownMenuItem(value: 'nid', child: Text(context.l10n.nationalIdNid)),
+                      DropdownMenuItem(value: 'utility_bill', child: Text(context.l10n.electricityUtilityBill)),
+                      DropdownMenuItem(value: 'agreement', child: Text(context.l10n.loanAgreementStampPaper)),
+                      DropdownMenuItem(value: 'income_proof', child: Text(context.l10n.proofOfIncome)),
+                      DropdownMenuItem(value: 'guarantor_doc', child: Text(context.l10n.guarantorDocument)),
+                      DropdownMenuItem(value: 'other', child: Text(context.l10n.other)),
                     ],
                     onChanged: (v) => setState(() => _documents[i].type = v ?? 'other'),
                   ),
@@ -1556,7 +1558,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                   TextFormField(
                     controller: _documents[i].title,
                     style: const TextStyle(fontSize: 12),
-                    decoration: _inputDeco('ডকুমেন্টের শিরোনাম (ঐচ্ছিক)', 'যেমন: আবেদনকারীর এনআইডি সামনের অংশ'),
+                    decoration: _inputDeco(context.l10n.documentTitleOptional, context.l10n.eGFrontSideOfApplicant),
                   ),
                   const SizedBox(height: 10),
                   // File picker preview
@@ -1566,10 +1568,10 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.palette.surface,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: _documents[i].file != null ? const Color(0xFF10B981) : const Color(0xFFCBD5E1),
+                          color: _documents[i].file != null ? context.palette.emerald500 : context.palette.slate300,
                           style: BorderStyle.solid,
                         ),
                       ),
@@ -1583,7 +1585,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                                 width: 36,
                                 height: 36,
                                 fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => const Icon(Icons.description_rounded, size: 24, color: Color(0xFF059669)),
+                                errorBuilder: (context, error, stackTrace) => Icon(Icons.description_rounded, size: 24, color: context.palette.emerald600),
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -1593,25 +1595,25 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                                 children: [
                                   Text(
                                     _documents[i].file!.name,
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.palette.slate900),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                  const Text('ফাইল যুক্ত হয়েছে • পরিবর্তন করতে ট্যাপ করুন', style: TextStyle(fontSize: 10, color: Color(0xFF059669))),
+                                  Text(context.l10n.fileAttachedTapToChange, style: TextStyle(fontSize: 10, color: context.palette.emerald600)),
                                 ],
                               ),
                             ),
-                            const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 20),
+                            Icon(Icons.check_circle_rounded, color: context.palette.emerald500, size: 20),
                           ] else ...[
-                            const Icon(Icons.cloud_upload_outlined, color: Color(0xFF2563EB), size: 22),
+                            Icon(Icons.cloud_upload_outlined, color: context.palette.blue600, size: 22),
                             const SizedBox(width: 10),
-                            const Expanded(
+                            Expanded(
                               child: Text(
-                                'ডকুমেন্টের ছবি তুলতে বা ফাইল নির্বাচন করতে ট্যাপ করুন',
-                                style: TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                                context.l10n.tapToTakeAPhotoOr,
+                                style: TextStyle(fontSize: 12, color: context.palette.slate500, fontWeight: FontWeight.w500),
                               ),
                             ),
-                            const Icon(Icons.add_a_photo_outlined, size: 18, color: Color(0xFF2563EB)),
+                            Icon(Icons.add_a_photo_outlined, size: 18, color: context.palette.blue600),
                           ],
                         ],
                       ),
@@ -1636,12 +1638,12 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
     return InputDecoration(
       labelText: label,
       hintText: hint,
-      hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 12),
+      hintStyle: TextStyle(color: context.palette.grey400, fontSize: 12),
       filled: true,
-      fillColor: Colors.white,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5)),
+      fillColor: context.palette.surface,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: context.palette.grey300)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: context.palette.grey300)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: context.palette.blue600, width: 1.5)),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     );
   }

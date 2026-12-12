@@ -31,7 +31,8 @@ class AppErrorWidget extends StatelessWidget {
     final isNetwork = displayMessage.contains('ইন্টারনেট') ||
         displayMessage.contains('নেটওয়ার্ক') ||
         displayMessage.contains('সংযোগ') ||
-        displayMessage.contains('Timeout');
+        displayMessage.contains('Timeout') ||
+        RegExp('internet|network|connection|timed out', caseSensitive: false).hasMatch(displayMessage);
 
     return Center(
       child: Padding(

@@ -171,10 +171,13 @@ class AppTheme {
     final scheme = ColorScheme.fromSeed(
       seedColor: AppColors.primary,
       brightness: Brightness.dark,
+      // Match AppPalette's dark surfaces (slate) so themed and palette colours agree.
+      surface: const Color(0xFF1E293B),
     );
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
+      scaffoldBackgroundColor: const Color(0xFF0F172A),
       extensions: const [AppSemanticColors.dark],
       appBarTheme: const AppBarTheme(
         centerTitle: true,

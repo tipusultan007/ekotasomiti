@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/offline/sync_service.dart';
 import 'pending_sync_sheet.dart';
 import '../../app.dart';
+import '../../l10n/l10n.dart';
+import '../../core/theme/app_palette.dart';
 
 class GlobalOfflineWrapper extends ConsumerWidget {
   final Widget child;
@@ -27,10 +29,10 @@ class GlobalOfflineWrapper extends ConsumerWidget {
         children: [
           Material(
             color: isOffline
-                ? const Color(0xFFDC2626) // Deep red alert
+                ? context.palette.red600 // Deep red alert
                 : isSyncing
-                    ? const Color(0xFF2563EB) // Blue syncing
-                    : const Color(0xFF059669), // Green queued
+                    ? context.palette.blue600 // Blue syncing
+                    : context.palette.emerald600, // Green queued
             elevation: 3,
             child: SafeArea(
               bottom: false,
@@ -84,11 +86,11 @@ class GlobalOfflineWrapper extends ConsumerWidget {
               child: Text(
                 isOffline
                     ? (pendingCount > 0
-                        ? 'অফলাইন মোড • ইন্টারনেট সংযোগ নেই ($pendingCount টি ডাটা জমা • অটো সিঙ্ক হবে)'
-                        : 'অফলাইন মোড • সার্ভারের সাথে ইন্টারনেট সংযোগ নেই')
+                        ? context.l10n.offlineModeNoInternetPendingcountSaved(pendingCount)
+                        : context.l10n.offlineModeNoInternetConnectionTo)
                     : isSyncing
-                        ? 'সার্ভারে ডাটা অটো সিঙ্ক হচ্ছে... ($pendingCount টি বাকি)'
-                        : '$pendingCount টি অফলাইন ডাটা দ্রুত অটো সিঙ্ক হচ্ছে...',
+                        ? context.l10n.syncingDataToTheServerPendingcount(pendingCount)
+                        : context.l10n.syncingPendingcountOfflineItems(pendingCount),
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 12,
@@ -107,17 +109,17 @@ class GlobalOfflineWrapper extends ConsumerWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
+                    color: context.palette.surface.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(color: Colors.white.withValues(alpha: 0.4), width: 1),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.refresh_rounded, size: 12, color: Colors.white),
                       SizedBox(width: 4),
                       Text(
-                        'রিট্রাই',
+                        context.l10n.retry2,
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 11,
@@ -132,11 +134,11 @@ class GlobalOfflineWrapper extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.25),
+                  color: context.palette.surface.withValues(alpha: 0.25),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  '$pendingCount টি',
+                  context.l10n.pendingcount(pendingCount),
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 11,

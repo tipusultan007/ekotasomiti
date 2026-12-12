@@ -16,7 +16,8 @@ import '../../shared/widgets/connectivity_banner.dart';
 import '../../shared/widgets/app_drawer.dart';
 import '../../shared/widgets/app_bottom_nav.dart';
 import 'loan_detail_screen.dart';
-import '../loan_application/loan_application_screen.dart';
+import '../loan_application/loan_application_screen.dart';
+import '../../core/theme/app_palette.dart';
 
 final loansProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, frequency) async {
   final api = ref.read(apiClientProvider);
@@ -67,19 +68,19 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
     final isBn = context.isBn;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.slate50,
       drawer: const AppDrawer(),
       appBar: AppBar(
         leading: const BackButton(),
         title: Text(
-          isBn ? 'ঋণ / লোন হিসাবসমূহ' : 'Loan Accounts',
+          context.l10n.loanAccounts,
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         elevation: 0,
         actions: [
           IconButton(
             icon: const Icon(Icons.post_add_rounded),
-            tooltip: isBn ? 'নতুন লোন আবেদন' : 'Apply for Loan',
+            tooltip: context.l10n.createLoan,
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const LoanApplicationScreen()),
@@ -89,7 +90,7 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
           Builder(
             builder: (ctx) => IconButton(
               icon: const Icon(Icons.menu_rounded),
-              tooltip: isBn ? 'মেনু' : 'Menu',
+              tooltip: context.l10n.menu,
               onPressed: () => Scaffold.of(ctx).openDrawer(),
             ),
           ),
@@ -99,9 +100,9 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.surface,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: context.palette.slate200),
             ),
             child: TabBar(
               controller: _tabController,
@@ -111,14 +112,14 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
               ),
               indicatorSize: TabBarIndicatorSize.tab,
               labelColor: Colors.white,
-              unselectedLabelColor: const Color(0xFF64748B),
+              unselectedLabelColor: context.palette.slate500,
               labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
               unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
               dividerColor: Colors.transparent,
               tabs: [
-                Tab(text: isBn ? 'দৈনিক কিস্তি' : 'Daily'),
-                Tab(text: isBn ? 'সাপ্তাহিক কিস্তি' : 'Weekly'),
-                Tab(text: isBn ? 'মাসিক কিস্তি' : 'Monthly'),
+                Tab(text: context.l10n.daily2),
+                Tab(text: context.l10n.weekly2),
+                Tab(text: context.l10n.monthly2),
               ],
             ),
           ),
@@ -133,9 +134,9 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
               children: [
                 Container(
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.palette.surface,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: context.palette.slate200),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.02),
@@ -148,9 +149,9 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
                     controller: _searchController,
                     onChanged: (v) => setState(() => _search = v.trim()),
                     decoration: InputDecoration(
-                      hintText: isBn ? 'লোন নম্বর, সদস্যের নাম বা মোবাইল দিয়ে খুঁজুন...' : 'Search by loan no, member name or phone...',
-                      hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
-                      prefixIcon: Icon(Icons.search_rounded, color: Colors.grey.shade500, size: 20),
+                      hintText: context.l10n.searchByLoanNoMemberName,
+                      hintStyle: TextStyle(color: context.palette.grey400, fontSize: 13),
+                      prefixIcon: Icon(Icons.search_rounded, color: context.palette.grey500, size: 20),
                       suffixIcon: _search.isNotEmpty
                           ? IconButton(
                               icon: const Icon(Icons.clear_rounded, size: 18),
@@ -168,11 +169,11 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    _buildFilterChip('all', isBn ? 'সকল লোন' : 'All Loans'),
+                    _buildFilterChip('all', context.l10n.allLoans),
                     const SizedBox(width: 8),
-                    _buildFilterChip('active', isBn ? 'চলমান' : 'Active'),
+                    _buildFilterChip('active', context.l10n.active),
                     const SizedBox(width: 8),
-                    _buildFilterChip('completed', isBn ? 'পরিশোধিত' : 'Closed / Settled'),
+                    _buildFilterChip('completed', context.l10n.closedSettled),
                   ],
                 ),
               ],
@@ -195,7 +196,7 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
         foregroundColor: Colors.white,
         icon: const Icon(Icons.monetization_on_rounded, size: 20),
         label: Text(
-          isBn ? 'নতুন লোন আবেদন' : 'Apply Loan',
+          context.l10n.applyLoan2,
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
         ),
         onPressed: () => Navigator.push(
@@ -215,10 +216,10 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0F172A) : Colors.white,
+          color: isSelected ? context.palette.slate900 : context.palette.surface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? const Color(0xFF0F172A) : Colors.grey.shade300,
+            color: isSelected ? context.palette.slate900 : context.palette.grey300,
           ),
         ),
         child: Text(
@@ -226,7 +227,7 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
           style: TextStyle(
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? Colors.white : const Color(0xFF475569),
+            color: isSelected ? Colors.white : context.palette.slate600,
           ),
         ),
       ),
@@ -237,7 +238,7 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
     final loansAsync = ref.watch(loansProvider(frequency));
 
     return loansAsync.when(
-      loading: () => AppLoadingIndicator(message: isBn ? 'লোন তথ্য লোড হচ্ছে...' : 'Loading loan details...'),
+      loading: () => AppLoadingIndicator(message: context.l10n.loadingLoanDetails),
       error: (e, _) => AppErrorWidget(
         message: AppErrorHandler.getMessage(e, isBn: isBn),
         onRetry: () => ref.invalidate(loansProvider(frequency)),
@@ -273,8 +274,8 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
                 const SizedBox(height: 60),
                 EmptyState(
                   message: _search.isNotEmpty
-                      ? (isBn ? '"$_search" এর সাথে কোনো লোন মেলেনি' : 'No loans matching "$_search"')
-                      : (isBn ? 'কোনো লোন রেকর্ড পাওয়া যায়নি' : 'No loan records found'),
+                      ? (context.l10n.noLoansMatchingSearch(_search))
+                      : (context.l10n.noLoanRecordsFound),
                 ),
               ],
             ),
@@ -294,10 +295,10 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
   }
 
   Widget _buildLoanCard(Map<String, dynamic> l, bool isBn) {
-    final memberName = l['member']?['name'] ?? (isBn ? 'সদস্য' : 'Member');
+    final memberName = l['member']?['name'] ?? (context.l10n.member);
     final memberNo = l['member']?['member_no'] ?? '';
     final loanNo = l['loan_no'] ?? '';
-    final productName = l['product']?['name'] ?? (isBn ? 'সাধারণ লোন' : 'General Loan');
+    final productName = l['product']?['name'] ?? (context.l10n.generalLoan);
     final outstanding = double.tryParse('${l['outstanding'] ?? 0}') ?? 0.0;
     final installment = double.tryParse('${l['installment_amount'] ?? 0}') ?? 0.0;
     final status = l['status'] ?? 'active';
@@ -309,9 +310,9 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -340,10 +341,10 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF0FDFA),
+                        color: context.palette.teal50,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.monetization_on_rounded, color: Color(0xFF0D9488), size: 22),
+                      child: Icon(Icons.monetization_on_rounded, color: context.palette.teal600, size: 22),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -352,12 +353,12 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
                         children: [
                           Text(
                             memberName,
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.slate900),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             '$loanNo ${memberNo.isNotEmpty ? '• $memberNo' : ''}',
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF0D9488), fontWeight: FontWeight.w600),
+                            style: TextStyle(fontSize: 12, color: context.palette.teal600, fontWeight: FontWeight.w600),
                           ),
                         ],
                       ),
@@ -366,7 +367,7 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
                   ],
                 ),
 
-                const Divider(height: 20, color: Color(0xFFF1F5F9)),
+                Divider(height: 20, color: context.palette.slate100),
 
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -376,12 +377,12 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
                       children: [
                         Text(
                           productName,
-                          style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontWeight: FontWeight.w500),
+                          style: TextStyle(fontSize: 11, color: context.palette.grey600, fontWeight: FontWeight.w500),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${isBn ? 'কিস্তি' : 'Installment'}: ${CurrencyFormatter.simple(installment)}',
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF475569), fontWeight: FontWeight.bold),
+                          '${context.l10n.installment2}: ${CurrencyFormatter.simple(installment)}',
+                          style: TextStyle(fontSize: 11, color: context.palette.slate600, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
@@ -390,15 +391,15 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
                       children: [
                         Text(
                           CurrencyFormatter.simple(outstanding),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w900,
-                            color: Color(0xFF0D9488),
+                            color: context.palette.teal600,
                           ),
                         ),
                         Text(
-                          isBn ? 'অবশিষ্ট বকেয়া' : 'Outstanding Balance',
-                          style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                          context.l10n.outstandingBalance,
+                          style: TextStyle(fontSize: 10, color: context.palette.slate500, fontWeight: FontWeight.w500),
                         ),
                       ],
                     ),
@@ -411,9 +412,9 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: context.palette.slate50,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFF1F5F9)),
+                    border: Border.all(color: context.palette.slate100),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -423,23 +424,23 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
                           Icon(
                             Icons.history_rounded,
                             size: 13,
-                            color: lastPaymentDate != null ? const Color(0xFF0D9488) : const Color(0xFF94A3B8),
+                            color: lastPaymentDate != null ? context.palette.teal600 : context.palette.slate400,
                           ),
                           const SizedBox(width: 5),
                           Text(
-                            isBn ? 'সর্বশেষ কিস্তি পরিশোধ:' : 'Last Payment:',
-                            style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontWeight: FontWeight.w500),
+                            context.l10n.lastPayment,
+                            style: TextStyle(fontSize: 11, color: context.palette.grey600, fontWeight: FontWeight.w500),
                           ),
                         ],
                       ),
                       Text(
                         lastPaymentDate != null
                             ? '${DateFormatter.display(lastPaymentDate)}${lastPaymentAmount != null && lastPaymentAmount > 0 ? ' (${CurrencyFormatter.simple(lastPaymentAmount)})' : ''}'
-                            : (isBn ? 'কোনো জমা হয়নি' : 'No payment yet'),
+                            : (context.l10n.noPaymentYet),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: lastPaymentDate != null ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+                          color: lastPaymentDate != null ? context.palette.slate900 : context.palette.slate400,
                         ),
                       ),
                     ],

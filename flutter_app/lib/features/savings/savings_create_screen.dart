@@ -13,6 +13,7 @@ import '../../shared/widgets/connectivity_banner.dart';
 import '../../shared/widgets/member_avatar.dart';
 import 'savings_detail_screen.dart';
 import 'savings_list_screen.dart';
+import '../../core/theme/app_palette.dart';
 
 final activeSavingsProgramsProvider = FutureProvider<List<SavingsProgram>>((ref) async {
   final api = ref.read(apiClientProvider);
@@ -177,21 +178,20 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg),
-        backgroundColor: isError ? const Color(0xFFDC2626) : const Color(0xFF059669),
+        backgroundColor: isError ? context.palette.red600 : context.palette.emerald600,
       ),
     );
   }
 
   Future<void> _submit() async {
-    final isBn = context.isBn;
 
     if (_selectedMemberId == null) {
-      _showSnackBar(isBn ? 'অনুগ্রহ করে একজন সদস্য নির্বাচন করুন' : 'Please select a member', isError: true);
+      _showSnackBar(context.l10n.pleaseSelectAMember, isError: true);
       return;
     }
 
     if (_selectedProgram == null) {
-      _showSnackBar(isBn ? 'অনুগ্রহ করে একটি সঞ্চয় স্কিম নির্বাচন করুন' : 'Please select a savings program', isError: true);
+      _showSnackBar(context.l10n.pleaseSelectASavingsProgram2, isError: true);
       return;
     }
 
@@ -229,9 +229,7 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
 
       if (mounted) {
         _showSnackBar(
-          isBn
-              ? 'সঞ্চয় হিসাব $accountNo সফলভাবে খোলা হয়েছে!'
-              : 'Savings account $accountNo opened successfully!',
+          context.l10n.savingsAccountAccountnoOpenedSuccessfully(accountNo),
         );
         if (accountId > 0) {
           Navigator.of(context).pushReplacement(
@@ -253,7 +251,7 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
             errMsg = errors.values.map((v) => (v is List ? v.join(', ') : v.toString())).join('\n');
           }
         }
-        _showSnackBar(isBn ? 'সঞ্চয় হিসাব খোলা যায়নি:\n$errMsg' : 'Failed to open savings account:\n$errMsg', isError: true);
+        _showSnackBar(context.l10n.failedToOpenSavingsAccountErrmsg(errMsg), isError: true);
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -268,12 +266,12 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
     final programsAsync = ref.watch(activeSavingsProgramsProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.palette.slate50,
       drawer: const AppDrawer(),
       appBar: AppBar(
         leading: const BackButton(),
         title: Text(
-          isBn ? 'নতুন সঞ্চয় হিসাব খুলুন' : 'Open Savings Account',
+          context.l10n.openSavingsAccount2,
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         elevation: 0,
@@ -282,7 +280,7 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
           Builder(
             builder: (ctx) => IconButton(
               icon: const Icon(Icons.menu_rounded),
-              tooltip: isBn ? 'মেনু' : 'Menu',
+              tooltip: context.l10n.menu,
               onPressed: () => Scaffold.of(ctx).openDrawer(),
             ),
           ),
@@ -333,7 +331,7 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
                           const Icon(Icons.account_balance_wallet_rounded, size: 20),
                           const SizedBox(width: 8),
                           Text(
-                            isBn ? 'সঞ্চয় হিসাব সক্রিয় করুন' : 'Activate Savings Account',
+                            context.l10n.activateSavingsAccount,
                             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                           ),
                         ],
@@ -352,9 +350,9 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 6, offset: const Offset(0, 2)),
         ],
@@ -365,11 +363,11 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.person_rounded, color: Color(0xFF2563EB), size: 18),
+              Icon(Icons.person_rounded, color: context.palette.blue600, size: 18),
               const SizedBox(width: 8),
               Text(
-                isBn ? 'সদস্য নির্বাচন *' : 'Select Member *',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                context.l10n.selectMember,
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.slate900),
               ),
               const Spacer(),
               if (hasSelectedMember && widget.initialMemberId == null)
@@ -383,7 +381,7 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
                     _selectedMemberArea = null;
                   }),
                   style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size.zero),
-                  child: Text(isBn ? 'পরিবর্তন' : 'Change', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  child: Text(context.l10n.change, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 ),
             ],
           ),
@@ -399,9 +397,9 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
+                color: context.palette.blue50,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFBFDBFE)),
+                border: Border.all(color: context.palette.blue200),
               ),
               child: Row(
                 children: [
@@ -418,29 +416,29 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
                       children: [
                         Text(
                           _selectedMemberName,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1E40AF)),
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: context.palette.blue800),
                         ),
                         const SizedBox(height: 2),
                         Row(
                           children: [
                             Text(
-                              '${isBn ? "নং:" : "No:"} $_selectedMemberNo',
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                              '${context.l10n.no} $_selectedMemberNo',
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: context.palette.blue600),
                             ),
                             if (_selectedMemberPhone != null && _selectedMemberPhone!.isNotEmpty) ...[
-                              const Text(' • ', style: TextStyle(fontSize: 11, color: Color(0xFF93C5FD))),
-                              Text(_selectedMemberPhone!, style: TextStyle(fontSize: 11, color: Colors.grey.shade700)),
+                              Text(' • ', style: TextStyle(fontSize: 11, color: context.palette.blue300)),
+                              Text(_selectedMemberPhone!, style: TextStyle(fontSize: 11, color: context.palette.grey700)),
                             ],
                             if (_selectedMemberArea != null) ...[
-                              const Text(' • ', style: TextStyle(fontSize: 11, color: Color(0xFF93C5FD))),
-                              Text(_selectedMemberArea!, style: TextStyle(fontSize: 11, color: Colors.grey.shade700)),
+                              Text(' • ', style: TextStyle(fontSize: 11, color: context.palette.blue300)),
+                              Text(_selectedMemberArea!, style: TextStyle(fontSize: 11, color: context.palette.grey700)),
                             ],
                           ],
                         ),
                       ],
                     ),
                   ),
-                  const Icon(Icons.check_circle_rounded, color: Color(0xFF2563EB), size: 20),
+                  Icon(Icons.check_circle_rounded, color: context.palette.blue600, size: 20),
                 ],
               ),
             ),
@@ -448,9 +446,9 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
             TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: isBn ? 'নাম, মোবাইল নম্বর বা সদস্য নম্বর দিয়ে খুঁজুন...' : 'Search by name, phone or member no...',
-                hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
-                prefixIcon: const Icon(Icons.search_rounded, size: 20, color: Color(0xFF64748B)),
+                hintText: context.l10n.searchByNamePhoneOrMember,
+                hintStyle: TextStyle(color: context.palette.grey400, fontSize: 13),
+                prefixIcon: Icon(Icons.search_rounded, size: 20, color: context.palette.slate500),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.clear_rounded, size: 16),
@@ -461,9 +459,9 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
                       )
                     : null,
                 filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                fillColor: context.palette.slate50,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.grey300)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.palette.grey300)),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               ),
               onChanged: _onSearchChanged,
@@ -478,9 +476,9 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
                 margin: const EdgeInsets.only(top: 8),
                 constraints: const BoxConstraints(maxHeight: 220),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.surface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: context.palette.slate200),
                   boxShadow: [
                     BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4)),
                   ],
@@ -489,7 +487,7 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
                   shrinkWrap: true,
                   padding: EdgeInsets.zero,
                   itemCount: _searchResults.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  separatorBuilder: (_, _) => Divider(height: 1, color: context.palette.slate100),
                   itemBuilder: (ctx, i) {
                     final m = _searchResults[i];
                     final name = m['name'] ?? '';
@@ -499,8 +497,8 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
                       dense: true,
                       leading: MemberAvatar(name: name, photoUrl: m['photo_url'] ?? m['photo_path'], radius: 16, fontSize: 12),
                       title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                      subtitle: Text('$no • $phone', style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
-                      trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: Color(0xFF2563EB)),
+                      subtitle: Text('$no • $phone', style: TextStyle(fontSize: 11, color: context.palette.grey600)),
+                      trailing: Icon(Icons.arrow_forward_ios_rounded, size: 12, color: context.palette.blue600),
                       onTap: () => _selectMember(m),
                     );
                   },
@@ -516,9 +514,9 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
   Widget _buildProgramSection(bool isBn, AsyncValue<List<SavingsProgram>> programsAsync) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 6, offset: const Offset(0, 2)),
         ],
@@ -529,11 +527,11 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.account_tree_rounded, color: Color(0xFF0D9488), size: 18),
+              Icon(Icons.account_tree_rounded, color: context.palette.teal600, size: 18),
               const SizedBox(width: 8),
               Text(
-                isBn ? 'সঞ্চয় স্কিম / প্রোগ্রাম *' : 'Savings Scheme / Program *',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                context.l10n.savingsSchemeProgram,
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.slate900),
               ),
             ],
           ),
@@ -546,14 +544,14 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
               ),
             ),
             error: (e, _) => Text(
-              isBn ? 'প্রোগ্রাম লোড করা সম্ভব হয়নি: $e' : 'Failed to load programs: $e',
+              context.l10n.failedToLoadProgramsE(e),
               style: const TextStyle(color: Colors.red, fontSize: 12),
             ),
             data: (programs) {
               if (programs.isEmpty) {
                 return Text(
-                  isBn ? 'কোনো সক্রিয় সঞ্চয় প্রোগ্রাম পাওয়া যায়নি' : 'No active savings programs found',
-                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                  context.l10n.noActiveSavingsProgramsFound,
+                  style: TextStyle(color: context.palette.grey600, fontSize: 12),
                 );
               }
 
@@ -562,11 +560,11 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
                   DropdownButtonFormField<int>(
                     isExpanded: true,
                     initialValue: _selectedProgram?.id,
-                    decoration: _inputDeco(isBn ? 'সঞ্চয় প্রোগ্রাম নির্বাচন করুন *' : 'Select Savings Program *', isBn ? 'নির্বাচন করুন' : 'Select'),
+                    decoration: _inputDeco(context.l10n.selectSavingsProgram2, context.l10n.select),
                     items: programs.map((p) {
                       final freqLabel = p.frequency == 'daily'
-                          ? (isBn ? 'দৈনিক' : 'Daily')
-                          : (p.frequency == 'weekly' ? (isBn ? 'সাপ্তাহিক' : 'Weekly') : (isBn ? 'মাসিক' : 'Monthly'));
+                          ? (context.l10n.daily)
+                          : (p.frequency == 'weekly' ? (context.l10n.weekly) : (context.l10n.monthly));
                       final label = p.name.contains(freqLabel) ? p.name : '${p.name} ($freqLabel)';
                       return DropdownMenuItem<int>(
                         value: p.id,
@@ -580,36 +578,36 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
                       final p = programs.firstWhere((item) => item.id == id);
                       _onProgramChanged(p);
                     },
-                    validator: (v) => v == null ? (isBn ? 'সঞ্চয় স্কিম নির্বাচন আবশ্যক' : 'Program is required') : null,
+                    validator: (v) => v == null ? (context.l10n.programIsRequired2) : null,
                   ),
                   if (_selectedProgram != null) ...[
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF0FDFA),
+                        color: context.palette.teal50,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFF99F6E4)),
+                        border: Border.all(color: context.palette.teal200),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
                           _buildProgramBadge(
-                            isBn ? 'আদায়ের ধরণ' : 'Frequency',
+                            context.l10n.frequency,
                             _selectedProgram!.frequency == 'daily'
-                                ? (isBn ? 'দৈনিক' : 'Daily')
-                                : (_selectedProgram!.frequency == 'weekly' ? (isBn ? 'সাপ্তাহিক' : 'Weekly') : (isBn ? 'মাসিক' : 'Monthly')),
-                            const Color(0xFF0D9488),
+                                ? (context.l10n.daily)
+                                : (_selectedProgram!.frequency == 'weekly' ? (context.l10n.weekly) : (context.l10n.monthly)),
+                            context.palette.teal600,
                           ),
                           _buildProgramBadge(
-                            isBn ? 'প্রত্যাশিত কিস্তি' : 'Expected Deposit',
+                            context.l10n.expectedDeposit,
                             CurrencyFormatter.simple(_selectedProgram!.expectedDeposit ?? 0),
-                            const Color(0xFF2563EB),
+                            context.palette.blue600,
                           ),
                           _buildProgramBadge(
-                            isBn ? 'সর্বনিম্ন জমা' : 'Min Deposit',
+                            context.l10n.minDeposit,
                             CurrencyFormatter.simple(_selectedProgram!.minDeposit ?? 0),
-                            const Color(0xFFEA580C),
+                            context.palette.orange600,
                           ),
                         ],
                       ),
@@ -627,7 +625,7 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
   Widget _buildProgramBadge(String label, String value, Color color) {
     return Column(
       children: [
-        Text(label, style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
+        Text(label, style: TextStyle(fontSize: 10, color: context.palette.grey600)),
         const SizedBox(height: 2),
         Text(value, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: color)),
       ],
@@ -637,9 +635,9 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
   Widget _buildParametersSection(bool isBn) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 6, offset: const Offset(0, 2)),
         ],
@@ -650,11 +648,11 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.tune_rounded, color: Color(0xFF6366F1), size: 18),
+              Icon(Icons.tune_rounded, color: context.palette.indigo500, size: 18),
               const SizedBox(width: 8),
               Text(
-                isBn ? 'হিসাব খোলার বিবরণ ও প্রাথমিক জমা' : 'Account Details & Initial Deposit',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                context.l10n.accountDetailsInitialDeposit,
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.slate900),
               ),
             ],
           ),
@@ -673,12 +671,12 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
             },
             borderRadius: BorderRadius.circular(10),
             child: InputDecorator(
-              decoration: _inputDeco(isBn ? 'হিসাব খোলার তারিখ *' : 'Opening Date *', ''),
+              decoration: _inputDeco(context.l10n.openingDate, ''),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(DateFormatter.display(_openingDate), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
-                  const Icon(Icons.calendar_today_rounded, size: 16, color: Color(0xFF2563EB)),
+                  Icon(Icons.calendar_today_rounded, size: 16, color: context.palette.blue600),
                 ],
               ),
             ),
@@ -689,18 +687,18 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
           TextFormField(
             controller: _openingBalanceController,
             keyboardType: TextInputType.number,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF059669)),
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: context.palette.emerald600),
             decoration: _inputDeco(
-              isBn ? 'প্রারম্ভিক জমা / ওপেনিং ব্যালেন্স (নগদ)' : 'Opening Balance / Initial Deposit (Cash)',
+              context.l10n.openingBalanceInitialDepositCash,
               '0.00',
             ).copyWith(
-              prefixIcon: const Icon(Icons.monetization_on_outlined, color: Color(0xFF059669), size: 20),
+              prefixIcon: Icon(Icons.monetization_on_outlined, color: context.palette.emerald600, size: 20),
             ),
             validator: (v) {
               if (v != null && v.trim().isNotEmpty) {
                 final d = double.tryParse(v);
                 if (d == null || d < 0) {
-                  return isBn ? 'সঠিক পরিমাণ লিখুন' : 'Enter valid amount';
+                  return context.l10n.enterValidAmount;
                 }
               }
               return null;
@@ -715,7 +713,7 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
                 child: TextFormField(
                   controller: _expectedDepositController,
                   keyboardType: TextInputType.number,
-                  decoration: _inputDeco(isBn ? 'প্রতি কিস্তিতে প্রত্যাশিত জমা' : 'Expected Deposit', '100'),
+                  decoration: _inputDeco(context.l10n.expectedDeposit2, '100'),
                 ),
               ),
               const SizedBox(width: 10),
@@ -723,7 +721,7 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
                 child: TextFormField(
                   controller: _minDepositController,
                   keyboardType: TextInputType.number,
-                  decoration: _inputDeco(isBn ? 'সর্বনিম্ন জমা সীমা' : 'Min Deposit Limit', '50'),
+                  decoration: _inputDeco(context.l10n.minDepositLimit, '50'),
                 ),
               ),
             ],
@@ -736,9 +734,9 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
   Widget _buildNotesSection(bool isBn) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: context.palette.slate200),
         boxShadow: [
           BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 6, offset: const Offset(0, 2)),
         ],
@@ -749,11 +747,11 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.notes_rounded, color: Color(0xFF64748B), size: 18),
+              Icon(Icons.notes_rounded, color: context.palette.slate500, size: 18),
               const SizedBox(width: 8),
               Text(
-                isBn ? 'মন্তব্য / নোট (ঐচ্ছিক)' : 'Remarks & Notes (Optional)',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                context.l10n.remarksNotesOptional2,
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.slate900),
               ),
             ],
           ),
@@ -761,7 +759,7 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
           TextFormField(
             controller: _notesController,
             maxLines: 2,
-            decoration: _inputDeco(isBn ? 'অতিরিক্ত বিবরণ' : 'Additional details', isBn ? 'হিসাব সম্পর্কে কোনো নোট থাকলে লিখুন...' : 'Enter any notes...'),
+            decoration: _inputDeco(context.l10n.additionalDetails, context.l10n.enterAnyNotes2),
           ),
         ],
       ),
@@ -772,21 +770,21 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
     return InputDecoration(
       labelText: label,
       hintText: hint,
-      labelStyle: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-      hintStyle: TextStyle(fontSize: 12, color: Colors.grey.shade400),
+      labelStyle: TextStyle(fontSize: 12, color: context.palette.grey700),
+      hintStyle: TextStyle(fontSize: 12, color: context.palette.grey400),
       filled: true,
-      fillColor: const Color(0xFFF8FAFC),
+      fillColor: context.palette.slate50,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderSide: BorderSide(color: context.palette.slate200),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderSide: BorderSide(color: context.palette.slate200),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+        borderSide: BorderSide(color: context.palette.blue600, width: 1.5),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
     );

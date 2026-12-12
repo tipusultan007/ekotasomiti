@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/helpers/date_formatter.dart';
+import '../../../l10n/l10n.dart';
 
 class LoanProductTag extends StatelessWidget {
   final IconData icon;
@@ -136,7 +137,7 @@ class LoanPurposeSection extends StatelessWidget {
               Icon(Icons.notes_outlined, color: colors.primary, size: 18),
               const SizedBox(width: 8),
               Text(
-                'উদ্দেশ্য ও মন্তব্য',
+                context.l10n.purposeRemarks,
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: colors.onSurface),
               ),
             ],
@@ -145,14 +146,14 @@ class LoanPurposeSection extends StatelessWidget {
           TextFormField(
             controller: purposeController,
             style: const TextStyle(fontSize: 13),
-            decoration: inputDecoration('লোন গ্রহণের উদ্দেশ্য', 'যেমন: মুদি দোকান, গবাদি পশু পালন, কৃষি চাষাবাদ'),
+            decoration: inputDecoration(context.l10n.purposeOfTheLoan, context.l10n.eGGroceryShopLivestockFarming),
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: remarksController,
             maxLines: 2,
             style: const TextStyle(fontSize: 13),
-            decoration: inputDecoration('অতিরিক্ত মন্তব্য / নোট', 'আবেদন সম্পর্কে কোনো বিশেষ তথ্য থাকলে লিখুন...'),
+            decoration: inputDecoration(context.l10n.additionalRemarksNotes, context.l10n.writeAnySpecialInformationAboutThis),
           ),
         ],
       ),

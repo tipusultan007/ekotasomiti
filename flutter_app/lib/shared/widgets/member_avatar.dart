@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/api/api_endpoints.dart';
+import '../../core/theme/app_palette.dart';
 
 class MemberAvatar extends StatelessWidget {
   final String name;
@@ -44,7 +45,7 @@ class MemberAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final resolved = resolveUrl(photoUrl);
     final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : 'M';
-    final bgColor = backgroundColor ?? const Color(0xFF2563EB);
+    final bgColor = backgroundColor ?? context.palette.blue600;
     final txtColor = textColor ?? Colors.white;
 
     Widget avatarWidget = Container(
