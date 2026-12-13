@@ -59,6 +59,7 @@ class OnboardingController extends Controller
             'member.address' => 'nullable|string',
             'member.area_id' => 'nullable|exists:areas,id',
             'new_account_no' => 'nullable|integer|min:1',
+            'suggested_account_no' => 'nullable|integer|min:1',
             'member.field_officer_id' => 'nullable|exists:users,id',
             'member.occupation' => 'nullable|string|max:255',
             'member.status' => 'required|in:active,inactive,suspended,closed',
@@ -150,7 +151,7 @@ class OnboardingController extends Controller
                 $memberAccount = app(AccountService::class)->open(
                     $member,
                     $member->area_id,
-                    isset($data['new_account_no']) ? (int) $data['new_account_no'] : null
+                    \App\Services\AccountService::manualNumber($data)
                 );
 
                 // 3. Savings account (inherits area and officer from member)

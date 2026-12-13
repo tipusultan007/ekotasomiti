@@ -320,12 +320,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label">{{ __('Account No') }} <small class="text-muted">({{ __('optional') }})</small></label>
-                            <input type="number" min="1" step="1" name="new_account_no" class="form-control @error('new_account_no') is-invalid @enderror" value="{{ old('new_account_no') }}" placeholder="{{ __('Next free number in the area') }}">
-                            @error('new_account_no') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                            <div class="form-text">{{ __('The savings account and the loan get this account number. Fill in only to keep a number from a paper passbook.') }}</div>
-                        </div>
+                        @include('accounts._new_number', ['id' => 'onboardingAccountNo', 'class' => 'mb-3'])
                         <div class="mb-0" id="assignedOfficerBox">
                             <label class="form-label text-muted small mb-1">{{ __('Assigned Field Officer') }}</label>
                             <div class="p-2 bg-light rounded-2 border d-flex align-items-center gap-2 small">
@@ -450,6 +445,13 @@
             }
         };
         memberAreaSelect.addEventListener('change', updateOfficerDisplay);
+
+        // The member's first account opens in this area: pre-fill its next free number.
+        const accountNumberField = window.ekotaAccountNumber(document.getElementById('onboardingAccountNo'));
+        const refreshAccountNumber = () => memberAreaSelect.value ? accountNumberField.refresh(memberAreaSelect.value) : accountNumberField.clear();
+        memberAreaSelect.addEventListener('change', refreshAccountNumber);
+        if (window.jQuery) $(memberAreaSelect).on('select2:select', refreshAccountNumber);
+        refreshAccountNumber();
         if (window.jQuery) {
             $(memberAreaSelect).on('select2:select', updateOfficerDisplay);
         }

@@ -98,6 +98,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('members/search', [MemberController::class, 'quickSearch'])->name('members.search');
     Route::get('members/{member}/accounts', [AccountController::class, 'forMember'])->name('members.accounts');
+    Route::get('accounts/check-number', [AccountController::class, 'checkNumber'])->name('accounts.check-number');
     Route::get('accounts/{account}', [AccountController::class, 'show'])->name('accounts.show');
     Route::post('accounts/{account}/close', [AccountController::class, 'close'])->middleware('idempotent')->name('accounts.close');
     Route::resource('members', MemberController::class);

@@ -190,10 +190,48 @@ class AccountNumberingTest extends TestCase
         $this->getJson('/api/members/' . $member->id . '/accounts')
             ->assertOk()
             ->assertJsonPath('data.accounts.0.account_no', '00001')
-            ->assertJsonPath('data.accounts.0.has_active_loan', false);
+            ->assertJsonPath('data.accounts.0.has_active_loan', false)
+            ->assertJsonPath('data.member_area_id', $member->area_id);
 
         $list = $this->getJson('/api/members?search=Tipu')->assertOk()->json('data');
         $this->assertSame('00001', collect($list)->firstWhere('id', $member->id)['account_numbers']);
         $this->getJson('/api/members/' . $member->id)->assertOk()->assertJsonPath('member.account_numbers', '00001');
+    }
+
+    public function test_new_account_number_is_prefilled_and_typed_numbers_are_checked(): void
+    {
+        $this->accounts->open($this->member('Existing', $this->collegeRoad), $this->collegeRoad->id); // 00001
+        $member = $this->member('Tipu Sultan', $this->collegeRoad);
+        $payload = [
+            'member_id' => $member->id,
+            'savings_program_id' => $this->program->id,
+            'area_id' => $this->collegeRoad->id,
+            'opening_date' => now()->toDateString(),
+        ];
+
+        // Pre-fill: the next free number, and a live check for a typed one.
+        $this->getJson(route('accounts.check-number', ['area_id' => $this->collegeRoad->id, 'no' => 1]))
+            ->assertOk()->assertJson(['next_no' => '00002', 'available' => false]);
+        $this->getJson(route('accounts.check-number', ['area_id' => $this->collegeRoad->id, 'no' => 7]))
+            ->assertJson(['available' => true]);
+        $this->getJson('/api/accounts/check-number?area_id=' . $this->collegeRoad->id . '&no=1')
+            ->assertOk()->assertJsonPath('data.next_no', '00002')->assertJsonPath('data.available', false);
+
+        // A typed number that is already used is rejected.
+        $this->post(route('savings.accounts.store'), $payload + ['new_account_no' => 1, 'suggested_account_no' => 2])
+            ->assertSessionHasErrors('new_account_no');
+
+        // A free typed number (paper passbook) is kept.
+        $this->post(route('savings.accounts.store'), $payload + ['new_account_no' => 7, 'suggested_account_no' => 2])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(7, $member->accounts()->sole()->account_no);
+
+        // Submitting the untouched suggestion takes the next free number, even if
+        // someone else took the suggested one in the meantime.
+        $other = $this->member('Rina', $this->collegeRoad);
+        $this->accounts->open($this->member('Took 00002 first', $this->collegeRoad), $this->collegeRoad->id);
+        $this->post(route('savings.accounts.store'), ['member_id' => $other->id] + $payload + ['new_account_no' => 2, 'suggested_account_no' => 2])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(3, $other->accounts()->sole()->account_no);
     }
 }

@@ -81,7 +81,11 @@ several products, e.g. A/C 00001 = Daily Savings + Weekly Loan.
   each have an account 00001. Show the area next to the number where areas are mixed
   (`$account->label`). Numbers are zero-padded to `account_number_length` (default 5).
 - `AccountService` opens accounts (row-locked `account_sequences` key `account_area_{id}`), skips
-  numbers typed in by hand from paper passbooks, and never reuses a number.
+  numbers typed in by hand from paper passbooks, and never reuses a number. Forms pre-fill a new
+  account's number with the next free one (`accounts._new_number` on the web, `NewAccountNumberField`
+  in the app) and check a typed number live (`accounts.check-number`). An unchanged suggestion is
+  sent as `suggested_account_no` and treated as "next free" (`AccountService::manualNumber`), so two
+  people opening accounts at once don't collide.
 - Rules: one active loan or open application per account; one active savings account per program
   per account; an account is closed by hand (`POST /accounts/{id}/close`) and only when nothing in
   it is active; a member who moves area opens new accounts in the new area.

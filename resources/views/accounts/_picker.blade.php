@@ -12,12 +12,7 @@
     @error('account_id') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
     <div class="form-text">{{ __('Savings and loans can share one account number. Choose an existing account or open a new one.') }}</div>
 </div>
-<div class="col-md-6" id="new-account-no-wrap" style="display: none;">
-    <label class="form-label fw-semibold">{{ __('New account no') }} <small class="text-muted fw-normal">({{ __('optional') }})</small></label>
-    <input type="number" min="1" step="1" name="new_account_no" class="form-control @error('new_account_no') is-invalid @enderror" value="{{ old('new_account_no') }}">
-    @error('new_account_no') <div class="invalid-feedback">{{ $message }}</div> @enderror
-    <div class="form-text">{{ __('Leave empty to use the next free number. Fill in only to keep a number from a paper passbook.') }}</div>
-</div>
+@include('accounts._new_number', ['id' => 'new-account-no-wrap', 'hidden' => true])
 
 @push('scripts')
 <script>
@@ -38,11 +33,16 @@
             selectMember: @json(__('Select a member first')),
         };
         let wanted = @json(old('account_id'));
+        let memberAreaId = null;
+        const numberField = window.ekotaAccountNumber(newWrap);
+
+        // A new account opens in the area chosen on the form, else the member's area.
+        const newAccountArea = () => (areaSelect && areaSelect.value) || memberAreaId;
 
         function toggle() {
             const isNew = picker.value === '' && !!memberSelect.value;
             newWrap.style.display = isNew ? '' : 'none';
-            if (!isNew) newWrap.querySelector('input').value = '';
+            if (isNew) numberField.refresh(newAccountArea()); else numberField.clear();
             const opt = picker.selectedOptions[0];
             if (!isNew && areaSelect && opt && opt.dataset.area && window.jQuery) {
                 jQuery(areaSelect).val(opt.dataset.area).trigger('change.select2');
@@ -60,6 +60,7 @@
             fetch(base + '/' + encodeURIComponent(memberId) + '/accounts', { headers: { Accept: 'application/json' } })
                 .then(res => res.ok ? res.json() : Promise.reject(res))
                 .then(data => {
+                    memberAreaId = data.member_area_id;
                     picker.innerHTML = '';
                     let preferred = null;
                     data.accounts.forEach(a => {
@@ -80,6 +81,9 @@
 
         if (window.jQuery) jQuery(memberSelect).on('change', load); else memberSelect.addEventListener('change', load);
         picker.addEventListener('change', toggle);
+        if (areaSelect && window.jQuery) {
+            jQuery(areaSelect).on('change', () => { if (picker.value === '' && memberSelect.value) numberField.refresh(newAccountArea()); });
+        }
         load();
     })();
 </script>

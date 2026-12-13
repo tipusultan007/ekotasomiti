@@ -30,6 +30,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::post('/members', [MemberController::class, 'store']);
         Route::get('/members/{member}', [MemberController::class, 'show']);
         Route::get('/members/{member}/accounts', [MemberController::class, 'accounts']);
+        Route::get('/accounts/check-number', [MemberController::class, 'checkAccountNumber']);
         Route::put('/members/{member}', [MemberController::class, 'update']);
         Route::post('/members/{member}/photo', [MemberController::class, 'uploadPhoto']);
         Route::get('/members/{member}/documents', [MemberController::class, 'documents']);

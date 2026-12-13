@@ -53,6 +53,8 @@ class OnboardingController extends Controller
             'member.nid' => 'nullable|string|max:30',
             'member.address' => 'nullable|string',
             'member.area_id' => 'required|exists:areas,id',
+            'new_account_no' => 'nullable|integer|min:1',
+            'suggested_account_no' => 'nullable|integer|min:1',
             'member.occupation' => 'nullable|string|max:255',
             'member.status' => 'nullable|in:active,inactive,suspended,closed',
             'member.notes' => 'nullable|string',
@@ -121,7 +123,7 @@ class OnboardingController extends Controller
                 AuditLog::record('member.created', $member, [], $member->toArray());
 
                 // 2. The member's first account (passbook); savings and loan both go in it
-                $memberAccount = app(AccountService::class)->open($member, $member->area_id);
+                $memberAccount = app(AccountService::class)->open($member, $member->area_id, AccountService::manualNumber($data));
 
                 // 3. Savings Account Creation
                 $savings = $data['savings'];

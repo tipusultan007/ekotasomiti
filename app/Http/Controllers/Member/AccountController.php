@@ -26,7 +26,25 @@ class AccountController extends Controller
 
         return response()->json([
             'accounts' => $this->accounts->choicesFor($member),
+            'member_area_id' => $member->area_id,
             'next_no' => Account::formatNumber($this->accounts->previewNext($areaId)),
+        ]);
+    }
+
+    /**
+     * Next free number in an area and, when `no` is given, whether that number is
+     * still free there (live check for hand-typed numbers).
+     */
+    public function checkNumber(Request $request): JsonResponse
+    {
+        $this->authorize('viewAny', Member::class);
+
+        $data = $request->validate(['area_id' => 'nullable|integer', 'no' => 'nullable|integer|min:1']);
+        $areaId = $data['area_id'] ?? null;
+
+        return response()->json([
+            'next_no' => Account::formatNumber($this->accounts->previewNext($areaId)),
+            'available' => isset($data['no']) ? $this->accounts->isAvailable($areaId, (int) $data['no']) : null,
         ]);
     }
 

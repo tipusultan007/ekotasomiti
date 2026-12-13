@@ -72,6 +72,28 @@ class AccountService
         });
     }
 
+    /**
+     * The hand-typed number from a form, or null to take the next free one. A number
+     * equal to the pre-filled suggestion counts as "next free", so two people opening
+     * accounts at the same time do not clash over the same suggestion.
+     */
+    public static function manualNumber(array $data): ?int
+    {
+        $typed = $data['new_account_no'] ?? null;
+        if ($typed === null || $typed === '') {
+            return null;
+        }
+
+        $suggested = $data['suggested_account_no'] ?? null;
+
+        return ($suggested !== null && $suggested !== '' && (int) $suggested === (int) $typed) ? null : (int) $typed;
+    }
+
+    public function isAvailable(?int $areaId, int $number): bool
+    {
+        return $number > 0 && ! Account::where('area_id', $areaId)->where('account_no', $number)->exists();
+    }
+
     /** The number the next new account in this area would get (for display only). */
     public function previewNext(?int $areaId): int
     {

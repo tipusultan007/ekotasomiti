@@ -30,6 +30,10 @@ class AppDrawer extends ConsumerWidget {
     final l10n = context.l10n;
     final userName = user?.name ?? l10n.fieldOfficer;
     final userPhone = user?.phone ?? '';
+    // Highlight a bottom-tab item only when the drawer is open on the main (tabbed) screen.
+    final onMainScreen = ModalRoute.of(context)?.isFirst ?? true;
+    final currentTab = ref.watch(bottomNavIndexProvider);
+    bool isTab(int index) => onMainScreen && currentTab == index;
 
     return Drawer(
       backgroundColor: context.palette.surface,
@@ -54,62 +58,8 @@ class AppDrawer extends ConsumerWidget {
                   title: l10n.dashboard,
                   icon: Icons.dashboard_rounded,
                   color: context.palette.blue600,
+                  selected: isTab(0),
                   onTap: () => _selectTab(context, ref, 0),
-                ),
-                _buildDrawerItem(
-                  context,
-                  title: l10n.memberList,
-                  icon: Icons.people_alt_rounded,
-                  color: context.palette.indigo600,
-                  onTap: () => _selectTab(context, ref, 3),
-                ),
-                _buildDrawerItem(
-                  context,
-                  title: l10n.memberOnboarding,
-                  icon: Icons.how_to_reg_rounded,
-                  color: context.palette.sky600,
-                  badge: l10n.allInOne,
-                  onTap: () => _push(context, const OnboardingScreen()),
-                ),
-                _buildDrawerItem(
-                  context,
-                  title: l10n.createMember,
-                  icon: Icons.person_add_rounded,
-                  color: context.palette.blue600,
-                  onTap: () => _push(context, const MemberCreateScreen()),
-                ),
-
-                const SizedBox(height: 12),
-                _buildSectionHeader(context, l10n.collectionAndRecovery),
-                _buildDrawerItem(
-                  context,
-                  title: l10n.savingsCollection,
-                  icon: Icons.savings_rounded,
-                  color: context.palette.blue600,
-                  badge: l10n.daily,
-                  onTap: () => _selectTab(context, ref, 1),
-                ),
-                _buildDrawerItem(
-                  context,
-                  title: l10n.loanCollection,
-                  icon: Icons.monetization_on_rounded,
-                  color: context.palette.teal600,
-                  badge: l10n.daily,
-                  onTap: () => _selectTab(context, ref, 2),
-                ),
-                _buildDrawerItem(
-                  context,
-                  title: l10n.collectionSheet,
-                  icon: Icons.list_alt_rounded,
-                  color: context.palette.indigo500,
-                  onTap: () => _push(context, const CollectionSheetScreen()),
-                ),
-                _buildDrawerItem(
-                  context,
-                  title: l10n.collectionHistory,
-                  icon: Icons.history_rounded,
-                  color: context.palette.violet600,
-                  onTap: () => _push(context, const CollectionHistoryScreen()),
                 ),
                 _buildDrawerItem(
                   context,
@@ -118,36 +68,95 @@ class AppDrawer extends ConsumerWidget {
                   color: context.palette.blue600,
                   onTap: () => _push(context, const ReportsHubScreen()),
                 ),
+
+                _buildSectionHeader(context, l10n.collectionAndRecovery),
+                _buildDrawerItem(
+                  context,
+                  title: l10n.savingsCollection,
+                  icon: Icons.savings_rounded,
+                  color: context.palette.teal600,
+                  badge: l10n.daily,
+                  selected: isTab(1),
+                  onTap: () => _selectTab(context, ref, 1),
+                ),
+                _buildDrawerItem(
+                  context,
+                  title: l10n.loanCollection,
+                  icon: Icons.monetization_on_rounded,
+                  color: context.palette.teal600,
+                  badge: l10n.daily,
+                  selected: isTab(2),
+                  onTap: () => _selectTab(context, ref, 2),
+                ),
+                _buildDrawerItem(
+                  context,
+                  title: l10n.collectionSheet,
+                  icon: Icons.list_alt_rounded,
+                  color: context.palette.teal600,
+                  onTap: () => _push(context, const CollectionSheetScreen()),
+                ),
+                _buildDrawerItem(
+                  context,
+                  title: l10n.collectionHistory,
+                  icon: Icons.history_rounded,
+                  color: context.palette.teal600,
+                  onTap: () => _push(context, const CollectionHistoryScreen()),
+                ),
                 _buildDrawerItem(
                   context,
                   title: l10n.cashSettlement,
                   icon: Icons.receipt_long_rounded,
-                  color: context.palette.amber600,
+                  color: context.palette.teal600,
+                  selected: isTab(4),
                   onTap: () => _selectTab(context, ref, 4),
                 ),
 
-                const SizedBox(height: 12),
-                _buildSectionHeader(context, l10n.accountManagement),
+                _buildSectionHeader(context, l10n.drawerMembersAndAccounts),
+                _buildDrawerItem(
+                  context,
+                  title: l10n.memberList,
+                  icon: Icons.people_alt_rounded,
+                  color: context.palette.indigo600,
+                  selected: isTab(3),
+                  onTap: () => _selectTab(context, ref, 3),
+                ),
                 _buildDrawerItem(
                   context,
                   title: l10n.savingsAccounts,
                   icon: Icons.account_balance_wallet_outlined,
-                  color: context.palette.sky600,
+                  color: context.palette.indigo600,
                   onTap: () => _push(context, const SavingsListScreen()),
-                ),
-                _buildDrawerItem(
-                  context,
-                  title: l10n.createSavings,
-                  icon: Icons.account_balance_wallet_rounded,
-                  color: context.palette.teal600,
-                  onTap: () => _push(context, const SavingsCreateScreen()),
                 ),
                 _buildDrawerItem(
                   context,
                   title: l10n.activeLoans,
                   icon: Icons.assessment_outlined,
-                  color: context.palette.orange600,
+                  color: context.palette.indigo600,
                   onTap: () => _push(context, const LoansListScreen()),
+                ),
+
+                _buildSectionHeader(context, l10n.drawerOpenNew),
+                _buildDrawerItem(
+                  context,
+                  title: l10n.memberOnboarding,
+                  icon: Icons.how_to_reg_rounded,
+                  color: context.palette.emerald600,
+                  badge: l10n.allInOne,
+                  onTap: () => _push(context, const OnboardingScreen()),
+                ),
+                _buildDrawerItem(
+                  context,
+                  title: l10n.createMember,
+                  icon: Icons.person_add_rounded,
+                  color: context.palette.emerald600,
+                  onTap: () => _push(context, const MemberCreateScreen()),
+                ),
+                _buildDrawerItem(
+                  context,
+                  title: l10n.createSavings,
+                  icon: Icons.account_balance_wallet_rounded,
+                  color: context.palette.emerald600,
+                  onTap: () => _push(context, const SavingsCreateScreen()),
                 ),
                 _buildDrawerItem(
                   context,
@@ -157,61 +166,40 @@ class AppDrawer extends ConsumerWidget {
                   onTap: () => _push(context, const LoanApplicationScreen()),
                 ),
 
-                const SizedBox(height: 12),
-                // Language Switch Row inside drawer
+                _buildSectionHeader(context, l10n.drawerSettings),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
                     color: context.palette.slate50,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: context.palette.slate200),
                   ),
-                  child: Row(
+                  child: Column(
                     children: [
-                      Icon(Icons.translate_rounded, size: 18, color: context.palette.blue600),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          l10n.language,
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: context.palette.slate700),
-                        ),
+                      _buildSettingRow(
+                        context,
+                        icon: Icons.translate_rounded,
+                        title: l10n.language,
+                        trailing: const LanguageSwitchButton(),
                       ),
-                      const LanguageSwitchButton(),
+                      Divider(height: 1, color: context.palette.slate200),
+                      Builder(
+                        builder: (ctx) {
+                          final isDark = Theme.of(ctx).brightness == Brightness.dark;
+                          return _buildSettingRow(
+                            ctx,
+                            icon: isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                            title: l10n.drawerDarkMode,
+                            trailing: Switch.adaptive(
+                              value: isDark,
+                              onChanged: (_) => ref.read(themeModeProvider.notifier).toggleDark(isDark),
+                            ),
+                          );
+                        },
+                      ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 8),
-                // Dark Mode Switch Row inside drawer
-                Builder(
-                  builder: (ctx) {
-                    final isDark = Theme.of(ctx).brightness == Brightness.dark;
-                    final isBn = Localizations.localeOf(ctx).languageCode == 'bn';
-                    return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: ctx.palette.slate50,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: ctx.palette.slate200),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded, size: 18, color: ctx.palette.amber600),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              isBn ? 'ডার্ক মোড' : 'Dark Mode',
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: ctx.palette.slate700),
-                            ),
-                          ),
-                          Switch.adaptive(
-                            value: isDark,
-                            onChanged: (_) => ref.read(themeModeProvider.notifier).toggleDark(isDark),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
               ],
             ),
           ),
@@ -365,9 +353,9 @@ class AppDrawer extends ConsumerWidget {
 
   Widget _buildSectionHeader(BuildContext context, String title) {
     return Padding(
-      padding: const EdgeInsets.only(left: 8, top: 4, bottom: 6),
+      padding: const EdgeInsets.only(left: 10, top: 14, bottom: 6),
       child: Text(
-        title,
+        title.toUpperCase(),
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w800,
@@ -384,11 +372,13 @@ class AppDrawer extends ConsumerWidget {
     required IconData icon,
     required Color color,
     String? badge,
+    bool selected = false,
     required VoidCallback onTap,
   }) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 4),
+      margin: const EdgeInsets.only(bottom: 2),
       decoration: BoxDecoration(
+        color: selected ? color.withValues(alpha: 0.1) : null,
         borderRadius: BorderRadius.circular(10),
       ),
       child: InkWell(
@@ -412,8 +402,8 @@ class AppDrawer extends ConsumerWidget {
                   title,
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: context.palette.slate800,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected ? color : context.palette.slate800,
                   ),
                 ),
               ),
@@ -439,6 +429,25 @@ class AppDrawer extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildSettingRow(BuildContext context, {required IconData icon, required String title, required Widget trailing}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: context.palette.slate500),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.palette.slate700),
+            ),
+          ),
+          trailing,
+        ],
       ),
     );
   }

@@ -236,10 +236,10 @@ class LoanController extends Controller
                 $member,
                 $data['account_id'] ?? null,
                 $data['area_id'] ?? $member->area_id,
-                null
+                \App\Services\AccountService::manualNumber($data)
             );
             $accounts->assertCanAddLoan($memberAccount);
-            unset($data['new_account_no']);
+            unset($data['new_account_no'], $data['suggested_account_no']);
             $data['account_id'] = $memberAccount->id;
             $data['area_id'] = $memberAccount->area_id;
 

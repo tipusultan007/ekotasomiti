@@ -23,6 +23,8 @@ class LoanApplicationRequest extends FormRequest
                 Rule::exists('members', 'id')->whereIn('area_id', $officerAreaIds),
             ],
             'account_id' => 'nullable|integer',
+            'new_account_no' => 'nullable|integer|min:1',
+            'suggested_account_no' => 'nullable|integer|min:1',
             'loan_product_id' => 'required|exists:loan_products,id',
             'requested_amount' => 'required|numeric|gt:0|max:10000000',
             'requested_term' => 'required|integer|min:1|max:360',

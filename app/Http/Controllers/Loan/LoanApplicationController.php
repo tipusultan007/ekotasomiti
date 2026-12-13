@@ -151,10 +151,10 @@ class LoanApplicationController extends Controller
                     $member,
                     $data['account_id'] ?? null,
                     $data['area_id'] ?? $member->area_id,
-                    isset($data['new_account_no']) ? (int) $data['new_account_no'] : null
+                    \App\Services\AccountService::manualNumber($data)
                 );
                 $accounts->assertCanAddLoan($memberAccount);
-                unset($data['new_account_no']);
+                unset($data['new_account_no'], $data['suggested_account_no']);
                 $data['account_id'] = $memberAccount->id;
                 $data['area_id'] = $memberAccount->area_id;
 
@@ -205,6 +205,7 @@ class LoanApplicationController extends Controller
             'member_id' => $memberRule,
             'account_id' => 'nullable|integer',
             'new_account_no' => 'nullable|integer|min:1',
+            'suggested_account_no' => 'nullable|integer|min:1',
             'loan_product_id' => 'required|exists:loan_products,id',
             'requested_amount' => 'required|numeric|gt:0',
             'requested_term' => 'required|integer|min:1',

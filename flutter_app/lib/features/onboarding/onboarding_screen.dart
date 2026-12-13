@@ -22,6 +22,7 @@ import '../../shared/widgets/connectivity_banner.dart';
 import 'onboarding_repository.dart';
 import 'widgets/onboarding_form_widgets.dart';
 import '../../core/theme/app_palette.dart';
+import '../../shared/widgets/account_picker.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -46,6 +47,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _nidController = TextEditingController();
   final _addressController = TextEditingController();
   int? _selectedAreaId;
+  NewAccountNumber _newAccountNo = const NewAccountNumber();
   String _memberStatus = 'active';
   final _notesController = TextEditingController();
   XFile? _selectedImage;
@@ -428,6 +430,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         if (_nidController.text.trim().isNotEmpty) MapEntry('member[nid]', _nidController.text.trim()),
         if (_addressController.text.trim().isNotEmpty) MapEntry('member[address]', _addressController.text.trim()),
         MapEntry('member[area_id]', _selectedAreaId.toString()),
+        ..._newAccountNo.formFields.entries,
         if (_occupationController.text.trim().isNotEmpty) MapEntry('member[occupation]', _occupationController.text.trim()),
         MapEntry('member[status]', _memberStatus),
         if (_notesController.text.trim().isNotEmpty) MapEntry('member[notes]', _notesController.text.trim()),
@@ -1052,6 +1055,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 loading: () => const LinearProgressIndicator(),
                 error: (_, _) => Text(context.l10n.failedToLoadAreas2, style: const TextStyle(color: Colors.red)),
               ),
+              if (_selectedAreaId != null) ...[
+                const SizedBox(height: 14),
+                NewAccountNumberField(
+                  areaId: _selectedAreaId,
+                  onChanged: (n) => _newAccountNo = n,
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 14),

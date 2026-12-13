@@ -54,6 +54,7 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
   int? _selectedMemberId;
   /// Account (passbook) to open the savings in; null = a new account.
   int? _accountId;
+  NewAccountNumber _newAccountNo = const NewAccountNumber();
   String _selectedMemberName = '';
   String _selectedAccountNumbers = '';
   String? _selectedMemberPhone;
@@ -211,6 +212,7 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
       final payload = {
         'member_id': _selectedMemberId,
         if (_accountId != null) 'account_id': _accountId,
+        if (_accountId == null) ..._newAccountNo.formFields,
         'savings_program_id': _selectedProgram!.id,
         'opening_date': DateFormatter.api(_openingDate),
         'opening_balance': openingBalance,
@@ -305,6 +307,7 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
                 memberId: _selectedMemberId,
                 value: _accountId,
                 onChanged: (id) => setState(() => _accountId = id),
+                onNewNumberChanged: (n) => _newAccountNo = n,
               ),
               const SizedBox(height: 16),
             ],

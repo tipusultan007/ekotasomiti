@@ -49,6 +49,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
   int? _selectedMemberId;
   /// Account (passbook) for the loan; null = a new account. One active loan per account.
   int? _accountId;
+  NewAccountNumber _newAccountNo = const NewAccountNumber();
   String _selectedMemberName = '';
   String _selectedAccountNumbers = '';
   String? _selectedMemberPhone;
@@ -376,6 +377,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
       formData.fields.addAll([
         MapEntry('member_id', _selectedMemberId.toString()),
         if (_accountId != null) MapEntry('account_id', _accountId.toString()),
+        if (_accountId == null) ..._newAccountNo.formFields.entries,
         MapEntry('loan_product_id', _selectedProduct!.id.toString()),
         MapEntry('requested_amount', requestedAmount.toString()),
         MapEntry('requested_term', requestedTerm.toString()),
@@ -520,6 +522,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                 value: _accountId,
                 forLoan: true,
                 onChanged: (id) => setState(() => _accountId = id),
+                onNewNumberChanged: (n) => _newAccountNo = n,
               ),
               const SizedBox(height: 16),
             ],

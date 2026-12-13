@@ -1521,5 +1521,15 @@
     },
     "accountHasActiveLoan": "has an active loan",
     "sharedAccountHint": "Savings and loans can share one account number.",
-    "accountListLoadFailed": "Could not load accounts; a new account will be opened."
+    "accountListLoadFailed": "Could not load accounts; a new account will be opened.",
+    "accountNoChecking": "Checking...",
+    "accountNoNextFree": "next free number",
+    "accountNoAvailable": "available",
+    "accountNoTaken": "already used in this area",
+    "newAccountNoLabel": "New account no",
+    "newAccountNoHelp": "Filled with the next free number. Change it only to keep a paper passbook number.",
+    "drawerMembersAndAccounts": "Members & Accounts",
+    "drawerOpenNew": "Open New",
+    "drawerSettings": "Settings",
+    "drawerDarkMode": "Dark Mode"
 }

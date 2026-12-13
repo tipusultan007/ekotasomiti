@@ -2682,4 +2682,35 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accountListLoadFailed =>
       'Could not load accounts; a new account will be opened.';
+
+  @override
+  String get accountNoChecking => 'Checking...';
+
+  @override
+  String get accountNoNextFree => 'next free number';
+
+  @override
+  String get accountNoAvailable => 'available';
+
+  @override
+  String get accountNoTaken => 'already used in this area';
+
+  @override
+  String get newAccountNoLabel => 'New account no';
+
+  @override
+  String get newAccountNoHelp =>
+      'Filled with the next free number. Change it only to keep a paper passbook number.';
+
+  @override
+  String get drawerMembersAndAccounts => 'Members & Accounts';
+
+  @override
+  String get drawerOpenNew => 'Open New';
+
+  @override
+  String get drawerSettings => 'Settings';
+
+  @override
+  String get drawerDarkMode => 'Dark Mode';
 }

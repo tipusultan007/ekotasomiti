@@ -1172,5 +1172,10 @@
     "e.g. 00001": "যেমন 00001",
     "Account No, Name, Mobile...": "হিসাব নং, নাম, মোবাইল...",
     "Name, Phone, A/C No...": "নাম, ফোন, হিসাব নং...",
-    "A/C, Name, Mobile...": "হিসাব, নাম, মোবাইল..."
+    "A/C, Name, Mobile...": "হিসাব, নাম, মোবাইল...",
+    "Filled with the next free number in the area. Change it only to keep a number from a paper passbook.": "এলাকার পরবর্তী খালি নম্বর বসানো আছে। কাগজের পাসবইয়ের নম্বর রাখতে চাইলে তবেই বদলান।",
+    "Next free number": "পরবর্তী খালি নম্বর",
+    "Checking...": "যাচাই করা হচ্ছে...",
+    "Available": "খালি আছে",
+    "Already used in this area": "এই এলাকায় আগেই ব্যবহৃত"
 }

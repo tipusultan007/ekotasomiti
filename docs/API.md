@@ -38,12 +38,20 @@ of the member account (passbook) they belong to, unique per area and shared by s
 Member payloads have `account_numbers` (e.g. `"00001, 00004"`). Loans still return `loan_no`, an
 internal reference; show `account_no` to users.
 
+When a create request opens a **new** account (no `account_id`; onboarding, savings, loan
+application), pre-fill the number from `GET /accounts/check-number?area_id=` (`data.next_no`) and
+send it back as both `new_account_no` and `suggested_account_no`. If the user types a different
+number (a paper passbook), check it live with `GET /accounts/check-number?area_id=&no=`
+(`data.available`); the server rejects a used number with a 422 on `new_account_no`. An untouched
+suggestion always gets the next free number, even if someone took the suggested one meanwhile.
+
 ## Members
 
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/members` | paginated; `search`, `area_id`, `status` |
 | GET | `/members/search?q=` | quick search (name, mobile, NID, account no) |
+| GET | `/accounts/check-number?area_id=&no=` | `next_no` for the area; `available` when `no` is given |
 | GET | `/members/{id}/accounts` | the member's active accounts for the account picker: `accounts[]` (`id`, `account_no`, `area`, `products`, `has_active_loan`) and `next_no` |
 | POST | `/members` | create member |
 | GET/PUT | `/members/{id}` | show / update |

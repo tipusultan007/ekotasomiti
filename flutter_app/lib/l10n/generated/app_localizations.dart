@@ -4876,6 +4876,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load accounts; a new account will be opened.'**
   String get accountListLoadFailed;
+
+  /// No description provided for @accountNoChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking...'**
+  String get accountNoChecking;
+
+  /// No description provided for @accountNoNextFree.
+  ///
+  /// In en, this message translates to:
+  /// **'next free number'**
+  String get accountNoNextFree;
+
+  /// No description provided for @accountNoAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'available'**
+  String get accountNoAvailable;
+
+  /// No description provided for @accountNoTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'already used in this area'**
+  String get accountNoTaken;
+
+  /// No description provided for @newAccountNoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New account no'**
+  String get newAccountNoLabel;
+
+  /// No description provided for @newAccountNoHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled with the next free number. Change it only to keep a paper passbook number.'**
+  String get newAccountNoHelp;
+
+  /// No description provided for @drawerMembersAndAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Members & Accounts'**
+  String get drawerMembersAndAccounts;
+
+  /// No description provided for @drawerOpenNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Open New'**
+  String get drawerOpenNew;
+
+  /// No description provided for @drawerSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get drawerSettings;
+
+  /// No description provided for @drawerDarkMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark Mode'**
+  String get drawerDarkMode;
 }
 
 class _AppLocalizationsDelegate

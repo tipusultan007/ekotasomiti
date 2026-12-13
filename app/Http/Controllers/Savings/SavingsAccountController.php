@@ -151,11 +151,11 @@ class SavingsAccountController extends Controller
                 $member,
                 $data['account_id'] ?? null,
                 $data['area_id'] ?? $member->area_id,
-                isset($data['new_account_no']) ? (int) $data['new_account_no'] : null
+                \App\Services\AccountService::manualNumber($data)
             );
             $accounts->assertCanAddSavings($memberAccount, $program->id);
 
-            unset($data['new_account_no']);
+            unset($data['new_account_no'], $data['suggested_account_no']);
             $data['account_id'] = $memberAccount->id;
             $data['area_id'] = $memberAccount->area_id;
 
@@ -205,7 +205,7 @@ class SavingsAccountController extends Controller
     {
         $data = $this->validateData($request);
         // The account (passbook) and its area cannot change after opening.
-        unset($data['account_id'], $data['new_account_no']);
+        unset($data['account_id'], $data['new_account_no'], $data['suggested_account_no']);
         $data['member_id'] = $account->member_id;
         $data['area_id'] = $account->account?->area_id ?? $data['area_id'] ?? $account->area_id;
 
@@ -362,6 +362,7 @@ class SavingsAccountController extends Controller
             'member_id' => $memberRule,
             'account_id' => 'nullable|integer',
             'new_account_no' => 'nullable|integer|min:1',
+            'suggested_account_no' => 'nullable|integer|min:1',
             'savings_program_id' => 'required|exists:savings_programs,id',
             'area_id' => $areaRule,
             'field_officer_id' => 'nullable|exists:users,id',

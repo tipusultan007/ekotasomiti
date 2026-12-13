@@ -2685,4 +2685,35 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get accountListLoadFailed =>
       'হিসাব লোড করা যায়নি; নতুন হিসাব খোলা হবে।';
+
+  @override
+  String get accountNoChecking => 'যাচাই করা হচ্ছে...';
+
+  @override
+  String get accountNoNextFree => 'পরবর্তী খালি নম্বর';
+
+  @override
+  String get accountNoAvailable => 'খালি আছে';
+
+  @override
+  String get accountNoTaken => 'এই এলাকায় আগেই ব্যবহৃত';
+
+  @override
+  String get newAccountNoLabel => 'নতুন হিসাব নং';
+
+  @override
+  String get newAccountNoHelp =>
+      'পরবর্তী খালি নম্বর বসানো আছে। কাগজের পাসবইয়ের নম্বর রাখতে চাইলে তবেই বদলান।';
+
+  @override
+  String get drawerMembersAndAccounts => 'সদস্য ও হিসাব';
+
+  @override
+  String get drawerOpenNew => 'নতুন খুলুন';
+
+  @override
+  String get drawerSettings => 'সেটিংস';
+
+  @override
+  String get drawerDarkMode => 'ডার্ক মোড';
 }

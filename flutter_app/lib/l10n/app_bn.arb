@@ -790,5 +790,15 @@
     "newAccountNextNo": "+ নতুন হিসাব (পরবর্তী: {no})",
     "accountHasActiveLoan": "চলমান ঋণ আছে",
     "sharedAccountHint": "সঞ্চয় ও ঋণ একই হিসাব নম্বরে রাখা যায়।",
-    "accountListLoadFailed": "হিসাব লোড করা যায়নি; নতুন হিসাব খোলা হবে।"
+    "accountListLoadFailed": "হিসাব লোড করা যায়নি; নতুন হিসাব খোলা হবে।",
+    "accountNoChecking": "যাচাই করা হচ্ছে...",
+    "accountNoNextFree": "পরবর্তী খালি নম্বর",
+    "accountNoAvailable": "খালি আছে",
+    "accountNoTaken": "এই এলাকায় আগেই ব্যবহৃত",
+    "newAccountNoLabel": "নতুন হিসাব নং",
+    "newAccountNoHelp": "পরবর্তী খালি নম্বর বসানো আছে। কাগজের পাসবইয়ের নম্বর রাখতে চাইলে তবেই বদলান।",
+    "drawerMembersAndAccounts": "সদস্য ও হিসাব",
+    "drawerOpenNew": "নতুন খুলুন",
+    "drawerSettings": "সেটিংস",
+    "drawerDarkMode": "ডার্ক মোড"
 }

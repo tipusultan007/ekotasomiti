@@ -198,7 +198,21 @@ class MemberController extends Controller
 
         return response()->json(['data' => [
             'accounts' => $service->choicesFor($member),
+            'member_area_id' => $member->area_id,
             'next_no' => \App\Models\Account::formatNumber($service->previewNext($member->area_id)),
+        ]]);
+    }
+
+    /** Next free account number in an area and whether `no` is still free there. */
+    public function checkAccountNumber(Request $request): JsonResponse
+    {
+        $data = $request->validate(['area_id' => 'nullable|integer', 'no' => 'nullable|integer|min:1']);
+        $service = app(\App\Services\AccountService::class);
+        $areaId = $data['area_id'] ?? null;
+
+        return response()->json(['data' => [
+            'next_no' => \App\Models\Account::formatNumber($service->previewNext($areaId)),
+            'available' => isset($data['no']) ? $service->isAvailable($areaId, (int) $data['no']) : null,
         ]]);
     }
 

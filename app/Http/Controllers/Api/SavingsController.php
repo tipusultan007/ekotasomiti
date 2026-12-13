@@ -117,6 +117,8 @@ class SavingsController extends Controller
         $validated = $request->validate([
             'member_id' => 'required|exists:members,id',
             'account_id' => 'nullable|integer',
+            'new_account_no' => 'nullable|integer|min:1',
+            'suggested_account_no' => 'nullable|integer|min:1',
             'savings_program_id' => 'required|exists:savings_programs,id',
             'opening_date' => 'required|date',
             'opening_balance' => 'nullable|numeric|min:0',
@@ -136,7 +138,7 @@ class SavingsController extends Controller
         // Empty account_id = open a new account (passbook) in the member's area.
         $account = DB::transaction(function () use ($member, $program, $validated, $officer) {
             $accounts = app(AccountService::class);
-            $memberAccount = $accounts->resolve($member, $validated['account_id'] ?? null);
+            $memberAccount = $accounts->resolve($member, $validated['account_id'] ?? null, null, AccountService::manualNumber($validated));
             $accounts->assertCanAddSavings($memberAccount, $program->id);
 
             return SavingsAccount::create([
