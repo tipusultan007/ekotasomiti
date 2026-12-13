@@ -18,6 +18,7 @@ import '../savings/savings_create_screen.dart';
 import '../savings/savings_list_screen.dart';
 import '../loans/loans_list_screen.dart';
 import '../onboarding/onboarding_screen.dart';
+import '../reports/reports_hub_screen.dart';
 import 'dashboard_provider.dart';
 import 'widgets/dashboard_hero_card.dart';
 import 'widgets/dashboard_weekly_chart.dart';
@@ -1161,6 +1162,15 @@ class DashboardScreen extends ConsumerWidget {
                 icon: Icons.history_rounded,
                 iconColor: context.palette.violet600,
                 onTap: () => _navigate(context, const CollectionHistoryScreen()),
+              ),
+              Divider(height: 1, indent: 56, color: context.palette.slate100),
+              _buildNavRow(
+                context,
+                title: context.l10n.reports,
+                subtitle: isBn ? 'সঞ্চয়, ঋণ, সদস্য, এলাকা ও ক্যাশ রিপোর্ট' : 'Summary, savings, loans, members & areas',
+                icon: Icons.bar_chart_rounded,
+                iconColor: context.palette.blue600,
+                onTap: () => _navigate(context, const ReportsHubScreen()),
               ),
             ],
           ),

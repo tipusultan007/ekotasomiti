@@ -6,9 +6,13 @@ class ApiEndpoints {
   ///   flutter run   --dart-define=APP_ENV=dev --dart-define=API_HOST=http://10.0.2.2:8000
   ///   flutter build apk --dart-define=APP_ENV=staging --dart-define=API_HOST=https://staging.example.com
   ///   flutter build apk --release            (uses the production host)
-  static const String environment = String.fromEnvironment('APP_ENV', defaultValue: 'prod');
+  static const String environment = String.fromEnvironment(
+    'APP_ENV',
+    defaultValue: 'prod',
+  );
 
-  static const String _prodHost = 'https://ekota.poddalimited.com';
+  //static const String _prodHost = 'https://ekota.poddalimited.com';
+  static const String _prodHost = 'http://192.168.0.102:8002';
 
   /// API host, overridable with `--dart-define=API_HOST=...`.
   /// Non-production builds must supply API_HOST explicitly so a test build
@@ -32,7 +36,9 @@ class ApiEndpoints {
       );
     }
     if (!isProduction && host == _prodHost) {
-      throw StateError('APP_ENV=$environment must not use the production API host.');
+      throw StateError(
+        'APP_ENV=$environment must not use the production API host.',
+      );
     }
   }
 
@@ -71,4 +77,12 @@ class ApiEndpoints {
   static const String receipts = '/receipts';
 
   static const String reportsCollections = '/reports/collections';
+  static const String reportsSummary = '/reports/summary';
+  static const String reportsSavings = '/reports/savings';
+  static const String reportsLoans = '/reports/loans';
+  static const String reportsMembers = '/reports/members';
+  static const String reportsAreas = '/reports/areas';
+  static const String reportsOfficers = '/reports/officers';
+  static const String reportsCash = '/reports/cash';
+  static const String reportsSheet = '/reports/sheet';
 }

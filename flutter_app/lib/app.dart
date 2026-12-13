@@ -6,6 +6,7 @@ import 'features/auth/auth_provider.dart';
 import 'features/auth/login_screen.dart';
 import 'features/navigation/main_navigation_screen.dart';
 import 'features/settings/locale_provider.dart';
+import 'features/settings/theme_provider.dart';
 import 'core/offline/sync_service.dart';
 import 'shared/widgets/global_offline_wrapper.dart';
 
@@ -18,6 +19,7 @@ class EkotaApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authProvider);
     final locale = ref.watch(localeProvider);
+    final themeMode = ref.watch(themeModeProvider);
     ref.watch(syncServiceProvider);
 
     return MaterialApp(
@@ -26,7 +28,7 @@ class EkotaApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system,
+      themeMode: themeMode,
       locale: locale.locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,

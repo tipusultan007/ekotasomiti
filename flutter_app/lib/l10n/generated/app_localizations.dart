@@ -461,7 +461,7 @@ abstract class AppLocalizations {
   /// No description provided for @activeLoans.
   ///
   /// In en, this message translates to:
-  /// **'Active Loans List'**
+  /// **'Loan List'**
   String get activeLoans;
 
   /// No description provided for @newLoanApplication.

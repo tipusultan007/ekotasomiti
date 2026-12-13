@@ -289,23 +289,34 @@ class _SettlementScreenState extends ConsumerState<SettlementScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Wrap(
-                      spacing: 6,
-                      children: [
-                        _buildSubPill(context.l10n.savings, savings, context.palette.blue600),
-                        _buildSubPill(context.l10n.navLoans, loans, context.palette.teal600),
-                      ],
-                    ),
-                    if (isReceived && s['receiver'] != null)
-                      Text(
-                        context.l10n.receivedByName(s['receiver']['name'] ?? context.l10n.cashier),
-                        style: TextStyle(fontSize: 10, color: context.palette.emerald600, fontWeight: FontWeight.bold),
-                      )
-                    else
-                      Text(
-                        context.l10n.awaitingVerification,
-                        style: TextStyle(fontSize: 10, color: context.palette.amber600, fontWeight: FontWeight.w500),
+                    Flexible(
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          _buildSubPill(context.l10n.savings, savings, context.palette.blue600),
+                          _buildSubPill(context.l10n.navLoans, loans, context.palette.teal600),
+                        ],
                       ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: isReceived && s['receiver'] != null
+                          ? Text(
+                              context.l10n.receivedByName(s['receiver']['name'] ?? context.l10n.cashier),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.end,
+                              style: TextStyle(fontSize: 10, color: context.palette.emerald600, fontWeight: FontWeight.bold),
+                            )
+                          : Text(
+                              context.l10n.awaitingVerification,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.end,
+                              style: TextStyle(fontSize: 10, color: context.palette.amber600, fontWeight: FontWeight.w500),
+                            ),
+                    ),
                   ],
                 ),
               ],
@@ -693,7 +704,15 @@ class _CreateSettlementSheetState extends ConsumerState<_CreateSettlementSheet> 
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(context.l10n.totalCollectionsAutoCalculated, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                      Expanded(
+                        child: Text(
+                          context.l10n.totalCollectionsAutoCalculated,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white70, fontSize: 12),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       if (_loadingPreview)
                         const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                       else

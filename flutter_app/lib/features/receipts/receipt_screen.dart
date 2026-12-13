@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../core/theme/app_palette.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/api/api_endpoints.dart';
 import '../../shared/helpers/error_handler.dart';
 import '../../features/auth/auth_provider.dart';
@@ -29,7 +31,7 @@ class ReceiptScreen extends ConsumerWidget {
     final receiptAsync = ref.watch(receiptProvider({'type': type, 'id': '$id'}));
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       drawer: const AppDrawer(),
       appBar: AppBar(
         leading: const BackButton(),
@@ -105,14 +107,17 @@ class ReceiptScreen extends ConsumerWidget {
     final fundAmount = (data['fund_amount'] as num?)?.toDouble() ?? 0.0;
     final fundName = data['fund_name']?.toString() ?? 'কল্যাণ তহবিল';
     final netAmount = (data['amount'] as num?)?.toDouble() ?? 0.0;
+    final p = context.palette;
+    final colors = context.colors;
+    final sem = context.semanticColors;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: p.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: p.slate200),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.03),
@@ -124,47 +129,48 @@ class ReceiptScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            Text(data['org_name'] ?? 'একতা সঞ্চয় ও ঋণদান সমিতি', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
-            if (data['org_address'] != null) Text(data['org_address'], style: TextStyle(color: Colors.grey[600], fontSize: 12)),
-            if (data['org_phone'] != null) Text(data['org_phone'], style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+            Text(data['org_name'] ?? 'একতা সঞ্চয় ও ঋণদান সমিতি', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: p.slate900)),
+            if (data['org_address'] != null) Text(data['org_address'], style: TextStyle(color: p.slate500, fontSize: 12)),
+            if (data['org_phone'] != null) Text(data['org_phone'], style: TextStyle(color: p.slate500, fontSize: 12)),
             const Divider(thickness: 1.5, height: 30),
-            Text('${data['type_label'] ?? 'কালেকশন'} রশিদ', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+            Text('${data['type_label'] ?? 'কালেকশন'} রশিদ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: colors.primary)),
             const SizedBox(height: 2),
-            Text('রশিদ নং: ${data['receipt_no'] ?? ''}', style: TextStyle(color: Colors.grey[600], fontSize: 12, fontWeight: FontWeight.w600)),
+            Text('রশিদ নং: ${data['receipt_no'] ?? ''}', style: TextStyle(color: p.slate500, fontSize: 12, fontWeight: FontWeight.w600)),
             const SizedBox(height: 16),
-            _row('তারিখ ও সময়', DateFormatter.human(data['date'], showTime: true)),
-            _row('সদস্যের নাম', '${data['member_name'] ?? ''} (${data['member_no'] ?? ''})'),
-            _row('হিসাব নম্বর', '${data['account_no'] ?? ''}'),
-            if (data['program'] != null) _row('স্কিম / প্রোগ্রাম', '${data['program']}'),
+            _row(context, 'তারিখ ও সময়', DateFormatter.human(data['date'], showTime: true)),
+            _row(context, 'সদস্যের নাম', '${data['member_name'] ?? ''} (${data['member_no'] ?? ''})'),
+            _row(context, 'হিসাব নম্বর', '${data['account_no'] ?? ''}'),
+            if (data['program'] != null) _row(context, 'স্কিম / প্রোগ্রাম', '${data['program']}'),
             const Divider(height: 20),
-            _row('আদায়কৃত মোট টাকা', CurrencyFormatter.simple(grossAmount > 0 ? grossAmount : netAmount), bold: true, color: const Color(0xFF059669)),
+            _row(context, 'আদায়কৃত মোট টাকা', CurrencyFormatter.simple(grossAmount > 0 ? grossAmount : netAmount), bold: true, color: sem.success),
             if (fundAmount > 0) ...[
-              _row(fundName, CurrencyFormatter.simple(fundAmount), color: const Color(0xFFD97706)),
-              _row('সঞ্চয় হিসাবে জমা', CurrencyFormatter.simple(netAmount)),
+              _row(context, fundName, CurrencyFormatter.simple(fundAmount), color: sem.warning),
+              _row(context, 'সঞ্চয় হিসাবে জমা', CurrencyFormatter.simple(netAmount)),
             ],
-            if (data['principal_paid'] != null) _row('মূল কিস্তি', CurrencyFormatter.simple((data['principal_paid'] as num?)?.toDouble() ?? 0)),
-            if (data['interest_paid'] != null) _row('মুনাফা / সুদ', CurrencyFormatter.simple((data['interest_paid'] as num?)?.toDouble() ?? 0)),
-            _row('পেমেন্ট মাধ্যম', data['payment_method'] == 'cash' ? 'নগদ' : '${data['payment_method']}'),
-            _row('পূর্ববর্তী স্থিতি', CurrencyFormatter.simple((data['previous_balance'] as num?)?.toDouble() ?? 0)),
-            _row('বর্তমান স্থিতি (ব্যালেন্স)', CurrencyFormatter.simple((data['balance_after'] as num?)?.toDouble() ?? 0), bold: true),
+            if (data['principal_paid'] != null) _row(context, 'মূল কিস্তি', CurrencyFormatter.simple((data['principal_paid'] as num?)?.toDouble() ?? 0)),
+            if (data['interest_paid'] != null) _row(context, 'মুনাফা / সুদ', CurrencyFormatter.simple((data['interest_paid'] as num?)?.toDouble() ?? 0)),
+            _row(context, 'পেমেন্ট মাধ্যম', data['payment_method'] == 'cash' ? 'নগদ' : '${data['payment_method']}'),
+            _row(context, 'পূর্ববর্তী স্থিতি', CurrencyFormatter.simple((data['previous_balance'] as num?)?.toDouble() ?? 0)),
+            _row(context, 'বর্তমান স্থিতি (ব্যালেন্স)', CurrencyFormatter.simple((data['balance_after'] as num?)?.toDouble() ?? 0), bold: true),
             const Divider(height: 20),
-            _row('ফিল্ড অফিসার', '${data['field_officer'] ?? '-'}'),
-            _row('আদায়কারী / গ্রহণকারী', '${data['received_by'] ?? '-'}'),
-            if (data['notes'] != null && data['notes'].toString().isNotEmpty) _row('মন্তব্য', '${data['notes']}'),
+            _row(context, 'ফিল্ড অফিসার', '${data['field_officer'] ?? '-'}'),
+            _row(context, 'আদায়কারী / গ্রহণকারী', '${data['received_by'] ?? '-'}'),
+            if (data['notes'] != null && data['notes'].toString().isNotEmpty) _row(context, 'মন্তব্য', '${data['notes']}'),
           ],
         ),
       ),
     );
   }
 
-  Widget _row(String label, String value, {bool bold = false, Color? color}) {
+  Widget _row(BuildContext context, String label, String value, {bool bold = false, Color? color}) {
+    final p = context.palette;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: TextStyle(color: Colors.grey[700], fontSize: 13, fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
-          Text(value, style: TextStyle(fontSize: 13, fontWeight: bold ? FontWeight.bold : FontWeight.w600, color: color ?? const Color(0xFF0F172A))),
+          Text(label, style: TextStyle(color: p.slate500, fontSize: 13, fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
+          Text(value, style: TextStyle(fontSize: 13, fontWeight: bold ? FontWeight.bold : FontWeight.w600, color: color ?? p.slate900)),
         ],
       ),
     );

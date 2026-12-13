@@ -469,12 +469,8 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
     final totals = data['totals'] != null ? Map<String, dynamic>.from(data['totals'] as Map) : <String, dynamic>{};
 
     final filteredRows = rows.where((row) {
-      final status = (row['status'] ?? 'due').toString().toLowerCase();
-      final dueToday = (row['due_today'] ?? 0).toDouble();
       final overdue = (row['overdue'] ?? 0).toDouble();
-      final collected = (row['collected'] ?? 0).toDouble();
-      final totalDue = (row['total_due'] ?? (dueToday + overdue - collected)).toDouble();
-      final isPaid = status == 'paid' || (totalDue <= 0 && (dueToday > 0 || overdue > 0 || collected > 0));
+      final isPaid = _isCollectedToday(row);
 
       if (_statusFilter == 'due' && isPaid) return false;
       if (_statusFilter == 'paid' && !isPaid) return false;
@@ -492,14 +488,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
       return true;
     }).toList();
 
-    final dueCount = rows.where((r) {
-      final s = (r['status'] ?? 'due').toString().toLowerCase();
-      final d = (r['due_today'] ?? 0).toDouble();
-      final o = (r['overdue'] ?? 0).toDouble();
-      final c = (r['collected'] ?? 0).toDouble();
-      final td = (r['total_due'] ?? (d + o - c)).toDouble();
-      return !(s == 'paid' || (td <= 0 && (d > 0 || o > 0 || c > 0)));
-    }).length;
+    final dueCount = rows.where((r) => !_isCollectedToday(r)).length;
 
     final paidCount = rows.length - dueCount;
     final overdueCount = rows.where((r) => ((r['overdue'] ?? 0).toDouble()) > 0).length;
@@ -720,6 +709,20 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
     );
   }
 
+  bool _isCollectedToday(Map<String, dynamic> row) {
+    final status = (row['status'] ?? 'due').toString().toLowerCase();
+    final dueToday = (row['due_today'] ?? 0).toDouble();
+    final overdue = (row['overdue'] ?? 0).toDouble();
+    final collected = (row['collected'] ?? 0).toDouble();
+    final installment = (row['installment_amount'] ?? 0).toDouble();
+    final totalDue = (row['total_due'] ?? (dueToday + overdue - collected)).toDouble();
+    if (status == 'paid' || (totalDue <= 0 && (dueToday > 0 || overdue > 0 || collected > 0))) {
+      return true;
+    }
+    final targetToday = dueToday > 0 ? dueToday : installment;
+    return targetToday > 0 && collected >= targetToday;
+  }
+
   Widget _buildRow(Map<String, dynamic> row, bool isBn) {
     final loanId = row['loan_id'] as int;
     final status = (row['status'] ?? 'due').toString().toLowerCase();
@@ -733,11 +736,18 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
     final loanNo = (row['loan_no'] ?? '').toString();
     final phone = (row['phone'] ?? row['mobile'] ?? '').toString();
 
-    final isPaid = (status == 'paid' || (totalDue <= 0 && (dueToday > 0 || overdue > 0 || collected > 0))) &&
-        !_forceShowInputIds.contains(loanId);
+    final isFullyPaid = status == 'paid' || (totalDue <= 0 && (dueToday > 0 || overdue > 0 || collected > 0));
+    final isPaid = _isCollectedToday(row) && !_forceShowInputIds.contains(loanId);
     final isSubmittingThis = _submittingIds.contains(loanId);
 
-    final suggestedAmount = totalDue > 0 ? totalDue : (dueToday > 0 ? dueToday : installment);
+    // Default to a single installment (not accumulated multi-day totalDue),
+    // capping only when the remaining due/outstanding is smaller.
+    final baseInstallment = installment > 0
+        ? installment
+        : (dueToday > 0 ? dueToday : totalDue);
+    final suggestedAmount = (totalDue > 0 && totalDue < baseInstallment)
+        ? totalDue
+        : (outstanding > 0 && outstanding < baseInstallment ? outstanding : baseInstallment);
     _amountControllers.putIfAbsent(
       loanId,
       () => TextEditingController(
@@ -881,7 +891,11 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      context.l10n.collectedValuePaidInFull(CurrencyFormatter.simple(collected)),
+                      isFullyPaid
+                          ? context.l10n.collectedValuePaidInFull(CurrencyFormatter.simple(collected))
+                          : (isBn
+                              ? 'আজকের আদায়: ${CurrencyFormatter.simple(collected)} (বকেয়া ${CurrencyFormatter.simple(totalDue)})'
+                              : 'Collected: ${CurrencyFormatter.simple(collected)} (${CurrencyFormatter.simple(totalDue)} due left)'),
                       style: TextStyle(
                         color: context.palette.green700,
                         fontSize: 12,
@@ -939,7 +953,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
                 SizedBox(
                   height: 40,
                   child: ElevatedButton(
-                    onPressed: isSubmittingThis ? null : () => _submitRepayment(loanId, suggestedAmount > installment ? suggestedAmount : installment),
+                    onPressed: isSubmittingThis ? null : () => _submitRepayment(loanId, totalDue > installment ? totalDue : installment),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _loanDark,
                       foregroundColor: Colors.white,

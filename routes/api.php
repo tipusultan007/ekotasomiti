@@ -65,5 +65,13 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::get('/receipts/{type}/{id}', [ReceiptController::class, 'show']);
 
         Route::get('/reports/collections', [ReportController::class, 'collections']);
+        Route::get('/reports/summary', [ReportController::class, 'summary']);
+        Route::get('/reports/savings', [ReportController::class, 'savings']);
+        Route::get('/reports/loans', [ReportController::class, 'loans']);
+        Route::get('/reports/members', [ReportController::class, 'members']);
+        Route::get('/reports/areas', [ReportController::class, 'areas']);
+        Route::get('/reports/officers', [ReportController::class, 'officers']);
+        Route::get('/reports/cash', [ReportController::class, 'cash']);
+        Route::get('/reports/sheet', [ReportController::class, 'sheet']);
     });
 });

@@ -189,7 +189,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savingsAccounts => 'Savings Accounts';
 
   @override
-  String get activeLoans => 'Active Loans List';
+  String get activeLoans => 'Loan List';
 
   @override
   String get newLoanApplication => 'New Loan Application';

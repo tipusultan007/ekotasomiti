@@ -189,7 +189,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get savingsAccounts => 'সঞ্চয় হিসাবসমূহ';
 
   @override
-  String get activeLoans => 'চলমান লোন তালিকা';
+  String get activeLoans => 'লোন তালিকা';
 
   @override
   String get newLoanApplication => 'নতুন লোন আবেদন';

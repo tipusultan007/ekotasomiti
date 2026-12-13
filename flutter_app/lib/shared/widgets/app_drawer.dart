@@ -11,6 +11,8 @@ import '../../features/loans/loans_list_screen.dart';
 import '../../features/collection/collection_history_screen.dart';
 import '../../features/collection_sheet/collection_sheet_screen.dart';
 import '../../features/loan_application/loan_application_screen.dart';
+import '../../features/reports/reports_hub_screen.dart';
+import '../../features/settings/theme_provider.dart';
 import '../../features/members/member_create_screen.dart';
 import '../../features/savings/savings_create_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
@@ -111,6 +113,13 @@ class AppDrawer extends ConsumerWidget {
                 ),
                 _buildDrawerItem(
                   context,
+                  title: l10n.reports,
+                  icon: Icons.bar_chart_rounded,
+                  color: context.palette.blue600,
+                  onTap: () => _push(context, const ReportsHubScreen()),
+                ),
+                _buildDrawerItem(
+                  context,
                   title: l10n.cashSettlement,
                   icon: Icons.receipt_long_rounded,
                   color: context.palette.amber600,
@@ -170,6 +179,38 @@ class AppDrawer extends ConsumerWidget {
                       const LanguageSwitchButton(),
                     ],
                   ),
+                ),
+                const SizedBox(height: 8),
+                // Dark Mode Switch Row inside drawer
+                Builder(
+                  builder: (ctx) {
+                    final isDark = Theme.of(ctx).brightness == Brightness.dark;
+                    final isBn = Localizations.localeOf(ctx).languageCode == 'bn';
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: ctx.palette.slate50,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: ctx.palette.slate200),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded, size: 18, color: ctx.palette.amber600),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              isBn ? 'ডার্ক মোড' : 'Dark Mode',
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: ctx.palette.slate700),
+                            ),
+                          ),
+                          Switch.adaptive(
+                            value: isDark,
+                            onChanged: (_) => ref.read(themeModeProvider.notifier).toggleDark(isDark),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

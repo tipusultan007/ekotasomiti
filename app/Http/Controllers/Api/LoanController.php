@@ -95,8 +95,7 @@ class LoanController extends Controller
             'area:id,code,name',
             'fieldOfficer:id,name',
             'latestRepayment',
-        ])
-            ->whereIn('status', ['disbursed', 'active', 'overdue']);
+        ]);
 
         if (! $request->user()->hasAnyRole(['super_admin', 'admin'])) {
             $query->whereIn('area_id', $request->user()->officerAreaIds());

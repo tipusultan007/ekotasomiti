@@ -16,17 +16,21 @@ import '../../shared/widgets/connectivity_banner.dart';
 import '../../shared/widgets/app_drawer.dart';
 import '../../shared/widgets/app_bottom_nav.dart';
 import 'loan_detail_screen.dart';
-import '../loan_application/loan_application_screen.dart';
+import '../loan_application/loan_application_screen.dart';
+
 import '../../core/theme/app_palette.dart';
 
-final loansProvider = FutureProvider.family<Map<String, dynamic>, String>((ref, frequency) async {
+final loansProvider = FutureProvider.family<Map<String, dynamic>, String>((
+  ref,
+  frequency,
+) async {
   final api = ref.read(apiClientProvider);
   final box = Hive.box(HiveBoxes.loans);
   try {
-    final response = await api.dio.get(ApiEndpoints.loans, queryParameters: {
-      'frequency': frequency,
-      'per_page': '100',
-    });
+    final response = await api.dio.get(
+      ApiEndpoints.loans,
+      queryParameters: {'frequency': frequency, 'per_page': '100'},
+    );
     final data = Map<String, dynamic>.from(response.data as Map);
     await box.put('loans_list_$frequency', data);
     return data;
@@ -44,7 +48,8 @@ class LoansListScreen extends ConsumerStatefulWidget {
   ConsumerState<LoansListScreen> createState() => _LoansListScreenState();
 }
 
-class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTickerProviderStateMixin {
+class _LoansListScreenState extends ConsumerState<LoansListScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
   String _search = '';
@@ -113,8 +118,14 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
               indicatorSize: TabBarIndicatorSize.tab,
               labelColor: Colors.white,
               unselectedLabelColor: context.palette.slate500,
-              labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-              unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+              labelStyle: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
+              unselectedLabelStyle: const TextStyle(
+                fontWeight: FontWeight.w500,
+                fontSize: 13,
+              ),
               dividerColor: Colors.transparent,
               tabs: [
                 Tab(text: context.l10n.daily2),
@@ -150,8 +161,15 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
                     onChanged: (v) => setState(() => _search = v.trim()),
                     decoration: InputDecoration(
                       hintText: context.l10n.searchByLoanNoMemberName,
-                      hintStyle: TextStyle(color: context.palette.grey400, fontSize: 13),
-                      prefixIcon: Icon(Icons.search_rounded, color: context.palette.grey500, size: 20),
+                      hintStyle: TextStyle(
+                        color: context.palette.grey400,
+                        fontSize: 13,
+                      ),
+                      prefixIcon: Icon(
+                        Icons.search_rounded,
+                        color: context.palette.grey500,
+                        size: 20,
+                      ),
                       suffixIcon: _search.isNotEmpty
                           ? IconButton(
                               icon: const Icon(Icons.clear_rounded, size: 18),
@@ -162,19 +180,27 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
                             )
                           : null,
                       border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 10),
-                Row(
-                  children: [
-                    _buildFilterChip('all', context.l10n.allLoans),
-                    const SizedBox(width: 8),
-                    _buildFilterChip('active', context.l10n.active),
-                    const SizedBox(width: 8),
-                    _buildFilterChip('completed', context.l10n.closedSettled),
-                  ],
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _buildFilterChip('all', context.l10n.allLoans),
+                      const SizedBox(width: 8),
+                      _buildFilterChip('active', context.l10n.active),
+                      const SizedBox(width: 8),
+                      _buildFilterChip('overdue', context.l10n.overdue),
+                      const SizedBox(width: 8),
+                      _buildFilterChip('completed', context.l10n.closedSettled),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -216,10 +242,14 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected ? context.palette.slate900 : context.palette.surface,
+          color: isSelected
+              ? Theme.of(context).colorScheme.primary
+              : context.palette.surface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? context.palette.slate900 : context.palette.grey300,
+            color: isSelected
+                ? Theme.of(context).colorScheme.primary
+                : context.palette.grey300,
           ),
         ),
         child: Text(
@@ -227,7 +257,9 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
           style: TextStyle(
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? Colors.white : context.palette.slate600,
+            color: isSelected
+                ? Theme.of(context).colorScheme.onPrimary
+                : context.palette.slate600,
           ),
         ),
       ),
@@ -238,14 +270,17 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
     final loansAsync = ref.watch(loansProvider(frequency));
 
     return loansAsync.when(
-      loading: () => AppLoadingIndicator(message: context.l10n.loadingLoanDetails),
+      loading: () =>
+          AppLoadingIndicator(message: context.l10n.loadingLoanDetails),
       error: (e, _) => AppErrorWidget(
         message: AppErrorHandler.getMessage(e, isBn: isBn),
         onRetry: () => ref.invalidate(loansProvider(frequency)),
       ),
       data: (data) {
         final rawLoans = (data['data'] as List?) ?? [];
-        var loans = rawLoans.map((l) => Map<String, dynamic>.from(l as Map)).toList();
+        var loans = rawLoans
+            .map((l) => Map<String, dynamic>.from(l as Map))
+            .toList();
 
         if (_search.isNotEmpty) {
           loans = loans.where((l) {
@@ -253,15 +288,21 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
             final loanNo = (l['loan_no'] ?? '').toLowerCase();
             final memberName = (l['member']?['name'] ?? '').toLowerCase();
             final memberNo = (l['member']?['member_no'] ?? '').toLowerCase();
-            return loanNo.contains(search) || memberName.contains(search) || memberNo.contains(search);
+            return loanNo.contains(search) ||
+                memberName.contains(search) ||
+                memberNo.contains(search);
           }).toList();
         }
 
         if (_statusFilter != 'all') {
           loans = loans.where((l) {
             final status = (l['status'] ?? 'active').toString().toLowerCase();
-            if (_statusFilter == 'active') return status == 'active' || status == 'disbursed';
-            if (_statusFilter == 'completed') return status == 'closed' || status == 'completed';
+            if (_statusFilter == 'active')
+              return status == 'active' || status == 'disbursed';
+            if (_statusFilter == 'overdue')
+              return status == 'overdue';
+            if (_statusFilter == 'completed')
+              return status == 'closed' || status == 'completed' || status == 'paid';
             return true;
           }).toList();
         }
@@ -300,12 +341,22 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
     final loanNo = l['loan_no'] ?? '';
     final productName = l['product']?['name'] ?? (context.l10n.generalLoan);
     final outstanding = double.tryParse('${l['outstanding'] ?? 0}') ?? 0.0;
-    final installment = double.tryParse('${l['installment_amount'] ?? 0}') ?? 0.0;
+    final installment =
+        double.tryParse('${l['installment_amount'] ?? 0}') ?? 0.0;
     final status = l['status'] ?? 'active';
 
-    final latestRepayment = l['latest_repayment'] != null ? Map<String, dynamic>.from(l['latest_repayment'] as Map) : null;
-    final lastPaymentDate = latestRepayment?['txn_date'] ?? l['last_payment_date'] ?? l['last_payment']?['txn_date'] ?? l['last_payment_at'];
-    final lastPaymentAmount = (latestRepayment?['amount'] as num?)?.toDouble() ?? (l['last_payment_amount'] as num?)?.toDouble();
+    final latestRepayment = l['latest_repayment'] != null
+        ? Map<String, dynamic>.from(l['latest_repayment'] as Map)
+        : null;
+    final lastPaymentDate =
+        latestRepayment?['txn_date'] ??
+        l['last_payment_date'] ??
+        l['last_payment']?['txn_date'] ??
+        l['last_payment_at'];
+    final rawLastAmt = latestRepayment?['amount'] ?? l['last_payment_amount'];
+    final lastPaymentAmount = rawLastAmt != null
+        ? double.tryParse('$rawLastAmt')
+        : null;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -327,7 +378,9 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
         child: InkWell(
           onTap: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => LoanDetailScreen(loanId: l['id'])),
+            MaterialPageRoute(
+              builder: (_) => LoanDetailScreen(loanId: l['id']),
+            ),
           ),
           borderRadius: BorderRadius.circular(16),
           child: Padding(
@@ -344,7 +397,11 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
                         color: context.palette.teal50,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Icon(Icons.monetization_on_rounded, color: context.palette.teal600, size: 22),
+                      child: Icon(
+                        Icons.monetization_on_rounded,
+                        color: context.palette.teal600,
+                        size: 22,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -353,12 +410,20 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
                         children: [
                           Text(
                             memberName,
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: context.palette.slate900),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: context.palette.slate900,
+                            ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             '$loanNo ${memberNo.isNotEmpty ? '• $memberNo' : ''}',
-                            style: TextStyle(fontSize: 12, color: context.palette.teal600, fontWeight: FontWeight.w600),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: context.palette.teal600,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ],
                       ),
@@ -377,12 +442,20 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
                       children: [
                         Text(
                           productName,
-                          style: TextStyle(fontSize: 11, color: context.palette.grey600, fontWeight: FontWeight.w500),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: context.palette.grey600,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           '${context.l10n.installment2}: ${CurrencyFormatter.simple(installment)}',
-                          style: TextStyle(fontSize: 11, color: context.palette.slate600, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: context.palette.slate600,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ],
                     ),
@@ -399,7 +472,11 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
                         ),
                         Text(
                           context.l10n.outstandingBalance,
-                          style: TextStyle(fontSize: 10, color: context.palette.slate500, fontWeight: FontWeight.w500),
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: context.palette.slate500,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ],
                     ),
@@ -410,7 +487,10 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
 
                 // Last Payment Date strip
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: context.palette.slate50,
                     borderRadius: BorderRadius.circular(8),
@@ -424,12 +504,18 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
                           Icon(
                             Icons.history_rounded,
                             size: 13,
-                            color: lastPaymentDate != null ? context.palette.teal600 : context.palette.slate400,
+                            color: lastPaymentDate != null
+                                ? context.palette.teal600
+                                : context.palette.slate400,
                           ),
                           const SizedBox(width: 5),
                           Text(
                             context.l10n.lastPayment,
-                            style: TextStyle(fontSize: 11, color: context.palette.grey600, fontWeight: FontWeight.w500),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: context.palette.grey600,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ],
                       ),
@@ -440,7 +526,9 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen> with SingleTi
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: lastPaymentDate != null ? context.palette.slate900 : context.palette.slate400,
+                          color: lastPaymentDate != null
+                              ? context.palette.slate900
+                              : context.palette.slate400,
                         ),
                       ),
                     ],
