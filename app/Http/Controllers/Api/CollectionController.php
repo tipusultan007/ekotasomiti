@@ -139,7 +139,7 @@ class CollectionController extends Controller
             }
 
             return response()->json([
-                'message' => "Installment collected for {$account->account_no}. Receipt: {$txn->txn_no}",
+                'message' => "Installment collected for A/C {$account->account_no}. Receipt: {$txn->txn_no}",
                 'duplicate' => $duplicate,
                 'transaction' => [
                     'id' => $txn->id,
@@ -188,7 +188,7 @@ class CollectionController extends Controller
             }
 
             return response()->json([
-                'message' => "Installment collected for {$loan->loan_no}. Receipt: {$txn->txn_no}",
+                'message' => "Installment collected for A/C {$loan->account_no}. Receipt: {$txn->txn_no}",
                 'duplicate' => $duplicate,
                 'transaction' => [
                     'id' => $txn->id,
@@ -314,7 +314,7 @@ class CollectionController extends Controller
                         throw new \RuntimeException("Savings account #{$item['account_id']} not found.");
                     }
                     if (! $isStaff && ! in_array($account->area_id, $officerAreaIds, true)) {
-                        throw new \RuntimeException("Account {$account->account_no} is outside your assigned area.");
+                        throw new \RuntimeException("Savings A/C {$account->account_no} is outside your assigned area.");
                     }
 
                     $payload = [
@@ -347,7 +347,7 @@ class CollectionController extends Controller
                         throw new \RuntimeException("Loan #{$item['loan_id']} not found.");
                     }
                     if (! $isStaff && ! in_array($loan->area_id, $officerAreaIds, true)) {
-                        throw new \RuntimeException("Loan {$loan->loan_no} is outside your assigned area.");
+                        throw new \RuntimeException("Loan A/C {$loan->account_no} is outside your assigned area.");
                     }
 
                     $payload = [
@@ -369,6 +369,7 @@ class CollectionController extends Controller
                         'id' => $txn->id,
                         'txn_no' => $txn->txn_no,
                         'loan_no' => $loan->loan_no,
+            'account_no' => $loan->account_no,
                         'amount' => (float) $txn->amount,
                         'principal_paid' => (float) $txn->principal_paid,
                         'interest_paid' => (float) $txn->interest_paid,

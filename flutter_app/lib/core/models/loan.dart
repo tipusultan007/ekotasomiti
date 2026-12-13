@@ -1,6 +1,6 @@
 class Loan {
   final int id;
-  final String loanNo;
+  final String accountNo;
   final double principalAmount;
   final double outstanding;
   final double installmentAmount;
@@ -8,7 +8,7 @@ class Loan {
   final String frequency;
   final String status;
   final String? memberName;
-  final String? memberNo;
+  final String? accountNumbers;
   final String? productName;
   final String? areaName;
   final List<LoanSchedule>? schedules;
@@ -16,7 +16,7 @@ class Loan {
 
   Loan({
     required this.id,
-    required this.loanNo,
+    required this.accountNo,
     required this.principalAmount,
     required this.outstanding,
     required this.installmentAmount,
@@ -24,7 +24,7 @@ class Loan {
     required this.frequency,
     required this.status,
     this.memberName,
-    this.memberNo,
+    this.accountNumbers,
     this.productName,
     this.areaName,
     this.schedules,
@@ -34,7 +34,7 @@ class Loan {
   factory Loan.fromJson(Map<String, dynamic> json) {
     return Loan(
       id: json['id'],
-      loanNo: json['loan_no'] ?? '',
+      accountNo: json['account_no'] ?? '',
       principalAmount: double.tryParse('${json['principal_amount'] ?? 0}') ?? 0,
       outstanding: double.tryParse('${json['outstanding'] ?? 0}') ?? 0,
       installmentAmount: double.tryParse('${json['installment_amount'] ?? 0}') ?? 0,
@@ -42,7 +42,7 @@ class Loan {
       frequency: json['frequency'] ?? '',
       status: json['status'] ?? '',
       memberName: json['member']?['name'] ?? json['member_name'],
-      memberNo: json['member']?['member_no'] ?? json['member_no'],
+      accountNumbers: json['member']?['account_numbers'] ?? json['account_numbers'],
       productName: json['product']?['name'] ?? json['product_name'],
       areaName: json['area']?['name'],
       schedules: json['schedules'] != null
@@ -95,7 +95,7 @@ class LoanTransaction {
   final double lateFee;
   final String? date;
   final String? memberName;
-  final String? loanNo;
+  final String? accountNo;
   final String? paymentMethod;
 
   LoanTransaction({
@@ -108,7 +108,7 @@ class LoanTransaction {
     required this.lateFee,
     this.date,
     this.memberName,
-    this.loanNo,
+    this.accountNo,
     this.paymentMethod,
   });
 
@@ -123,7 +123,7 @@ class LoanTransaction {
       lateFee: double.tryParse('${json['late_fee'] ?? 0}') ?? 0,
       date: json['txn_date'] ?? json['date'],
       memberName: json['member']?['name'] ?? json['member_name'],
-      loanNo: json['loan']?['loan_no'] ?? json['loan_no'],
+      accountNo: json['loan']?['account_no'] ?? json['account_no'],
       paymentMethod: json['payment_method'],
     );
   }

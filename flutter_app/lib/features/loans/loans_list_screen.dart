@@ -285,12 +285,12 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen>
         if (_search.isNotEmpty) {
           loans = loans.where((l) {
             final search = _search.toLowerCase();
-            final loanNo = (l['loan_no'] ?? '').toLowerCase();
+            final accountNo = (l['account_no'] ?? '').toLowerCase();
             final memberName = (l['member']?['name'] ?? '').toLowerCase();
-            final memberNo = (l['member']?['member_no'] ?? '').toLowerCase();
-            return loanNo.contains(search) ||
+            final accountNumbers = (l['member']?['account_numbers'] ?? '').toLowerCase();
+            return accountNo.contains(search) ||
                 memberName.contains(search) ||
-                memberNo.contains(search);
+                accountNumbers.contains(search);
           }).toList();
         }
 
@@ -337,8 +337,8 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen>
 
   Widget _buildLoanCard(Map<String, dynamic> l, bool isBn) {
     final memberName = l['member']?['name'] ?? (context.l10n.member);
-    final memberNo = l['member']?['member_no'] ?? '';
-    final loanNo = l['loan_no'] ?? '';
+    final accountNumbers = l['member']?['account_numbers'] ?? '';
+    final accountNo = l['account_no'] ?? '';
     final productName = l['product']?['name'] ?? (context.l10n.generalLoan);
     final outstanding = double.tryParse('${l['outstanding'] ?? 0}') ?? 0.0;
     final installment =
@@ -418,7 +418,7 @@ class _LoansListScreenState extends ConsumerState<LoansListScreen>
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '$loanNo ${memberNo.isNotEmpty ? '• $memberNo' : ''}',
+                            '$accountNo ${accountNumbers.isNotEmpty ? '• $accountNumbers' : ''}',
                             style: TextStyle(
                               fontSize: 12,
                               color: context.palette.teal600,

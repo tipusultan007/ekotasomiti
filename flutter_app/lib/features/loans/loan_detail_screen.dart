@@ -153,7 +153,7 @@ class LoanDetailScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      context.l10n.loanNoLoanno(loan.loanNo),
+                      context.l10n.loanNoLoanno(loan.accountNo),
                       style: TextStyle(
                         color: context.palette.teal200,
                         fontWeight: FontWeight.w600,

@@ -398,7 +398,7 @@
     "daily2": "Daily",
     "weekly2": "Weekly",
     "monthly2": "Monthly",
-    "searchByLoanNoMemberName": "Search by loan no, member name or phone...",
+    "searchByLoanNoMemberName": "Search by A/C no, member name or phone...",
     "allLoans": "All Loans",
     "active": "Active",
     "closedSettled": "Closed / Settled",
@@ -418,7 +418,7 @@
     "outstandingBalance": "Outstanding Balance",
     "lastPayment": "Last Payment:",
     "noPaymentYet": "No payment yet",
-    "searchByNameMemberNoOr": "Search by name, member no or phone...",
+    "searchByNameMemberNoOr": "Search by name, A/C no or phone...",
     "allMembers": "All Members",
     "active2": "Active",
     "inactive": "Inactive",
@@ -433,7 +433,7 @@
     "removePhoto": "Remove Photo",
     "pleaseFillAllRequiredFieldsCorrectly": "Please fill all required fields correctly",
     "pleaseSelectAnAreaSamity": "Please select an area/samity",
-    "memberMembernameMembernoRegisteredSuccessfully": "Member {memberName} ({memberNo}) registered successfully!",
+    "memberMembernameMembernoRegisteredSuccessfully": "Member {memberName} registered successfully!{memberNo}",
     "@memberMembernameMembernoRegisteredSuccessfully": {
         "placeholders": {
             "memberName": {
@@ -511,7 +511,7 @@
     "onboardingSuccessful": "Onboarding Successful!",
     "memberAndAccountsHaveBeenSuccessfully": "Member and accounts have been successfully registered.",
     "memberName": "Member Name",
-    "memberNo": "Member No",
+    "memberNo": "Account No",
     "savingsACNo": "Savings A/C No",
     "loanACNo": "Loan A/C No",
     "disbursedLoan": "Disbursed Loan",
@@ -604,7 +604,7 @@
     "selectMember": "Select Member *",
     "change": "Change",
     "no": "No:",
-    "searchByNamePhoneOrMember": "Search by name, phone or member no...",
+    "searchByNamePhoneOrMember": "Search by name, phone or A/C no...",
     "savingsSchemeProgram": "Savings Scheme / Program *",
     "failedToLoadProgramsE": "Failed to load programs: {e}",
     "@failedToLoadProgramsE": {
@@ -915,7 +915,7 @@
             }
         }
     },
-    "loanNoLoanno": "Loan no: {loanNo}",
+    "loanNoLoanno": "A/C no: {loanNo}",
     "@loanNoLoanno": {
         "placeholders": {
             "loanNo": {
@@ -1023,7 +1023,7 @@
     "newLoanApplicationDisbursement": "New Loan Application & Disbursement",
     "createDisburseLoan": "Create & disburse loan",
     "memberInformation2": "Member information *",
-    "memberNoSelectedmembernoValue": "Member no: {selectedMemberNo}{value}",
+    "memberNoSelectedmembernoValue": "A/C no: {selectedMemberNo}{value}",
     "@memberNoSelectedmembernoValue": {
         "placeholders": {
             "selectedMemberNo": {
@@ -1261,7 +1261,7 @@
         }
     },
     "save2": "Save",
-    "memberNoMemberno": "Member no: {memberNo}",
+    "memberNoMemberno": "A/C no: {memberNo}",
     "@memberNoMemberno": {
         "placeholders": {
             "memberNo": {
@@ -1508,5 +1508,18 @@
     },
     "nothingFoundToSync": "Nothing found to sync.",
     "errorGeneric": "Error",
-    "serverErrorGeneric": "Server error"
+    "serverErrorGeneric": "Server error",
+    "acShort": "A/C",
+    "newAccountOption": "+ New account",
+    "newAccountNextNo": "+ New account (next: {no})",
+    "@newAccountNextNo": {
+        "placeholders": {
+            "no": {
+                "type": "Object"
+            }
+        }
+    },
+    "accountHasActiveLoan": "has an active loan",
+    "sharedAccountHint": "Savings and loans can share one account number.",
+    "accountListLoadFailed": "Could not load accounts; a new account will be opened."
 }

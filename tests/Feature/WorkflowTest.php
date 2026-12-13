@@ -56,7 +56,6 @@ class WorkflowTest extends TestCase
         }
 
         $memberResponse = $this->post('/members', [
-            'member_no' => 'M-0001',
             'name' => 'Test Member',
             'mobile' => '01811111111',
             'nid' => '1234567890',
@@ -142,7 +141,6 @@ class WorkflowTest extends TestCase
         }
 
         $memberResponse = $this->post('/members', [
-            'member_no' => 'M-OPN1',
             'name' => 'Opening Member',
             'mobile' => '01811111112',
             'nid' => '9876543210',
@@ -215,7 +213,7 @@ class WorkflowTest extends TestCase
         }
 
         $member = Member::create([
-            'member_no' => 'M-CL-1', 'name' => 'Collection Member', 'mobile' => '01988888888',
+            'name' => 'Collection Member', 'mobile' => '01988888888',
             'nid' => '7777777777', 'area_id' => $area->id, 'field_officer_id' => $officer->id,
             'membership_date' => now()->toDateString(), 'gender' => 'male',
             'occupation' => 'Service', 'address' => 'Rajshahi', 'status' => 'active',
@@ -227,7 +225,7 @@ class WorkflowTest extends TestCase
         $account = SavingsAccount::create([
             'member_id' => $member->id, 'savings_program_id' => $program->id,
             'area_id' => $area->id, 'field_officer_id' => $officer->id,
-            'account_no' => 'SAV-CL-001', 'opening_date' => now()->toDateString(),
+            'opening_date' => now()->toDateString(),
             'opening_balance' => 0, 'current_balance' => 0,
             'min_deposit' => $program->min_deposit, 'expected_deposit' => $program->expected_deposit,
             'status' => 'active',
@@ -302,7 +300,7 @@ class WorkflowTest extends TestCase
         }
 
         $member = Member::create([
-            'member_no' => 'M-0002', 'name' => 'Loan Member', 'mobile' => '01922222222',
+            'name' => 'Loan Member', 'mobile' => '01922222222',
             'nid' => '9876543210', 'area_id' => $area->id, 'field_officer_id' => $officer->id,
             'membership_date' => now()->toDateString(), 'gender' => 'female',
             'occupation' => 'Business', 'address' => 'Chattogram', 'status' => 'active',
@@ -370,7 +368,7 @@ class WorkflowTest extends TestCase
         }
 
         $member = Member::create([
-            'member_no' => 'M-OVD-1', 'name' => 'Overdue Member', 'mobile' => '01944444444',
+            'name' => 'Overdue Member', 'mobile' => '01944444444',
             'nid' => '5555555555', 'area_id' => $area->id, 'field_officer_id' => $officer->id,
             'membership_date' => now()->toDateString(), 'gender' => 'male',
             'occupation' => 'Farmer', 'address' => 'Cox\'s Bazar', 'status' => 'active',
@@ -419,7 +417,7 @@ class WorkflowTest extends TestCase
         }
 
         $member = Member::create([
-            'member_no' => 'M-WO-1', 'name' => 'Write Off Member', 'mobile' => '01966666666',
+            'name' => 'Write Off Member', 'mobile' => '01966666666',
             'nid' => '6666666666', 'area_id' => $area->id, 'field_officer_id' => $officer->id,
             'membership_date' => now()->toDateString(), 'gender' => 'female',
             'occupation' => 'Business', 'address' => 'Dhaka', 'status' => 'active',
@@ -529,7 +527,7 @@ class WorkflowTest extends TestCase
         }
 
         $member = Member::create([
-            'member_no' => 'M-EDT-1', 'name' => 'Edit Member', 'mobile' => '01999999992',
+            'name' => 'Edit Member', 'mobile' => '01999999992',
             'nid' => '7778889999', 'area_id' => $area->id, 'field_officer_id' => $officer->id,
             'membership_date' => now()->toDateString(), 'gender' => 'male',
             'occupation' => 'Service', 'address' => 'Dhaka', 'status' => 'active',
@@ -541,7 +539,7 @@ class WorkflowTest extends TestCase
         $account = SavingsAccount::create([
             'member_id' => $member->id, 'savings_program_id' => $program->id,
             'area_id' => $area->id, 'field_officer_id' => $officer->id,
-            'account_no' => 'SAV-EDT-001', 'opening_date' => now()->toDateString(),
+            'opening_date' => now()->toDateString(),
             'opening_balance' => 0, 'current_balance' => 0,
             'min_deposit' => $program->min_deposit, 'expected_deposit' => $program->expected_deposit,
             'status' => 'active',

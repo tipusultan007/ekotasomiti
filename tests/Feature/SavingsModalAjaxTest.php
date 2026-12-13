@@ -39,7 +39,6 @@ class SavingsModalAjaxTest extends TestCase
         }
 
         $memberResponse = $this->post('/members', [
-            'member_no' => 'M-0001',
             'name' => 'Test Member',
             'mobile' => '01811111111',
             'nid' => '1234567890',

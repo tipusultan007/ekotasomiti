@@ -24,7 +24,6 @@ class SavingsProgramController extends Controller
 
     public function create()
     {
-        return view('savings.programs.form', ['program' => new SavingsProgram]);
         $funds = \App\Models\Fund::active()->orderBy('name')->get();
         return view('savings.programs.form', ['program' => new SavingsProgram, 'funds' => $funds]);
     }
@@ -41,7 +40,6 @@ class SavingsProgramController extends Controller
 
     public function edit(SavingsProgram $program)
     {
-        return view('savings.programs.form', compact('program'));
         $funds = \App\Models\Fund::active()->orderBy('name')->get();
         return view('savings.programs.form', compact('program', 'funds'));
     }

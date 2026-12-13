@@ -252,11 +252,11 @@ class _SavingsListScreenState extends ConsumerState<SavingsListScreen> with Sing
           accounts = accounts.where((a) {
             final accountNo = (a['account_no'] ?? '').toString().toLowerCase();
             final memberName = (a['member']?['name'] ?? a['member_name'] ?? '').toString().toLowerCase();
-            final memberNo = (a['member']?['member_no'] ?? a['member_no'] ?? '').toString().toLowerCase();
+            final accountNumbers = (a['member']?['account_numbers'] ?? a['account_numbers'] ?? '').toString().toLowerCase();
             final phone = (a['member']?['mobile'] ?? a['mobile'] ?? '').toString().toLowerCase();
             return accountNo.contains(query) ||
                 memberName.contains(query) ||
-                memberNo.contains(query) ||
+                accountNumbers.contains(query) ||
                 phone.contains(query);
           }).toList();
         }
@@ -305,7 +305,7 @@ class _SavingsListScreenState extends ConsumerState<SavingsListScreen> with Sing
     final programName = program?['name'] ?? a['program_name'] ?? (context.l10n.savingsScheme);
     final member = a['member'] != null ? Map<String, dynamic>.from(a['member'] as Map) : null;
     final memberName = member?['name'] ?? a['member_name'] ?? (context.l10n.member);
-    final memberNo = member?['member_no'] ?? a['member_no'] ?? '';
+    final accountNumbers = member?['account_numbers'] ?? a['account_numbers'] ?? '';
     final memberPhone = member?['mobile'] ?? a['mobile'] ?? '';
     final balance = double.tryParse('${a['current_balance'] ?? 0}') ?? 0.0;
     final status = (a['status'] ?? 'active').toString();
@@ -366,7 +366,7 @@ class _SavingsListScreenState extends ConsumerState<SavingsListScreen> with Sing
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '$accountNo ${memberNo.isNotEmpty ? '• $memberNo' : ''}',
+                            '$accountNo ${accountNumbers.isNotEmpty ? '• $accountNumbers' : ''}',
                             style: TextStyle(fontSize: 12, color: context.palette.blue600, fontWeight: FontWeight.w600),
                           ),
                         ],

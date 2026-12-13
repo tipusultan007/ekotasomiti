@@ -1627,7 +1627,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchByLoanNoMemberName.
   ///
   /// In en, this message translates to:
-  /// **'Search by loan no, member name or phone...'**
+  /// **'Search by A/C no, member name or phone...'**
   String get searchByLoanNoMemberName;
 
   /// No description provided for @allLoans.
@@ -1705,7 +1705,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchByNameMemberNoOr.
   ///
   /// In en, this message translates to:
-  /// **'Search by name, member no or phone...'**
+  /// **'Search by name, A/C no or phone...'**
   String get searchByNameMemberNoOr;
 
   /// No description provided for @allMembers.
@@ -1795,7 +1795,7 @@ abstract class AppLocalizations {
   /// No description provided for @memberMembernameMembernoRegisteredSuccessfully.
   ///
   /// In en, this message translates to:
-  /// **'Member {memberName} ({memberNo}) registered successfully!'**
+  /// **'Member {memberName} registered successfully!{memberNo}'**
   String memberMembernameMembernoRegisteredSuccessfully(
     Object memberName,
     Object memberNo,
@@ -2164,7 +2164,7 @@ abstract class AppLocalizations {
   /// No description provided for @memberNo.
   ///
   /// In en, this message translates to:
-  /// **'Member No'**
+  /// **'Account No'**
   String get memberNo;
 
   /// No description provided for @savingsACNo.
@@ -2638,7 +2638,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchByNamePhoneOrMember.
   ///
   /// In en, this message translates to:
-  /// **'Search by name, phone or member no...'**
+  /// **'Search by name, phone or A/C no...'**
   String get searchByNamePhoneOrMember;
 
   /// No description provided for @savingsSchemeProgram.
@@ -3422,7 +3422,7 @@ abstract class AppLocalizations {
   /// No description provided for @loanNoLoanno.
   ///
   /// In en, this message translates to:
-  /// **'Loan no: {loanNo}'**
+  /// **'A/C no: {loanNo}'**
   String loanNoLoanno(Object loanNo);
 
   /// No description provided for @outstandingBalanceCollectable.
@@ -3614,7 +3614,7 @@ abstract class AppLocalizations {
   /// No description provided for @memberNoSelectedmembernoValue.
   ///
   /// In en, this message translates to:
-  /// **'Member no: {selectedMemberNo}{value}'**
+  /// **'A/C no: {selectedMemberNo}{value}'**
   String memberNoSelectedmembernoValue(Object selectedMemberNo, Object value);
 
   /// No description provided for @searchByNameMobileOrMember.
@@ -4320,7 +4320,7 @@ abstract class AppLocalizations {
   /// No description provided for @memberNoMemberno.
   ///
   /// In en, this message translates to:
-  /// **'Member no: {memberNo}'**
+  /// **'A/C no: {memberNo}'**
   String memberNoMemberno(Object memberNo);
 
   /// No description provided for @somitiAreaValue.
@@ -4840,6 +4840,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Server error'**
   String get serverErrorGeneric;
+
+  /// No description provided for @acShort.
+  ///
+  /// In en, this message translates to:
+  /// **'A/C'**
+  String get acShort;
+
+  /// No description provided for @newAccountOption.
+  ///
+  /// In en, this message translates to:
+  /// **'+ New account'**
+  String get newAccountOption;
+
+  /// No description provided for @newAccountNextNo.
+  ///
+  /// In en, this message translates to:
+  /// **'+ New account (next: {no})'**
+  String newAccountNextNo(Object no);
+
+  /// No description provided for @accountHasActiveLoan.
+  ///
+  /// In en, this message translates to:
+  /// **'has an active loan'**
+  String get accountHasActiveLoan;
+
+  /// No description provided for @sharedAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings and loans can share one account number.'**
+  String get sharedAccountHint;
+
+  /// No description provided for @accountListLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load accounts; a new account will be opened.'**
+  String get accountListLoadFailed;
 }
 
 class _AppLocalizationsDelegate

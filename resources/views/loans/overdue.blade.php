@@ -119,7 +119,7 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>{{ __('Loan No') }}</th>
+                        <th>{{ __('Account No') }}</th>
                         <th>{{ __('Member') }}</th>
                         <th>{{ __('Product') }}</th>
                         <th class="text-end">{{ __('Principal') }}</th>
@@ -140,7 +140,7 @@
                         <tr>
                             <td class="fw-semibold">
                                 <a href="{{ route('loans.show', $loan) }}" class="text-decoration-none fw-bold text-dark">
-                                    {{ $loan->loan_no }}
+                                    {{ $loan->account_no }}
                                 </a>
                             </td>
                             <td>
@@ -150,7 +150,7 @@
                                     </a>
                                 </div>
                                 <div class="text-muted small" style="font-size: 11px;">
-                                    {{ $loan->member->member_no }}{{ $loan->member->mobile ? ' • ' . $loan->member->mobile : '' }}
+                                    {{ __('A/C') }} {{ $loan->account_no }}{{ $loan->member->mobile ? ' • ' . $loan->member->mobile : '' }}
                                 </div>
                             </td>
                             <td>

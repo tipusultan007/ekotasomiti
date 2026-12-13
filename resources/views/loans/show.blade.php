@@ -1,10 +1,18 @@
 @extends('layouts.app')
 
-@section('title', __('Loan - :no', ['no' => $loan->loan_no]))
+@section('title', __('Loan - :no', ['no' => $loan->account_no]))
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="mb-0">{{ __('Loan :no', ['no' => $loan->loan_no]) }}</h4>
+    <h4 class="mb-0">
+        {{ __('Loan') }} —
+        @if ($loan->account)
+            <a href="{{ route('accounts.show', $loan->account) }}" class="text-decoration-none">{{ __('A/C') }} {{ $loan->account_no }}</a>
+        @else
+            {{ __('A/C') }} {{ $loan->account_no }}
+        @endif
+        <small class="text-muted fs-6 fw-normal ms-1" title="{{ __('Internal loan reference') }}">{{ $loan->loan_no }}</small>
+    </h4>
     <div class="d-flex gap-2">
         @if (in_array($loan->status, ['disbursed', 'active', 'overdue']))
             <a href="{{ route('loans.repay', $loan) }}" class="btn btn-success btn-sm"><i class="bi bi-cash-coin me-1"></i>{{ __('Collect Payment') }}</a>
@@ -16,7 +24,7 @@
         @endcan
         @can('delete', $loan)
             <form method="POST" action="{{ route('loans.destroy', $loan) }}" class="d-inline"
-                  data-confirm="{{ __('Delete loan :no permanently? This will remove all associated schedules, repayments, disbursements, and adjust cash books.', ['no' => $loan->loan_no]) }}">
+                  data-confirm="{{ __('Delete loan :no permanently? This will remove all associated schedules, repayments, disbursements, and adjust cash books.', ['no' => $loan->account_no]) }}">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="btn btn-outline-danger btn-sm">

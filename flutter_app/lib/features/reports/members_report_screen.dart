@@ -153,7 +153,7 @@ class _MembersReportScreenState extends ConsumerState<MembersReportScreen> {
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          '${m['member_no'] ?? ''} • ${m['area_name'] ?? ''}${(m['mobile'] ?? '').toString().isNotEmpty ? ' • ${m['mobile']}' : ''}',
+                                          '${m['account_numbers'] ?? ''} • ${m['area_name'] ?? ''}${(m['mobile'] ?? '').toString().isNotEmpty ? ' • ${m['mobile']}' : ''}',
                                           style: TextStyle(fontSize: 11, color: sem.textMuted),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,

@@ -12,6 +12,7 @@ class LoanResource extends JsonResource
         return [
             'id' => $this->id,
             'loan_no' => $this->loan_no,
+            'account_no' => $this->account_no,
             'principal_amount' => (float) $this->principal_amount,
             'interest_rate' => (float) $this->interest_rate,
             'interest_type' => $this->interest_type,
@@ -30,7 +31,7 @@ class LoanResource extends JsonResource
             'member' => $this->whenLoaded('member', fn () => [
                 'id' => $this->member->id,
                 'name' => $this->member->name,
-                'member_no' => $this->member->member_no,
+                'account_numbers' => $this->member->account_numbers,
                 'mobile' => $this->member->mobile,
             ]),
             'product' => $this->whenLoaded('product', fn () => [

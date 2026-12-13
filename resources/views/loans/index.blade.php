@@ -81,7 +81,7 @@
                     <label class="form-label text-muted small fw-semibold mb-1">{{ __('Search') }}</label>
                     <div class="input-group input-group-sm">
                         <span class="input-group-text bg-light border-end-0"><i class="bi bi-search"></i></span>
-                        <input type="text" name="search" class="form-control border-start-0" placeholder="{{ __('Loan No, Name, Mobile, Member No...') }}" value="{{ request('search') }}">
+                        <input type="text" name="search" class="form-control border-start-0" placeholder="{{ __('Account No, Name, Mobile...') }}" value="{{ request('search') }}">
                     </div>
                 </div>
                 <div class="col-6 col-sm-6 col-md-2">
@@ -140,14 +140,14 @@
         <div class="table-responsive" style="min-height: 220px;">
             <table class="table table-hover align-middle mb-0">
             <thead>
-                <tr><th>{{ __('Loan No') }}</th><th>{{ __('Member') }}</th><th>{{ __('Product') }}</th><th class="text-end">{{ __('Principal') }}</th><th class="text-end text-primary">{{ __('Installment') }}</th><th class="text-end">{{ __('Outstanding') }}</th><th>{{ __('Due Date') }}</th><th>{{ __('Status') }}</th><th class="text-end">{{ __('Actions') }}</th></tr>
+                <tr><th>{{ __('Account No') }}</th><th>{{ __('Member') }}</th><th>{{ __('Product') }}</th><th class="text-end">{{ __('Principal') }}</th><th class="text-end text-primary">{{ __('Installment') }}</th><th class="text-end">{{ __('Outstanding') }}</th><th>{{ __('Due Date') }}</th><th>{{ __('Status') }}</th><th class="text-end">{{ __('Actions') }}</th></tr>
             </thead>
             <tbody>
                 @forelse ($loans as $loan)
                     <tr>
                         <td class="fw-semibold">
                             <a href="{{ route('loans.show', $loan) }}" class="text-primary text-decoration-none">
-                                <i class="bi bi-credit-card me-1 text-muted"></i>{{ $loan->loan_no }}
+                                <i class="bi bi-credit-card me-1 text-muted"></i>{{ $loan->account_no }}
                             </a>
                         </td>
                         <td><a href="{{ route('members.show', $loan->member) }}">{{ $loan->member->name }}</a></td>
@@ -219,7 +219,7 @@
                                         <li><hr class="dropdown-divider my-1"></li>
                                         <li>
                                             <form method="POST" action="{{ route('loans.destroy', $loan) }}"
-                                                  data-confirm="{{ __('Delete loan :no permanently? This will remove all associated schedules, repayments, disbursements, and adjust cash books.', ['no' => $loan->loan_no]) }}">
+                                                  data-confirm="{{ __('Delete loan :no permanently? This will remove all associated schedules, repayments, disbursements, and adjust cash books.', ['no' => $loan->account_no]) }}">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger">

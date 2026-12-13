@@ -51,7 +51,7 @@ class LoanController extends Controller
                 'id' => $member->id,
                 'name' => $member->name,
                 'name_bn' => $member->name_bn,
-                'member_no' => $member->member_no,
+                'account_numbers' => $member->account_numbers,
                 'mobile' => $member->mobile,
                 'nid' => $member->nid,
                 'photo_url' => $member->photo_url,
@@ -68,6 +68,7 @@ class LoanController extends Controller
             'active_loans' => $activeLoans->map(fn ($l) => [
                 'id' => $l->id,
                 'loan_no' => $l->loan_no,
+                    'account_no' => $l->account_no,
                 'product_name' => $l->product->name ?? '',
                 'principal_amount' => (float) $l->principal_amount,
                 'installment_amount' => (float) $l->installment_amount,
@@ -90,7 +91,7 @@ class LoanController extends Controller
         Loan::refreshOverdueStatus();
 
         $query = Loan::with([
-            'member:id,member_no,name,mobile',
+            'member:id,name,mobile',
             'product:id,name,code,frequency',
             'area:id,code,name',
             'fieldOfficer:id,name',
@@ -112,12 +113,12 @@ class LoanController extends Controller
         if ($request->filled('search')) {
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
-                $q->where('loan_no', 'like', "%{$search}%")
+                $q->whereAccountNo($search)
                     ->orWhereHas('member', fn ($mq) => $mq->where('name', 'like', "%{$search}%"));
             });
         }
 
-        $loans = $query->orderBy('loan_no')
+        $loans = $query->orderByAccountNo()
             ->paginate($request->input('per_page', 20));
 
         return response()->json($loans);
@@ -131,7 +132,7 @@ class LoanController extends Controller
         }
 
         $loan->load([
-            'member:id,member_no,name,mobile',
+            'member:id,name,mobile',
             'product:id,name,code,frequency,interest_rate,interest_type',
             'area:id,code,name',
             'fieldOfficer:id,name',
@@ -150,13 +151,14 @@ class LoanController extends Controller
         }
 
         $loan->load([
-            'member:id,member_no,name',
+            'member:id,name',
             'product:id,name,code',
             'schedules',
         ]);
 
         return response()->json([
             'loan_no' => $loan->loan_no,
+                'account_no' => $loan->account_no,
             'member_name' => $loan->member->name,
             'product_name' => $loan->product->name,
             'principal_amount' => $loan->principal_amount,
@@ -227,7 +229,20 @@ class LoanController extends Controller
         $data['field_officer_id'] = $officer->id;
 
         $application = null;
-        $loan = \Illuminate\Support\Facades\DB::transaction(function () use ($data, $request, $installment, &$application) {
+        $loan = \Illuminate\Support\Facades\DB::transaction(function () use ($data, $request, $installment, $member, &$application) {
+            // Existing account, or a new one when none is picked; one active loan per account.
+            $accounts = app(\App\Services\AccountService::class);
+            $memberAccount = $accounts->resolve(
+                $member,
+                $data['account_id'] ?? null,
+                $data['area_id'] ?? $member->area_id,
+                null
+            );
+            $accounts->assertCanAddLoan($memberAccount);
+            unset($data['new_account_no']);
+            $data['account_id'] = $memberAccount->id;
+            $data['area_id'] = $memberAccount->area_id;
+
             $application = LoanApplication::create($data);
 
             if (! empty($request->input('guarantors'))) {
@@ -257,6 +272,7 @@ class LoanController extends Controller
             'message' => 'Loan application submitted and disbursed successfully.',
             'application_no' => $application?->application_no,
             'loan_no' => $loan->loan_no,
+                'account_no' => $loan->account_no,
             'loan_id' => $loan->id,
             'loan' => $loan,
         ], 201);

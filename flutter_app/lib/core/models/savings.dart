@@ -7,7 +7,7 @@ class SavingsAccount {
   final String status;
   final int? memberId;
   final String? memberName;
-  final String? memberNo;
+  final String? accountNumbers;
   final String? memberPhone;
   final String? programName;
   final String? programCode;
@@ -26,7 +26,7 @@ class SavingsAccount {
     required this.status,
     this.memberId,
     this.memberName,
-    this.memberNo,
+    this.accountNumbers,
     this.memberPhone,
     this.programName,
     this.programCode,
@@ -47,7 +47,7 @@ class SavingsAccount {
       status: json['status'] ?? 'active',
       memberId: json['member_id'] ?? json['member']?['id'],
       memberName: json['member']?['name'] ?? json['member_name'],
-      memberNo: json['member']?['member_no'] ?? json['member_no'],
+      accountNumbers: json['member']?['account_numbers'] ?? json['account_numbers'],
       memberPhone: json['member']?['mobile']?.toString() ?? json['mobile']?.toString(),
       programName: json['program']?['name'] ?? json['program_name'],
       programCode: json['program']?['code'] ?? json['program_code'],

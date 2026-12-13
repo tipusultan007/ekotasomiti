@@ -35,7 +35,7 @@
                     <div class="text-muted small text-truncate" style="font-size: 0.8rem;">{{ $member->name_bn }}</div>
                 @endif
                 <div class="d-flex flex-wrap gap-1 mt-1">
-                    <span class="badge bg-secondary-subtle text-secondary font-monospace" style="font-size: 0.75rem;">{{ $member->member_no }}</span>
+                    <span class="badge bg-secondary-subtle text-secondary font-monospace" style="font-size: 0.75rem;">{{ __('A/C') }} {{ $member->account_numbers ?: '—' }}</span>
                     @if ($member->area)
                         <span class="badge bg-white text-secondary border" style="font-size: 0.75rem;"><i class="bi bi-geo-alt me-1 text-info"></i>{{ $member->area->name }}</span>
                     @endif
@@ -166,7 +166,7 @@
                     @foreach ($activeLoans as $al)
                         <div class="list-group-item p-2.5">
                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                <a href="{{ route('loans.show', $al) }}" target="_blank" class="fw-bold text-decoration-none">{{ $al->loan_no }}</a>
+                                <a href="{{ route('loans.show', $al) }}" target="_blank" class="fw-bold text-decoration-none">{{ $al->account_no }}</a>
                                 <span class="badge {{ $al->status === 'overdue' ? 'bg-danger-subtle text-danger' : 'bg-primary-subtle text-primary' }}">
                                     {{ __(ucfirst($al->status)) }}
                                 </span>

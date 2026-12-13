@@ -31,7 +31,7 @@
         </div>
 
         <table class="table table-sm">
-            <tr><td style="width:40%;">{{ __('Member') }}</td><td class="fw-semibold">{{ $member->name }} ({{ $member->member_no }})</td></tr>
+            <tr><td style="width:40%;">{{ __('Member') }}</td><td class="fw-semibold">{{ $member->name }} ({{ $member->mobile }})</td></tr>
             <tr><td>{{ __('Account No') }}</td><td class="fw-semibold">{{ $accountNo }}</td></tr>
             <tr><td>{{ __('Program') }}</td><td>{{ $program }}</td></tr>
             @if (!empty($fundAmount) && $fundAmount > 0)

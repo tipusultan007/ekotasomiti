@@ -155,7 +155,7 @@
                                     <a href="{{ route('members.show', $txn->member) }}" class="text-decoration-none fw-semibold">
                                         {{ $txn->member->name }}
                                     </a>
-                                    <span class="text-muted small">({{ $txn->member->member_no }})</span>
+                                    <span class="text-muted small">({{ $txn->member->mobile }})</span>
                                 @else
                                     <span class="text-muted">—</span>
                                 @endif
@@ -220,7 +220,7 @@
                         <select name="member_id" class="form-select">
                             <option value="">{{ __('-- None / General Expense --') }}</option>
                             @foreach ($members as $m)
-                                <option value="{{ $m->id }}">{{ $m->name }} ({{ $m->member_no }})</option>
+                                <option value="{{ $m->id }}">{{ $m->name }} ({{ $m->mobile }})</option>
                             @endforeach
                         </select>
                     </div>
@@ -281,7 +281,7 @@
                         <select name="member_id" class="form-select">
                             <option value="">{{ __('-- None / Donor / Organization --') }}</option>
                             @foreach ($members as $m)
-                                <option value="{{ $m->id }}">{{ $m->name }} ({{ $m->member_no }})</option>
+                                <option value="{{ $m->id }}">{{ $m->name }} ({{ $m->mobile }})</option>
                             @endforeach
                         </select>
                     </div>

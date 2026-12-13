@@ -38,7 +38,6 @@ class FundManagementTest extends TestCase
         $this->monthlyProgram = SavingsProgram::where('code', 'MS')->first();
 
         $this->member = Member::create([
-            'member_no' => 'M-FUND-01',
             'name' => 'Fund Test Member',
             'membership_date' => now()->toDateString(),
             'gender' => 'male',
@@ -49,7 +48,6 @@ class FundManagementTest extends TestCase
         ]);
 
         $this->account = SavingsAccount::create([
-            'account_no' => 'MS-TEST-0001',
             'member_id' => $this->member->id,
             'savings_program_id' => $this->monthlyProgram->id,
             'area_id' => $this->area->id,
@@ -265,7 +263,6 @@ class FundManagementTest extends TestCase
         // 2. Test 9000 Tk deposit -> 150 Tk to fund, 8850 Tk to savings
         // Create second account to test isolation
         $account2 = SavingsAccount::create([
-            'account_no' => 'MS-TEST-0002',
             'member_id' => $this->member->id,
             'savings_program_id' => $this->monthlyProgram->id,
             'area_id' => $this->area->id,
@@ -300,7 +297,6 @@ class FundManagementTest extends TestCase
     {
         $dailyProgram = SavingsProgram::where('code', 'DS')->first();
         $dailyAccount = SavingsAccount::create([
-            'account_no' => 'DS-TEST-0001',
             'member_id' => $this->member->id,
             'savings_program_id' => $dailyProgram->id,
             'area_id' => $this->area->id,

@@ -84,8 +84,7 @@ class ReportController extends Controller
                 'id' => $t->id,
                 'txn_no' => $t->txn_no,
                 'member_name' => $t->member?->name ?? $t->account?->member?->name ?? '',
-                'member_no' => $t->member?->member_no ?? $t->account?->member?->member_no ?? '',
-                'account_no' => $t->account->account_no ?? '',
+                                'account_no' => $t->account->account_no ?? '',
                 'program' => $t->program?->name ?? $t->account?->program?->name ?? '',
                 'amount' => (float) $t->amount,
                 'date' => $t->txn_date ? (is_string($t->txn_date) ? $t->txn_date : $t->txn_date->toDateString()) : '',
@@ -95,8 +94,8 @@ class ReportController extends Controller
                 'id' => $t->id,
                 'txn_no' => $t->txn_no,
                 'member_name' => $t->member?->name ?? $t->loan?->member?->name ?? '',
-                'member_no' => $t->member?->member_no ?? $t->loan?->member?->member_no ?? '',
-                'loan_no' => $t->loan->loan_no ?? '',
+                                'loan_no' => $t->loan->loan_no ?? '',
+                'account_no' => $t->loan->account_no ?? '',
                 'product' => $t->loan?->product?->name ?? '',
                 'amount' => (float) $t->amount,
                 'principal_paid' => (float) $t->principal_paid,
@@ -448,7 +447,7 @@ class ReportController extends Controller
         $user = $request->user();
         $areaScope = $user->isFieldOfficer() ? $user->officerAreaIds() : null;
 
-        $query = Member::with(['area:id,name', 'fieldOfficer:id,name'])
+        $query = Member::with(['area:id,name', 'fieldOfficer:id,name', 'accounts'])
             ->withSum('savingsAccounts as total_savings', 'current_balance')
             ->when($areaScope, fn ($q) => $q->whereIn('area_id', $areaScope))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
@@ -456,13 +455,13 @@ class ReportController extends Controller
             ->when($request->filled('search'), function ($q) use ($request) {
                 $term = trim($request->input('search'));
                 $q->where(fn ($sq) => $sq->where('name', 'like', "%{$term}%")
-                    ->orWhere('member_no', 'like', "%{$term}%")
+                    ->orWhereHas('accounts', fn ($aq) => $aq->whereNumber($term))
                     ->orWhere('mobile', 'like', "%{$term}%"));
             });
 
         $totalMembers = (clone $query)->count();
         $activeMembers = (clone $query)->where('status', 'active')->count();
-        $paginator = $query->orderBy('member_no')->paginate(25);
+        $paginator = $query->orderBy('name')->paginate(25);
 
         return response()->json([
             'summary' => [
@@ -471,7 +470,7 @@ class ReportController extends Controller
             ],
             'members' => collect($paginator->items())->map(fn ($m) => [
                 'id' => $m->id,
-                'member_no' => $m->member_no,
+                'account_numbers' => $m->account_numbers,
                 'name' => $m->name,
                 'mobile' => $m->mobile ?? '',
                 'status' => $m->status,
@@ -617,24 +616,24 @@ class ReportController extends Controller
             $txnModel = LoanTransaction::class;
             $idCol = 'loan_id';
             $types = ['repayment'];
-            $accounts = Loan::with('member:id,member_no,name,mobile')
+            $accounts = Loan::with('member:id,name,mobile')
                 ->whereIn('status', ['disbursed', 'active', 'overdue'])
                 ->where('frequency', $frequency)
                 ->when($areaId, fn ($q) => $q->where('area_id', $areaId))
                 ->when($areaScope, fn ($q) => $q->whereIn('area_id', $areaScope))
-                ->orderBy('loan_no')
+                ->orderByAccountNo()
                 ->get();
-            $accountNo = fn ($a) => $a->loan_no;
+            $accountNo = fn ($a) => $a->account_no;
         } else {
             $txnModel = SavingsTransaction::class;
             $idCol = 'savings_account_id';
             $types = ['deposit', 'account_opening'];
-            $accounts = SavingsAccount::with('member:id,member_no,name,mobile')
+            $accounts = SavingsAccount::with('member:id,name,mobile')
                 ->where('status', 'active')
                 ->whereHas('program', fn ($q) => $q->where('frequency', $frequency))
                 ->when($areaId, fn ($q) => $q->where('area_id', $areaId))
                 ->when($areaScope, fn ($q) => $q->whereIn('area_id', $areaScope))
-                ->orderBy('account_no')
+                ->orderByAccountNo()
                 ->get();
             $accountNo = fn ($a) => $a->account_no;
         }
@@ -662,8 +661,7 @@ class ReportController extends Controller
             $grandTotal += $rowTotal;
 
             return [
-                'member_no' => $acc->member?->member_no ?? '',
-                'member_name' => $acc->member?->name ?? '',
+                                'member_name' => $acc->member?->name ?? '',
                 'member_phone' => $acc->member?->mobile ?? '',
                 'account_no' => $accountNo($acc),
                 'row_total' => $rowTotal,

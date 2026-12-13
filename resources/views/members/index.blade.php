@@ -181,7 +181,7 @@
 
                     {{-- Badges row --}}
                     <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
-                        <span class="badge bg-primary-subtle text-primary fw-bold" style="font-size: 0.73rem;">{{ $member->member_no }}</span>
+                        <span class="badge bg-primary-subtle text-primary fw-bold" style="font-size: 0.73rem;">{{ __('A/C') }} {{ $member->account_numbers ?: '—' }}</span>
                         @if ($member->area)
                             <span class="badge bg-light text-secondary border" style="font-size: 0.73rem;">{{ $member->area->name }}</span>
                         @endif
@@ -239,7 +239,7 @@
             <table class="table table-hover mb-0 align-middle">
                 <thead>
                     <tr>
-                        <th>{{ __('Member No') }}</th>
+                        <th>{{ __('Account No') }}</th>
                         <th>{{ __('Name') }}</th>
                         <th>{{ __('Mobile') }}</th>
                         <th>{{ __('Area') }}</th>
@@ -251,7 +251,7 @@
                 <tbody>
                     @forelse ($members as $member)
                         <tr>
-                            <td class="fw-semibold text-primary">{{ $member->member_no }}</td>
+                            <td class="fw-semibold text-primary">{{ $member->account_numbers ?: '—' }}</td>
                             <td>
                                 <a href="{{ route('members.show', $member) }}" class="text-dark fw-semibold text-decoration-none">
                                     {{ $member->name }}

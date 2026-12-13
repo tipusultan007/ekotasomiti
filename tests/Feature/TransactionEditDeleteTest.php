@@ -41,7 +41,6 @@ class TransactionEditDeleteTest extends TestCase
         $this->loanProduct = LoanProduct::first();
 
         $this->member = Member::create([
-            'member_no' => 'MB-TEST-01',
             'name' => 'Jane Doe',
             'mobile' => '01800000000',
             'area_id' => $this->area->id,
@@ -55,7 +54,6 @@ class TransactionEditDeleteTest extends TestCase
     public function test_savings_account_index_has_details_link_and_route_redirects(): void
     {
         $account = SavingsAccount::create([
-            'account_no' => 'SAV-TEST-01',
             'member_id' => $this->member->id,
             'savings_program_id' => $this->savingsProgram->id,
             'area_id' => $this->area->id,
@@ -81,7 +79,6 @@ class TransactionEditDeleteTest extends TestCase
         auth()->login($this->admin);
 
         $account = SavingsAccount::create([
-            'account_no' => 'SAV-TEST-02',
             'member_id' => $this->member->id,
             'savings_program_id' => $this->savingsProgram->id,
             'area_id' => $this->area->id,
@@ -215,6 +212,6 @@ class TransactionEditDeleteTest extends TestCase
         $response = $this->actingAs($this->admin)->get(route('loans.index'));
         $response->assertOk();
         $response->assertSee(route('loans.show', $loan));
-        $response->assertSee($loan->loan_no);
+        $response->assertSee($loan->account_no);
     }
 }

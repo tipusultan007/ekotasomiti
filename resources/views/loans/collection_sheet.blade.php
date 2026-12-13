@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', __('Collection Sheet - :no', ['no' => $loan->loan_no]))
+@section('title', __('Collection Sheet - :no', ['no' => $loan->account_no]))
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -12,7 +12,7 @@
     <div class="card-header bg-white">
         <div class="row">
             <div class="col-md-3"><div class="text-muted small">{{ __('Member') }}</div><div class="fw-semibold">{{ $loan->member->name }}</div></div>
-            <div class="col-md-3"><div class="text-muted small">{{ __('Loan No') }}</div><div class="fw-semibold">{{ $loan->loan_no }}</div></div>
+            <div class="col-md-3"><div class="text-muted small">{{ __('Account No') }}</div><div class="fw-semibold">{{ $loan->account_no }}</div></div>
             <div class="col-md-3"><div class="text-muted small">{{ __('Product') }}</div><div>{{ $loan->product->name }}</div></div>
             <div class="col-md-3"><div class="text-muted small">{{ __('Officer') }}</div><div>{{ $loan->fieldOfficer?->name }}</div></div>
         </div>

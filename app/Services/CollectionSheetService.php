@@ -33,7 +33,7 @@ class CollectionSheetService
         $year = $parsedDate->year;
 
         $relations = [
-            $slimRelations ? 'member:id,member_no,name,mobile' : 'member',
+            $slimRelations ? 'member:id,name,mobile' : 'member',
             $slimRelations ? 'program:id,name,code,frequency' : 'program',
             'transactions' => fn ($q) => $q->where('status', 'posted')
                 ->where(function ($sq) use ($frequency, $date, $month, $year) {
@@ -57,7 +57,7 @@ class CollectionSheetService
         return $query
             ->when($areaId, fn ($q) => $q->where('area_id', $areaId))
             ->when($accountId, fn ($q) => $q->whereKey($accountId))
-            ->orderBy('account_no');
+            ->orderByAccountNo();
     }
 
     public function loanQuery(
@@ -74,7 +74,7 @@ class CollectionSheetService
         $year = $parsedDate->year;
 
         $relations = [
-            $slimRelations ? 'member:id,member_no,name,mobile' : 'member',
+            $slimRelations ? 'member:id,name,mobile' : 'member',
             $slimRelations ? 'product:id,name,code,frequency' : 'product',
             'schedules',
             'transactions' => fn ($q) => $q->where('type', 'repayment')
@@ -131,7 +131,7 @@ class CollectionSheetService
         return $query
             ->when($areaId, fn ($q) => $q->where('area_id', $areaId))
             ->when($loanId, fn ($q) => $q->whereKey($loanId))
-            ->orderBy('loan_no');
+            ->orderByAccountNo();
     }
 
     public function savingsTransactions(
@@ -218,7 +218,6 @@ class CollectionSheetService
             'account_id' => $account->id,
             'account_no' => $account->account_no,
             'member_name' => $account->member->name ?? '',
-            'member_no' => $account->member->member_no ?? '',
             'mobile' => $account->member->mobile ?? '',
             'phone' => $account->member->mobile ?? '',
             'program_name' => $account->program->name ?? '',
@@ -299,8 +298,8 @@ class CollectionSheetService
         return (object) [
             'loan_id' => $loan->id,
             'loan_no' => $loan->loan_no,
+            'account_no' => $loan->account_no,
             'member_name' => $loan->member->name ?? '',
-            'member_no' => $loan->member->member_no ?? '',
             'mobile' => $loan->member->mobile ?? '',
             'phone' => $loan->member->mobile ?? '',
             'product_name' => $loan->product->name ?? '',

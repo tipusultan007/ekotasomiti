@@ -23,10 +23,11 @@
                             <select name="member_id" class="form-select select2" required>
                                 <option value="">{{ __('Select Member') }}</option>
                                 @foreach ($members as $member)
-                                    <option value="{{ $member->id }}" @selected(old('member_id', request('member_id')) == $member->id)>{{ $member->name }} ({{ $member->member_no }})</option>
+                                    <option value="{{ $member->id }}" @selected(old('member_id', request('member_id')) == $member->id)>{{ $member->name }} ({{ $member->mobile }})</option>
                                 @endforeach
                             </select>
                         </div>
+                        @include('accounts._picker', ['for' => 'loan'])
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">{{ __('Loan Product') }} <span class="text-danger">*</span></label>
                             <select name="loan_product_id" id="loan_product_id" class="form-select select2" required>

@@ -35,7 +35,6 @@ class WebFormIdempotencyTest extends TestCase
         $officer = $this->officerUser();
 
         $member = Member::create([
-            'member_no' => 'MB-IDEM-01',
             'name' => 'Idempotency Member',
             'mobile' => '01900000001',
             'area_id' => $area->id,
@@ -46,7 +45,6 @@ class WebFormIdempotencyTest extends TestCase
         ]);
 
         $this->account = SavingsAccount::create([
-            'account_no' => 'SAV-IDEM-01',
             'member_id' => $member->id,
             'savings_program_id' => SavingsProgram::first()->id,
             'area_id' => $area->id,

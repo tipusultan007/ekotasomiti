@@ -7,13 +7,15 @@ use Illuminate\Database\Eloquent\Model;
 class Member extends Model
 {
     protected $fillable = [
-        'member_no', 'membership_date', 'name', 'name_bn', 'father_husband_name',
+        'membership_date', 'name', 'name_bn', 'father_husband_name',
         'mother_name', 'dob', 'gender', 'mobile', 'nid', 'address',
         'area_id', 'field_officer_id', 'occupation', 'photo_path', 'status',
         'notes', 'created_by',
     ];
 
     protected $appends = ['photo_url'];
+
+    protected $hidden = ['legacy_member_no'];
 
     protected function casts(): array
     {
@@ -51,6 +53,19 @@ class Member extends Model
     public function documents(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(MemberDocument::class);
+    }
+
+    public function accounts(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Account::class);
+    }
+
+    /** The member's active account numbers, e.g. "00001, 00004" (replaces the old member number). */
+    public function getAccountNumbersAttribute(): string
+    {
+        $accounts = $this->relationLoaded('accounts') ? $this->accounts : $this->accounts()->get();
+
+        return $accounts->where('status', 'active')->sortBy('account_no')->pluck('display_no')->join(', ');
     }
 
     public function savingsAccounts(): \Illuminate\Database\Eloquent\Relations\HasMany

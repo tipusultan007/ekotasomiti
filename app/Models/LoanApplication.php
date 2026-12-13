@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class LoanApplication extends Model
 {
     protected $fillable = [
-        'application_no', 'member_id', 'loan_product_id', 'requested_amount',
+        'application_no', 'account_id', 'member_id', 'loan_product_id', 'requested_amount',
         'requested_term', 'interest_mode', 'interest_rate', 'fixed_interest_amount',
         'installment_amount', 'purpose', 'area_id', 'field_officer_id', 'application_date',
         'status', 'verification_info', 'guarantor_info', 'documents_info', 'remarks',
@@ -35,6 +35,12 @@ class LoanApplication extends Model
     public function member(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Member::class);
+    }
+
+    /** The member account (passbook) this product belongs to. */
+    public function account(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Account::class);
     }
 
     public function product(): \Illuminate\Database\Eloquent\Relations\BelongsTo

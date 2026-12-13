@@ -650,7 +650,6 @@ class DemoDataSeeder extends Seeder
             $member = Member::firstOrCreate(
                 ['mobile' => $mobile],
                 [
-                    'member_no' => $this->numbers->nextMemberNumber(),
                     'membership_date' => now()->subMonths(8)->subDays($i * 4),
                     'name' => $def['name'],
                     'name_bn' => $def['name_bn'],
@@ -734,6 +733,30 @@ class DemoDataSeeder extends Seeder
         }
     }
 
+    /**
+     * The member's account in their area (opened on first use). For a loan, an
+     * account that already has an active loan is skipped and a new one opened.
+     */
+    protected function memberAccountId(Member $member, bool $forLoan = false): int
+    {
+        $service = app(\App\Services\AccountService::class);
+
+        foreach ($member->accounts()->active()->where('area_id', $member->area_id)->orderBy('account_no')->get() as $account) {
+            if (! $forLoan) {
+                return $account->id;
+            }
+            try {
+                $service->assertCanAddLoan($account);
+
+                return $account->id;
+            } catch (\Illuminate\Validation\ValidationException) {
+                // busy: try the next account
+            }
+        }
+
+        return $service->open($member, $member->area_id)->id;
+    }
+
     protected function openSavingsAccount(Member $member, SavingsProgram $program, User $officer): SavingsAccount
     {
         $openingDate = match ($program->frequency) {
@@ -745,7 +768,7 @@ class DemoDataSeeder extends Seeder
         $account = SavingsAccount::firstOrCreate(
             ['member_id' => $member->id, 'savings_program_id' => $program->id],
             [
-                'account_no' => $this->numbers->nextAccountNumber($program->prefix, $member->area?->code),
+                'account_id' => $this->memberAccountId($member),
                 'area_id' => $member->area_id,
                 'field_officer_id' => $officer->id,
                 'opening_date' => $openingDate,
@@ -1166,6 +1189,7 @@ class DemoDataSeeder extends Seeder
         $application = LoanApplication::firstOrCreate(
             ['member_id' => $member->id, 'loan_product_id' => $product->id, 'requested_amount' => $amount, 'application_date' => $date->toDateString()],
             [
+                'account_id' => $this->memberAccountId($member, true),
                 'application_no' => $appNo,
                 'purpose' => $purpose,
                 'area_id' => $member->area_id,
@@ -1297,6 +1321,7 @@ class DemoDataSeeder extends Seeder
                 'requested_term' => $term,
             ],
             [
+                'account_id' => $this->memberAccountId($member, true),
                 'application_no' => $this->numbers->nextTransactionNumber('loan_application', 'LA-', true, $applicationDate->toDateString()),
                 'purpose' => $purpose,
                 'area_id' => $member->area_id,

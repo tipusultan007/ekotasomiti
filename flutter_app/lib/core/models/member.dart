@@ -1,6 +1,6 @@
 class Member {
   final int id;
-  final String memberNo;
+  final String accountNumbers;
   final String name;
   final String? nameBn;
   final String? fatherHusbandName;
@@ -23,7 +23,7 @@ class Member {
 
   Member({
     required this.id,
-    required this.memberNo,
+    required this.accountNumbers,
     required this.name,
     this.nameBn,
     this.fatherHusbandName,
@@ -48,7 +48,7 @@ class Member {
   factory Member.fromJson(Map<String, dynamic> json) {
     return Member(
       id: json['id'],
-      memberNo: json['member_no'] ?? '',
+      accountNumbers: json['account_numbers'] ?? '',
       name: json['name'] ?? '',
       nameBn: json['name_bn'],
       fatherHusbandName: json['father_husband_name'],
@@ -127,7 +127,7 @@ class SavingsAccountInfo {
 
 class LoanInfo {
   final int id;
-  final String loanNo;
+  final String accountNo;
   final double principalAmount;
   final double outstanding;
   final double installmentAmount;
@@ -136,7 +136,7 @@ class LoanInfo {
 
   LoanInfo({
     required this.id,
-    required this.loanNo,
+    required this.accountNo,
     required this.principalAmount,
     required this.outstanding,
     required this.installmentAmount,
@@ -147,7 +147,7 @@ class LoanInfo {
   factory LoanInfo.fromJson(Map<String, dynamic> json) {
     return LoanInfo(
       id: json['id'],
-      loanNo: json['loan_no'] ?? '',
+      accountNo: json['account_no'] ?? '',
       principalAmount: double.tryParse('${json['principal_amount'] ?? 0}') ?? 0,
       outstanding: double.tryParse('${json['outstanding'] ?? 0}') ?? 0,
       installmentAmount: double.tryParse('${json['installment_amount'] ?? 0}') ?? 0,

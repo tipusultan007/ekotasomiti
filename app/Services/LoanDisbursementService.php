@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Account;
 use App\Models\Loan;
 use App\Models\LoanApplication;
 use App\Models\LoanDisbursement;
@@ -34,14 +35,26 @@ class LoanDisbursementService
             }
 
             $product = $application->product;
+            // Internal unique reference (cash-book entries point to it); users see the account number.
             $loanNo = $this->numberService->nextAccountNumber($product->prefix, $application->area?->code);
+
+            // Applications created before accounts existed (or by other paths) get a new account.
+            $accounts = app(AccountService::class);
+            $account = $application->account_id
+                ? Account::whereKey($application->account_id)->lockForUpdate()->firstOrFail()
+                : $accounts->open($application->member, $application->area_id);
+            $accounts->assertCanAddLoan($account, $application->id);
+            if (! $application->account_id) {
+                $application->update(['account_id' => $account->id]);
+            }
 
             $loan = Loan::create([
                 'loan_no' => $loanNo,
+                'account_id' => $account->id,
                 'application_id' => $application->id,
                 'member_id' => $application->member_id,
                 'loan_product_id' => $product->id,
-                'area_id' => $application->area_id,
+                'area_id' => $account->area_id,
                 'field_officer_id' => $application->field_officer_id,
                 'principal_amount' => $amount,
                 'interest_rate' => $mode === 'fixed' ? 0 : $rate,

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Loan extends Model
 {
     protected $fillable = [
-        'loan_no', 'application_id', 'member_id', 'loan_product_id', 'area_id',
+        'loan_no', 'account_id', 'application_id', 'member_id', 'loan_product_id', 'area_id',
         'field_officer_id', 'principal_amount', 'interest_rate', 'interest_type',
         'interest_mode', 'fixed_interest_amount',
         'term', 'frequency', 'installment_amount', 'processing_fee', 'insurance_fee',
@@ -16,6 +16,20 @@ class Loan extends Model
         'disbursed_at', 'closed_by', 'closed_at', 'closing_reason',
         'written_off_amount', 'write_off_reason', 'written_off_by', 'written_off_at',
     ];
+
+    /** Always load the account so its number is at hand without extra queries. */
+    protected $with = ['account'];
+
+    protected $appends = ['account_no'];
+
+    /**
+     * The shared account number ("00001") shown to users. `loan_no` stays as the
+     * loan's internal unique reference (cash-book entries point to it).
+     */
+    public function getAccountNoAttribute(): string
+    {
+        return $this->account?->display_no ?? '';
+    }
 
     protected function casts(): array
     {
@@ -46,6 +60,12 @@ class Loan extends Model
     public function member(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Member::class);
+    }
+
+    /** The member account (passbook) this product belongs to. */
+    public function account(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Account::class);
     }
 
     public function product(): \Illuminate\Database\Eloquent\Relations\BelongsTo
@@ -89,6 +109,21 @@ class Loan extends Model
     public function disbursements(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(LoanDisbursement::class);
+    }
+
+    /** Sort by the shared account number. */
+    public function scopeOrderByAccountNo($query, string $direction = 'asc')
+    {
+        return $query->orderBy(
+            Account::select('account_no')->whereColumn('accounts.id', $this->getTable() . '.account_id'),
+            $direction
+        );
+    }
+
+    /** Filter by an account number typed by a user ("1" or "00001"). */
+    public function scopeWhereAccountNo($query, ?string $term)
+    {
+        return $query->whereHas('account', fn ($q) => $q->whereNumber($term));
     }
 
     public function scopeActive($query)

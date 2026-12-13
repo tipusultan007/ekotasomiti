@@ -134,7 +134,7 @@
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                     <h4 class="mb-0 fw-bold text-dark">{{ $member->name }}</h4>
                     <span class="badge bg-light text-primary border font-monospace px-2 py-1">
-                        {{ $member->member_no }}
+                        {{ __('A/C') }} {{ $member->account_numbers ?: '—' }}
                     </span>
                     <span class="badge {{ match($member->status) { 'active' => 'bg-success-subtle text-success', 'inactive' => 'bg-secondary-subtle text-secondary', 'suspended' => 'bg-warning-subtle text-warning', 'closed' => 'bg-danger-subtle text-danger' } }} rounded-pill px-2.5 py-1">
                         ● {{ __(ucfirst($member->status)) }}
@@ -259,8 +259,14 @@
             </div>
             <div class="card-body p-3">
                 <div class="info-list-row">
-                    <span class="text-muted">{{ __('Member No') }}</span>
-                    <span class="fw-bold font-monospace text-dark">{{ $member->member_no }}</span>
+                    <span class="text-muted">{{ __('Account No') }}</span>
+                    <span class="fw-bold font-monospace text-end">
+                        @forelse ($member->accounts->sortBy('account_no') as $memberAccount)
+                            <a href="{{ route('accounts.show', $memberAccount) }}" class="text-decoration-none {{ $memberAccount->status === 'closed' ? 'text-muted text-decoration-line-through' : '' }}" title="{{ $memberAccount->area?->name }}">{{ $memberAccount->display_no }}</a>@unless ($loop->last), @endunless
+                        @empty
+                            —
+                        @endforelse
+                    </span>
                 </div>
                 <div class="info-list-row">
                     <span class="text-muted">{{ __('Mobile Number') }}</span>
@@ -490,7 +496,7 @@
                             <table class="table table-hover align-middle mb-0">
                                 <thead class="table-light">
                                     <tr class="small text-secondary">
-                                        <th>{{ __('Loan No') }}</th>
+                                        <th>{{ __('Account No') }}</th>
                                         <th>{{ __('Product') }}</th>
                                         <th>{{ __('Disbursement') }}</th>
                                         <th class="text-end">{{ __('Principal') }}</th>
@@ -504,7 +510,7 @@
                                         <tr>
                                             <td>
                                                 <a href="{{ route('loans.show', $loan) }}" class="fw-bold font-monospace text-primary text-decoration-none">
-                                                    {{ $loan->loan_no }}
+                                                    {{ $loan->account_no }}
                                                 </a>
                                             </td>
                                             <td>

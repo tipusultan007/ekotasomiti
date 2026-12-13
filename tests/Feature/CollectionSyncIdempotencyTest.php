@@ -101,7 +101,6 @@ class CollectionSyncIdempotencyTest extends TestCase
         $officer = User::officers()->first();
 
         $member = Member::create([
-            'member_no' => 'MB-SYNC-01',
             'name' => 'Sync Member',
             'mobile' => '01900000000',
             'area_id' => $area->id,
@@ -112,7 +111,6 @@ class CollectionSyncIdempotencyTest extends TestCase
         ]);
 
         $account = SavingsAccount::create([
-            'account_no' => 'SAV-SYNC-01',
             'member_id' => $member->id,
             'savings_program_id' => SavingsProgram::first()->id,
             'area_id' => $area->id,

@@ -18,7 +18,7 @@
             <div class="card-header bg-white fw-semibold">{{ __('Application Details') }}</div>
             <div class="card-body p-0">
                 <table class="table table-sm mb-0">
-                    <tr><td style="width:35%;">{{ __('Member') }}</td><td class="fw-semibold">{{ $application->member->name }} ({{ $application->member->member_no }})</td></tr>
+                    <tr><td style="width:35%;">{{ __('Member') }}</td><td class="fw-semibold">{{ $application->member->name }} ({{ __('A/C') }} {{ $application->account?->display_no }})</td></tr>
                     <tr><td>{{ __('Loan Product') }}</td><td>{{ $application->product->name }} ({{ $application->product->frequency }})</td></tr>
                     <tr><td>{{ __('Requested Amount') }}</td><td>৳{{ number_format($application->requested_amount, 2) }}</td></tr>
                     <tr><td>{{ __('Requested Term') }}</td><td>{{ $application->requested_term }}</td></tr>
@@ -101,7 +101,7 @@
             <div class="card shadow-sm">
                 <div class="card-header bg-white fw-semibold">{{ __('Disbursed Loan') }}</div>
                 <div class="card-body">
-                    <a href="{{ route('loans.show', $application->loan) }}" class="fw-bold">{{ $application->loan->loan_no }}</a>
+                    <a href="{{ route('loans.show', $application->loan) }}" class="fw-bold">{{ $application->loan->account_no }}</a>
                 </div>
             </div>
         @endif

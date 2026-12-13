@@ -121,14 +121,14 @@
                     <label class="form-label text-muted small fw-semibold mb-1">{{ __('Member Search') }}</label>
                     <div class="input-group input-group-sm">
                         <span class="input-group-text bg-light border-end-0"><i class="bi bi-person"></i></span>
-                        <input type="text" name="member" class="form-control border-start-0" placeholder="{{ __('Name, Phone, Member No...') }}" value="{{ request('member') }}">
+                        <input type="text" name="member" class="form-control border-start-0" placeholder="{{ __('Name, Phone, A/C No...') }}" value="{{ request('member') }}">
                     </div>
                 </div>
                 <div class="col-12 col-sm-6 col-md-2">
-                    <label class="form-label text-muted small fw-semibold mb-1">{{ __('Loan No') }}</label>
+                    <label class="form-label text-muted small fw-semibold mb-1">{{ __('Account No') }}</label>
                     <div class="input-group input-group-sm">
                         <span class="input-group-text bg-light border-end-0"><i class="bi bi-hash"></i></span>
-                        <input type="text" name="loan_no" class="form-control border-start-0" placeholder="{{ __('e.g. DL-000001') }}" value="{{ request('loan_no') }}">
+                        <input type="text" name="loan_no" class="form-control border-start-0" placeholder="{{ __('e.g. 00001') }}" value="{{ request('loan_no') }}">
                     </div>
                 </div>
                 <div class="col-12 col-sm-6 col-md-2">
@@ -229,7 +229,7 @@
                                 @if ($mem)
                                     <a href="{{ route('members.show', $mem) }}" class="fw-bold text-dark text-decoration-none d-block">{{ $mem->name }}</a>
                                     <div class="text-muted small" style="font-size: 0.75rem;">
-                                        <span><i class="bi bi-person-vcard me-1"></i>{{ $mem->member_no }}</span>
+                                        <span><i class="bi bi-journal-bookmark me-1"></i>{{ __('A/C') }} {{ $txn->loan?->account_no }}</span>
                                         @if ($mem->mobile)
                                             <span class="ms-1.5">• <i class="bi bi-telephone me-1"></i>{{ $mem->mobile }}</span>
                                         @endif
@@ -241,7 +241,7 @@
                             <td>
                                 @if ($loan)
                                     <a href="{{ route('loans.show', $loan) }}" class="fw-semibold text-success font-monospace text-decoration-none d-block">
-                                        {{ $loan->loan_no }}
+                                        {{ $loan->account_no }}
                                     </a>
                                     <div class="text-muted small" style="font-size: 0.75rem;">
                                         {{ $loan->product?->name ?: __(ucfirst($loan->frequency ?? '')) }}
@@ -439,7 +439,7 @@
                                         <optgroup label="{{ $gLabel }}">
                                             @foreach ($groupedLoans[$gKey] as $loan)
                                                 <option value="{{ $loan->id }}"
-                                                        data-member="{{ $loan->member?->name }} ({{ $loan->member?->member_no }})"
+                                                        data-member="{{ $loan->member?->name }} ({{ __('A/C') }} {{ $loan->account_no }})"
                                                         data-mobile="{{ $loan->member?->mobile ?? '' }}"
                                                         data-outstanding="{{ number_format($loan->outstanding, 2) }}"
                                                         data-installment="{{ (float) $loan->installment_amount }}"
@@ -447,7 +447,7 @@
                                                         data-product="{{ $loan->product?->name }}"
                                                         data-area="{{ $loan->area?->name ?? '' }}"
                                                         data-officer="{{ $loan->field_officer_id }}">
-                                                    {{ $loan->loan_no }} — {{ $loan->member?->name }} ({{ $loan->product?->name ?? ucfirst($loan->frequency) }} | ৳{{ number_format($loan->installment_amount, 0) }})
+                                                    {{ $loan->account_no }} — {{ $loan->member?->name }} ({{ $loan->product?->name ?? ucfirst($loan->frequency) }} | ৳{{ number_format($loan->installment_amount, 0) }})
                                                 </option>
                                             @endforeach
                                         </optgroup>
@@ -456,7 +456,7 @@
                             @else
                                 @foreach ($loanOptions as $loan)
                                     <option value="{{ $loan->id }}"
-                                            data-member="{{ $loan->member?->name }} ({{ $loan->member?->member_no }})"
+                                            data-member="{{ $loan->member?->name }} ({{ __('A/C') }} {{ $loan->account_no }})"
                                             data-mobile="{{ $loan->member?->mobile ?? '' }}"
                                             data-outstanding="{{ number_format($loan->outstanding, 2) }}"
                                             data-installment="{{ (float) $loan->installment_amount }}"
@@ -464,7 +464,7 @@
                                             data-product="{{ $loan->product?->name }}"
                                             data-area="{{ $loan->area?->name ?? '' }}"
                                             data-officer="{{ $loan->field_officer_id }}">
-                                        {{ $loan->loan_no }} — {{ $loan->member?->name }} ({{ $loan->product?->name ?? ucfirst($loan->frequency) }} | ৳{{ number_format($loan->installment_amount, 0) }})
+                                        {{ $loan->account_no }} — {{ $loan->member?->name }} ({{ $loan->product?->name ?? ucfirst($loan->frequency) }} | ৳{{ number_format($loan->installment_amount, 0) }})
                                     </option>
                                 @endforeach
                             @endif

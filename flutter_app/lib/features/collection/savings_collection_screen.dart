@@ -494,8 +494,8 @@ class _SavingsCollectionScreenState extends ConsumerState<SavingsCollectionScree
         final name = (row['member_name'] ?? '').toString().toLowerCase();
         final accNo = (row['account_no'] ?? '').toString().toLowerCase();
         final phone = (row['phone'] ?? row['mobile'] ?? '').toString().toLowerCase();
-        final memberNo = (row['member_no'] ?? '').toString().toLowerCase();
-        return name.contains(query) || accNo.contains(query) || phone.contains(query) || memberNo.contains(query);
+        final accountNumbers = (row['account_numbers'] ?? '').toString().toLowerCase();
+        return name.contains(query) || accNo.contains(query) || phone.contains(query) || accountNumbers.contains(query);
       }
 
       return true;

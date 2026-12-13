@@ -49,7 +49,7 @@
             <option value="">{{ __('All :freq loans', ['freq' => __(ucfirst($frequency))]) }}</option>
             @foreach ($loanOptions as $loan)
                 <option value="{{ $loan->id }}" @selected(request('loan_id') == $loan->id)>
-                    {{ $loan->loan_no }} — {{ $loan->member->name }}
+                    {{ $loan->account_no }} — {{ $loan->member->name }}
                 </option>
             @endforeach
         </select>
@@ -130,7 +130,7 @@
             <thead>
                 <tr>
                     <th>{{ __('Date') }}</th>
-                    <th>{{ __('Loan No') }}</th>
+                    <th>{{ __('Account No') }}</th>
                     <th>{{ __('Member') }}</th>
                     <th class="text-end">{{ __('Amount') }}</th>
                     <th>{{ __('Note') }}</th>
@@ -142,7 +142,7 @@
                 @forelse ($transactions as $txn)
                     <tr>
                         <td>{{ $txn->txn_date->format('d-m-Y') }}</td>
-                        <td class="fw-semibold">{{ $txn->loan->loan_no }}</td>
+                        <td class="fw-semibold">{{ $txn->loan->account_no }}</td>
                         <td>{{ $txn->loan->member->name }}</td>
                         <td class="amount text-success">
                             ৳{{ number_format($txn->amount, 2) }}

@@ -81,7 +81,7 @@ class ReceiptScreen extends ConsumerWidget {
     buffer.writeln('${data['type_label'] ?? 'কালেকশন'} রশিদ');
     buffer.writeln('রশিদ নং: ${data['receipt_no'] ?? ''}');
     buffer.writeln('তারিখ: ${DateFormatter.human(data['date'], showTime: true)}');
-    buffer.writeln('সদস্য: ${data['member_name'] ?? ''} (${data['member_no'] ?? ''})');
+    buffer.writeln('সদস্য: ${data['member_name'] ?? ''} (${data['account_numbers'] ?? ''})');
     buffer.writeln('আদায়কৃত মোট টাকা: ${CurrencyFormatter.simple(grossAmount > 0 ? grossAmount : netAmount)}');
     if (fundAmount > 0) {
       buffer.writeln('$fundName: ${CurrencyFormatter.simple(fundAmount)}');
@@ -138,7 +138,7 @@ class ReceiptScreen extends ConsumerWidget {
             Text('রশিদ নং: ${data['receipt_no'] ?? ''}', style: TextStyle(color: p.slate500, fontSize: 12, fontWeight: FontWeight.w600)),
             const SizedBox(height: 16),
             _row(context, 'তারিখ ও সময়', DateFormatter.human(data['date'], showTime: true)),
-            _row(context, 'সদস্যের নাম', '${data['member_name'] ?? ''} (${data['member_no'] ?? ''})'),
+            _row(context, 'সদস্যের নাম', '${data['member_name'] ?? ''} (${data['account_numbers'] ?? ''})'),
             _row(context, 'হিসাব নম্বর', '${data['account_no'] ?? ''}'),
             if (data['program'] != null) _row(context, 'স্কিম / প্রোগ্রাম', '${data['program']}'),
             const Divider(height: 20),

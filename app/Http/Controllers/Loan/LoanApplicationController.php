@@ -143,7 +143,21 @@ class LoanApplicationController extends Controller
         }
 
         try {
-            $loan = \Illuminate\Support\Facades\DB::transaction(function () use ($data, $request) {
+            $member = Member::findOrFail($data['member_id']);
+            $loan = \Illuminate\Support\Facades\DB::transaction(function () use ($data, $request, $member) {
+                // Existing account, or a new one when none is picked; one active loan per account.
+                $accounts = app(\App\Services\AccountService::class);
+                $memberAccount = $accounts->resolve(
+                    $member,
+                    $data['account_id'] ?? null,
+                    $data['area_id'] ?? $member->area_id,
+                    isset($data['new_account_no']) ? (int) $data['new_account_no'] : null
+                );
+                $accounts->assertCanAddLoan($memberAccount);
+                unset($data['new_account_no']);
+                $data['account_id'] = $memberAccount->id;
+                $data['area_id'] = $memberAccount->area_id;
+
                 $application = LoanApplication::create($data);
 
                 $this->syncGuarantors($application, $request->input('guarantors', []));
@@ -163,7 +177,7 @@ class LoanApplicationController extends Controller
         }
 
         return redirect()->route('loans.show', $loan)
-            ->with('success', __('Loan :no created and disbursed successfully.', ['no' => $loan->loan_no]));
+            ->with('success', __('Loan disbursed successfully in account :no.', ['no' => $loan->account_no]));
     }
 
     public function show(LoanApplication $application)
@@ -189,6 +203,8 @@ class LoanApplicationController extends Controller
 
         return $request->validate([
             'member_id' => $memberRule,
+            'account_id' => 'nullable|integer',
+            'new_account_no' => 'nullable|integer|min:1',
             'loan_product_id' => 'required|exists:loan_products,id',
             'requested_amount' => 'required|numeric|gt:0',
             'requested_term' => 'required|integer|min:1',

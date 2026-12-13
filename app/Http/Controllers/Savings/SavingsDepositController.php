@@ -76,7 +76,7 @@ class SavingsDepositController extends Controller
             $query->where('id', $request->input('account_id'));
         }
 
-        $accounts = $query->orderBy('account_no')->get();
+        $accounts = $query->orderByAccountNo()->get();
 
         return view('savings.deposits.create', [
             'accounts' => $accounts,

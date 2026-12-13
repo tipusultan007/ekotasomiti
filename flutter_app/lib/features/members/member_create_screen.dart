@@ -284,12 +284,12 @@ class _MemberCreateScreenState extends ConsumerState<MemberCreateScreen> {
 
       final createdMember = response.data['member'] as Map<String, dynamic>?;
       final memberId = createdMember?['id'] as int? ?? 0;
-      final memberNo = createdMember?['member_no']?.toString() ?? '';
+      const accountNumbers = '';
       final memberName = createdMember?['name']?.toString() ?? _nameController.text.trim();
 
       if (mounted) {
         _showSnackBar(
-          context.l10n.memberMembernameMembernoRegisteredSuccessfully(memberName, memberNo),
+          context.l10n.memberMembernameMembernoRegisteredSuccessfully(memberName, accountNumbers),
         );
         if (memberId > 0) {
           Navigator.of(context).pushReplacement(

@@ -50,7 +50,7 @@ class CollectionSheetRow {
   final int? loanId;
   final String accountOrLoanNo;
   final String memberName;
-  final String memberNo;
+  final String accountNumbers;
   final String programName;
   final double expected;
   final double collected;
@@ -68,7 +68,7 @@ class CollectionSheetRow {
     this.loanId,
     required this.accountOrLoanNo,
     required this.memberName,
-    required this.memberNo,
+    required this.accountNumbers,
     required this.programName,
     required this.expected,
     required this.collected,
@@ -87,7 +87,7 @@ class CollectionSheetRow {
       accountId: json['account_id'],
       accountOrLoanNo: json['account_no'] ?? '',
       memberName: json['member_name'] ?? '',
-      memberNo: json['member_no'] ?? '',
+      accountNumbers: json['account_numbers'] ?? '',
       programName: json['program_name'] ?? '',
       expected: double.tryParse('${json['expected'] ?? 0}') ?? 0,
       collected: double.tryParse('${json['collected'] ?? 0}') ?? 0,
@@ -102,9 +102,9 @@ class CollectionSheetRow {
   factory CollectionSheetRow.fromLoanJson(Map<String, dynamic> json) {
     return CollectionSheetRow(
       loanId: json['loan_id'],
-      accountOrLoanNo: json['loan_no'] ?? '',
+      accountOrLoanNo: json['account_no'] ?? '',
       memberName: json['member_name'] ?? '',
-      memberNo: json['member_no'] ?? '',
+      accountNumbers: json['account_numbers'] ?? '',
       programName: json['product_name'] ?? '',
       expected: double.tryParse('${json['installment_amount'] ?? 0}') ?? 0,
       collected: double.tryParse('${json['collected'] ?? 0}') ?? 0,

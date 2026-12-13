@@ -529,10 +529,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
         _showSuccessDialog(
           memberId: memberData['id'] as int?,
-          memberNo: memberData['member_no']?.toString() ?? '',
+          accountNumbers: (data['account'] as Map?)?['account_no']?.toString() ?? '',
           memberName: memberData['name']?.toString() ?? _nameController.text.trim(),
           savingsNo: savingsData['account_no']?.toString() ?? '',
-          loanNo: loanData?['loan_no']?.toString(),
+          accountNo: loanData?['account_no']?.toString(),
           loanPrincipal: loanData?['principal_amount'] != null ? double.tryParse(loanData!['principal_amount'].toString()) : null,
         );
       }
@@ -559,10 +559,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   void _showSuccessDialog({
     required int? memberId,
-    required String memberNo,
+    required String accountNumbers,
     required String memberName,
     required String savingsNo,
-    required String? loanNo,
+    required String? accountNo,
     required double? loanPrincipal,
   }) {
 
@@ -609,14 +609,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 children: [
                   _buildSuccessRow(context.l10n.memberName, memberName),
                   const Divider(height: 16),
-                  _buildSuccessRow(context.l10n.memberNo, memberNo, highlight: true),
+                  _buildSuccessRow(context.l10n.memberNo, accountNumbers, highlight: true),
                   if (savingsNo.isNotEmpty) ...[
                     const Divider(height: 16),
                     _buildSuccessRow(context.l10n.savingsACNo, savingsNo),
                   ],
-                  if (loanNo != null && loanNo.isNotEmpty) ...[
+                  if (accountNo != null && accountNo.isNotEmpty) ...[
                     const Divider(height: 16),
-                    _buildSuccessRow(context.l10n.loanACNo, loanNo),
+                    _buildSuccessRow(context.l10n.loanACNo, accountNo),
                     if (loanPrincipal != null) ...[
                       const Divider(height: 16),
                       _buildSuccessRow(context.l10n.disbursedLoan, CurrencyFormatter.simple(loanPrincipal)),

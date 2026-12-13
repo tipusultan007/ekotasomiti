@@ -31,7 +31,7 @@ class FundController extends Controller
             ->orderBy('name')
             ->get();
 
-        $members = Member::active()->orderBy('name')->get(['id', 'name', 'member_no']);
+        $members = Member::active()->orderBy('name')->get(['id', 'name', 'mobile']);
 
         return view('funds.index', compact('funds', 'members'));
     }
@@ -42,7 +42,7 @@ class FundController extends Controller
         $selectedFundId = $request->input('fund_id')
             ? (int) $request->input('fund_id')
             : (Fund::where('code', 'WF')->value('id') ?? $funds->first()?->id);
-        $members = Member::active()->orderBy('name')->get(['id', 'name', 'member_no']);
+        $members = Member::active()->orderBy('name')->get(['id', 'name', 'mobile']);
 
         return view('funds.disburse', compact('funds', 'selectedFundId', 'members'));
     }
@@ -116,7 +116,7 @@ class FundController extends Controller
         $totalDebit = $fund->transactions()->where('direction', 'debit')->where('status', 'posted')->sum('amount');
         $contributingMembersCount = $fund->transactions()->whereNotNull('member_id')->distinct('member_id')->count('member_id');
 
-        $members = Member::active()->orderBy('name')->get(['id', 'name', 'member_no']);
+        $members = Member::active()->orderBy('name')->get(['id', 'name', 'mobile']);
 
         return view('funds.show', compact('fund', 'transactions', 'totalCredit', 'totalDebit', 'contributingMembersCount', 'members'));
     }

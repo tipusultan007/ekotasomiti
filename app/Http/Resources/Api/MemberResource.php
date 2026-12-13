@@ -11,7 +11,7 @@ class MemberResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'member_no' => $this->member_no,
+            'account_numbers' => $this->account_numbers,
             'name' => $this->name,
             'name_bn' => $this->name_bn,
             'father_name' => $this->father_name,

@@ -34,12 +34,12 @@
     <div class="card-body p-0">
         <table class="table table-sm mb-0">
             <thead>
-                <tr><th>{{ __('Member No') }}</th><th>{{ __('Name') }}</th><th>{{ __('Mobile') }}</th><th>{{ __('Area') }}</th><th>{{ __('Officer') }}</th><th>{{ __('Membership') }}</th><th class="text-end">{{ __('Savings Balance') }}</th><th>{{ __('Status') }}</th></tr>
+                <tr><th>{{ __('Account No') }}</th><th>{{ __('Name') }}</th><th>{{ __('Mobile') }}</th><th>{{ __('Area') }}</th><th>{{ __('Officer') }}</th><th>{{ __('Membership') }}</th><th class="text-end">{{ __('Savings Balance') }}</th><th>{{ __('Status') }}</th></tr>
             </thead>
             <tbody>
                 @forelse ($members as $member)
                     <tr>
-                        <td>{{ $member->member_no }}</td>
+                        <td>{{ $member->account_numbers ?: '—' }}</td>
                         <td>{{ $member->name }}</td>
                         <td>{{ $member->mobile }}</td>
                         <td>{{ $member->area?->name }}</td>

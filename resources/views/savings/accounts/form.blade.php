@@ -24,11 +24,19 @@
                             <select name="member_id" class="form-select select2 @error('member_id') is-invalid @enderror" required>
                                 <option value="">{{ __('Select Member') }}</option>
                                 @foreach ($members as $member)
-                                    <option value="{{ $member->id }}" @selected(old('member_id', $account->member_id ?? request('member_id')) == $member->id)>{{ $member->name }} ({{ $member->member_no }})</option>
+                                    <option value="{{ $member->id }}" @selected(old('member_id', $account->member_id ?? request('member_id')) == $member->id)>{{ $member->name }} ({{ $member->mobile }})</option>
                                 @endforeach
                             </select>
                             @error('member_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
+                        @unless ($account->exists)
+                            @include('accounts._picker', ['for' => 'savings'])
+                        @else
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">{{ __('Account No') }}</label>
+                                <input type="text" class="form-control" value="{{ $account->account_no }}" disabled>
+                            </div>
+                        @endunless
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">{{ __('Program') }} <span class="text-danger">*</span></label>
                             <select name="savings_program_id" class="form-select select2" required>

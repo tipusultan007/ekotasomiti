@@ -20,13 +20,13 @@
     <div class="header">
         <h2>{{ \App\Models\Setting::get('org_name', config('app.name')) }}</h2>
         <p>{{ \App\Models\Setting::get('org_address', '') }}</p>
-        <p>{{ __('Member Statement') }}</p>
+        <p>{{ $account ? __('Account Statement') : __('Member Statement') }}</p>
     </div>
 
     <table class="info">
         <tr>
             <td><strong>{{ __('Member') }}:</strong> {{ $member->name }}</td>
-            <td><strong>{{ __('Member No') }}:</strong> {{ $member->member_no }}</td>
+            <td><strong>{{ __('Account No') }}:</strong> {{ $account?->label ?? ($member->account_numbers ?: '—') }}</td>
         </tr>
         <tr>
             <td><strong>{{ __('Mobile') }}:</strong> {{ $member->mobile }}</td>

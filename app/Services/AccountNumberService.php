@@ -9,6 +9,10 @@ use Illuminate\Support\Facades\DB;
 
 class AccountNumberService
 {
+    /**
+     * Unique product reference (e.g. a loan's internal `loan_no`). Users see the shared
+     * per-area account number instead; see AccountService.
+     */
     public function nextAccountNumber(string $prefix, ?string $areaCode = null): string
     {
         return DB::transaction(function () use ($prefix, $areaCode) {
@@ -36,27 +40,6 @@ class AccountNumberService
             );
 
             return preg_replace('/-{2,}/', '-', trim($formatted, '-'));
-        });
-    }
-
-    public function nextMemberNumber(int $length = 6): string
-    {
-        return DB::transaction(function () use ($length) {
-            $seq = AccountSequence::where('key', 'member_no')->lockForUpdate()->first();
-
-            if (! $seq) {
-                $seq = AccountSequence::create([
-                    'key' => 'member_no',
-                    'prefix' => '',
-                    'last_number' => 0,
-                    'length' => $length,
-                ]);
-            }
-
-            $seq->increment('last_number');
-            $seq->refresh();
-
-            return str_pad((string) $seq->last_number, $seq->length, '0', STR_PAD_LEFT);
         });
     }
 

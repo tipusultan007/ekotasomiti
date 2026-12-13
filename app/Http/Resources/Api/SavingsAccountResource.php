@@ -21,7 +21,7 @@ class SavingsAccountResource extends JsonResource
             'member' => $this->whenLoaded('member', fn () => [
                 'id' => $this->member->id,
                 'name' => $this->member->name,
-                'member_no' => $this->member->member_no,
+                'account_numbers' => $this->member->account_numbers,
             ]),
             'program' => $this->whenLoaded('program', fn () => [
                 'id' => $this->program->id,

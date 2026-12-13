@@ -36,7 +36,7 @@
                 <div class="min-w-0">
                     <div class="fw-bold text-truncate">{{ $account->member->name }}</div>
                     <div class="text-muted small">
-                        {{ $account->member->member_no }}@if ($account->member->name_bn) · {{ $account->member->name_bn }}@endif
+                        {{ __('A/C') }} {{ $account->account_no }}@if ($account->member->name_bn) · {{ $account->member->name_bn }}@endif
                     </div>
                     @if ($account->member->mobile)
                         <div class="small mt-1"><i class="bi bi-telephone me-1 text-muted"></i>{{ $account->member->mobile }}</div>
@@ -53,7 +53,13 @@
             <div class="col-md-4">
                 <div class="card shadow-sm h-100"><div class="card-body">
                     <div class="text-muted small">{{ __('Account No') }}</div>
-                    <div class="fw-bold">{{ $account->account_no }}</div>
+                    <div class="fw-bold">
+                        @if ($account->account)
+                            <a href="{{ route('accounts.show', $account->account) }}" class="text-decoration-none">{{ $account->account_no }}</a>
+                        @else
+                            {{ $account->account_no }}
+                        @endif
+                    </div>
                 </div></div>
             </div>
             <div class="col-md-4">

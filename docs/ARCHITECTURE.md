@@ -71,11 +71,25 @@ Rules:
    and are written to `audit_logs`.
 3. Every collection also writes a cash-register entry so the daily cash book always balances.
 
-### Account numbers
+### Member accounts and account numbers
 
-`AccountNumberService` uses a row-locked `account_sequences` table. The format comes from the
-`account_number_format` setting (tokens `{prefix}`, `{sequence}`, `{year}`, `{area}`), default
-`{prefix}-{sequence}` with a 6-digit zero-padded sequence.
+A member's **account** (`accounts` table, the passbook or *khata*) carries the number users see.
+Savings accounts, loans and loan applications point to it with `account_id`, so one number can hold
+several products, e.g. A/C 00001 = Daily Savings + Weekly Loan.
+
+- Numbers are counted **per area** (`unique(area_id, account_no)`): College Road and Agrabad can
+  each have an account 00001. Show the area next to the number where areas are mixed
+  (`$account->label`). Numbers are zero-padded to `account_number_length` (default 5).
+- `AccountService` opens accounts (row-locked `account_sequences` key `account_area_{id}`), skips
+  numbers typed in by hand from paper passbooks, and never reuses a number.
+- Rules: one active loan or open application per account; one active savings account per program
+  per account; an account is closed by hand (`POST /accounts/{id}/close`) and only when nothing in
+  it is active; a member who moves area opens new accounts in the new area.
+- `SavingsAccount::account_no` and `Loan::account_no` are accessors that read the account's number.
+  `loans.loan_no` stays as the loan's internal unique reference (cash-book entries point to it).
+  Members have no number of their own; `Member::account_numbers` lists their active accounts.
+- Old numbers are kept for one release in `members.legacy_member_no` and
+  `savings_accounts.legacy_account_no`; drop them once the client has checked the new numbers.
 
 ## 5. Offline sync (mobile)
 

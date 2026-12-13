@@ -172,7 +172,7 @@
                         <select name="member_id" class="form-select">
                             <option value="">{{ __('-- None / General Expense --') }}</option>
                             @foreach ($members ?? [] as $m)
-                                <option value="{{ $m->id }}">{{ $m->name }} ({{ $m->member_no }})</option>
+                                <option value="{{ $m->id }}">{{ $m->name }} ({{ $m->mobile }})</option>
                             @endforeach
                         </select>
                     </div>

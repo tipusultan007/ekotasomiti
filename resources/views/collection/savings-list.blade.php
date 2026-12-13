@@ -109,14 +109,14 @@
                     <label class="form-label text-muted small fw-semibold mb-1">{{ __('Member Search') }}</label>
                     <div class="input-group input-group-sm">
                         <span class="input-group-text bg-light border-end-0"><i class="bi bi-person"></i></span>
-                        <input type="text" name="member" class="form-control border-start-0" placeholder="{{ __('Name, Phone, Member No...') }}" value="{{ request('member') }}">
+                        <input type="text" name="member" class="form-control border-start-0" placeholder="{{ __('Name, Phone, A/C No...') }}" value="{{ request('member') }}">
                     </div>
                 </div>
                 <div class="col-12 col-sm-6 col-md-2">
                     <label class="form-label text-muted small fw-semibold mb-1">{{ __('Account No') }}</label>
                     <div class="input-group input-group-sm">
                         <span class="input-group-text bg-light border-end-0"><i class="bi bi-hash"></i></span>
-                        <input type="text" name="account_no" class="form-control border-start-0" placeholder="{{ __('e.g. MS-000001') }}" value="{{ request('account_no') }}">
+                        <input type="text" name="account_no" class="form-control border-start-0" placeholder="{{ __('e.g. 00001') }}" value="{{ request('account_no') }}">
                     </div>
                 </div>
                 <div class="col-12 col-sm-6 col-md-2">
@@ -215,7 +215,7 @@
                                 @if ($mem)
                                     <a href="{{ route('members.show', $mem) }}" class="fw-bold text-dark text-decoration-none d-block">{{ $mem->name }}</a>
                                     <div class="text-muted small" style="font-size: 0.75rem;">
-                                        <span><i class="bi bi-person-vcard me-1"></i>{{ $mem->member_no }}</span>
+                                        <span><i class="bi bi-journal-bookmark me-1"></i>{{ __('A/C') }} {{ $txn->account?->account_no }}</span>
                                         @if ($mem->mobile)
                                             <span class="ms-1.5">• <i class="bi bi-telephone me-1"></i>{{ $mem->mobile }}</span>
                                         @endif
@@ -414,14 +414,14 @@
                                         <optgroup label="{{ $gLabel }}">
                                             @foreach ($groupedAccounts[$gKey] as $acc)
                                                 <option value="{{ $acc->id }}"
-                                                        data-member="{{ $acc->member?->name }} ({{ $acc->member?->member_no }})"
+                                                        data-member="{{ $acc->member?->name }} ({{ __('A/C') }} {{ $acc->account_no }})"
                                                         data-mobile="{{ $acc->member?->mobile ?? '' }}"
                                                         data-balance="{{ number_format($acc->current_balance, 2) }}"
                                                         data-expected="{{ (float) ($acc->expected_deposit ?? 0) }}"
                                                         data-frequency="{{ $acc->program?->frequency }}"
                                                         data-area="{{ $acc->area?->name ?? '' }}"
                                                         data-officer="{{ $acc->field_officer_id }}">
-                                                    {{ $acc->account_no }} — {{ $acc->member?->name }} ({{ $acc->member?->member_no }}) — ৳{{ number_format($acc->expected_deposit ?? 0, 0) }}
+                                                    {{ $acc->account_no }} — {{ $acc->member?->name }} — ৳{{ number_format($acc->expected_deposit ?? 0, 0) }}
                                                 </option>
                                             @endforeach
                                         </optgroup>
@@ -430,14 +430,14 @@
                             @else
                                 @foreach ($accountOptions as $acc)
                                     <option value="{{ $acc->id }}"
-                                            data-member="{{ $acc->member?->name }} ({{ $acc->member?->member_no }})"
+                                            data-member="{{ $acc->member?->name }} ({{ __('A/C') }} {{ $acc->account_no }})"
                                             data-mobile="{{ $acc->member?->mobile ?? '' }}"
                                             data-balance="{{ number_format($acc->current_balance, 2) }}"
                                             data-expected="{{ (float) ($acc->expected_deposit ?? 0) }}"
                                             data-frequency="{{ $acc->program?->frequency }}"
                                             data-area="{{ $acc->area?->name ?? '' }}"
                                             data-officer="{{ $acc->field_officer_id }}">
-                                        {{ $acc->account_no }} — {{ $acc->member?->name }} ({{ $acc->member?->member_no }}) — ৳{{ number_format($acc->expected_deposit ?? 0, 0) }}
+                                        {{ $acc->account_no }} — {{ $acc->member?->name }} — ৳{{ number_format($acc->expected_deposit ?? 0, 0) }}
                                     </option>
                                 @endforeach
                             @endif

@@ -37,7 +37,6 @@ class LoanManagementTest extends TestCase
         $this->product = LoanProduct::first();
 
         $this->member = Member::create([
-            'member_no' => 'MB-001',
             'name' => 'Test Member',
             'mobile' => '01799999999',
             'area_id' => $this->area->id,
@@ -147,7 +146,7 @@ class LoanManagementTest extends TestCase
         $response = $this->actingAs($this->admin)->get(route('loans.edit', $loan));
 
         $response->assertStatus(200);
-        $response->assertSee($loan->loan_no);
+        $response->assertSee($loan->account_no);
         $response->assertSee('Edit Loan');
     }
 
@@ -241,25 +240,25 @@ class LoanManagementTest extends TestCase
         // 1. View all overdue
         $res = $this->actingAs($this->admin)->get(route('loans.overdue'));
         $res->assertOk();
-        $res->assertSee($loan1->loan_no);
-        $res->assertSee($loan2->loan_no);
+        $res->assertSee($loan1->account_no);
+        $res->assertSee($loan2->account_no);
 
         // 2. Filter by search
-        $searchRes = $this->actingAs($this->admin)->get(route('loans.overdue', ['search' => $loan1->loan_no]));
+        $searchRes = $this->actingAs($this->admin)->get(route('loans.overdue', ['search' => $loan1->account_no]));
         $searchRes->assertOk();
-        $searchRes->assertSee($loan1->loan_no);
-        $searchRes->assertDontSee($loan2->loan_no);
+        $searchRes->assertSee($loan1->account_no);
+        $searchRes->assertDontSee($loan2->account_no);
 
         // 3. Filter by frequency
         $freqRes = $this->actingAs($this->admin)->get(route('loans.overdue', ['frequency' => 'weekly']));
         $freqRes->assertOk();
-        $freqRes->assertSee($loan2->loan_no);
-        $freqRes->assertDontSee($loan1->loan_no);
+        $freqRes->assertSee($loan2->account_no);
+        $freqRes->assertDontSee($loan1->account_no);
 
         // 4. Filter by product
         $prodRes = $this->actingAs($this->admin)->get(route('loans.overdue', ['loan_product_id' => $loan1->loan_product_id]));
         $prodRes->assertOk();
-        $prodRes->assertSee($loan1->loan_no);
+        $prodRes->assertSee($loan1->account_no);
     }
 }
 

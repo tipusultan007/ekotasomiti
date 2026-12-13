@@ -38,7 +38,7 @@
                         <td><a href="{{ route('savings.receipts.show', ['type' => 'loan', 'id' => $txn->id]) }}">{{ $txn->txn_no }}</a></td>
                         <td>{{ $txn->txn_date->format('d-m-Y') }}</td>
                         <td>{{ $txn->member->name }}</td>
-                        <td><a href="{{ route('loans.show', $txn->loan) }}">{{ $txn->loan->loan_no }}</a></td>
+                        <td><a href="{{ route('loans.show', $txn->loan) }}">{{ $txn->loan->account_no }}</a></td>
                         <td class="amount">৳{{ number_format($txn->principal_paid, 2) }}</td>
                         <td class="amount">৳{{ number_format($txn->interest_paid, 2) }}</td>
                         <td class="amount fw-semibold text-success">৳{{ number_format($txn->amount, 2) }}</td>

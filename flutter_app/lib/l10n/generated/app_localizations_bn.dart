@@ -825,7 +825,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get searchByLoanNoMemberName =>
-      'লোন নম্বর, সদস্যের নাম বা মোবাইল দিয়ে খুঁজুন...';
+      'হিসাব নং, সদস্যের নাম বা মোবাইল দিয়ে খুঁজুন...';
 
   @override
   String get allLoans => 'সকল লোন';
@@ -867,7 +867,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get searchByNameMemberNoOr =>
-      'নাম, সদস্য নম্বর বা মোবাইল নম্বর দিয়ে খুঁজুন...';
+      'নাম, হিসাব নং বা মোবাইল নম্বর দিয়ে খুঁজুন...';
 
   @override
   String get allMembers => 'সকল সদস্য';
@@ -919,7 +919,7 @@ class AppLocalizationsBn extends AppLocalizations {
     Object memberName,
     Object memberNo,
   ) {
-    return 'সদস্য $memberName ($memberNo) সফলভাবে নিবন্ধিত হয়েছে!';
+    return 'সদস্য $memberName সফলভাবে নিবন্ধিত হয়েছে!$memberNo';
   }
 
   @override
@@ -1112,7 +1112,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get memberName => 'সদস্যের নাম';
 
   @override
-  String get memberNo => 'সদস্য নম্বর';
+  String get memberNo => 'হিসাব নং';
 
   @override
   String get savingsACNo => 'সঞ্চয় হিসাব নং';
@@ -1356,7 +1356,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get searchByNamePhoneOrMember =>
-      'নাম, মোবাইল নম্বর বা সদস্য নম্বর দিয়ে খুঁজুন...';
+      'নাম, মোবাইল নম্বর বা হিসাব নং দিয়ে খুঁজুন...';
 
   @override
   String get savingsSchemeProgram => 'সঞ্চয় স্কিম / প্রোগ্রাম *';
@@ -1828,7 +1828,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String loanNoLoanno(Object loanNo) {
-    return 'লোন নম্বর: $loanNo';
+    return 'হিসাব নং: $loanNo';
   }
 
   @override
@@ -1946,7 +1946,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String memberNoSelectedmembernoValue(Object selectedMemberNo, Object value) {
-    return 'সদস্য নং: $selectedMemberNo$value';
+    return 'হিসাব নং: $selectedMemberNo$value';
   }
 
   @override
@@ -2346,7 +2346,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String memberNoMemberno(Object memberNo) {
-    return 'সদস্য নম্বর: $memberNo';
+    return 'হিসাব নং: $memberNo';
   }
 
   @override
@@ -2664,4 +2664,25 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get serverErrorGeneric => 'সার্ভার ত্রুটি';
+
+  @override
+  String get acShort => 'হিসাব';
+
+  @override
+  String get newAccountOption => '+ নতুন হিসাব';
+
+  @override
+  String newAccountNextNo(Object no) {
+    return '+ নতুন হিসাব (পরবর্তী: $no)';
+  }
+
+  @override
+  String get accountHasActiveLoan => 'চলমান ঋণ আছে';
+
+  @override
+  String get sharedAccountHint => 'সঞ্চয় ও ঋণ একই হিসাব নম্বরে রাখা যায়।';
+
+  @override
+  String get accountListLoadFailed =>
+      'হিসাব লোড করা যায়নি; নতুন হিসাব খোলা হবে।';
 }

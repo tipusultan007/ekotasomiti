@@ -288,11 +288,11 @@ class SavingsDetailScreen extends ConsumerWidget {
               value: account.memberPhone!,
               isHighlight: true,
             ),
-          if (account.memberNo != null && account.memberNo!.isNotEmpty)
+          if (account.accountNumbers != null && account.accountNumbers!.isNotEmpty)
             _buildDetailRow(context, 
               icon: Icons.badge_outlined,
               label: context.l10n.memberNumber,
-              value: account.memberNo!,
+              value: account.accountNumbers!,
             ),
           if (account.areaName != null && account.areaName!.isNotEmpty)
             _buildDetailRow(context, 

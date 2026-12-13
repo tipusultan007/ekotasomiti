@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Member;
 use App\Http\Controllers\Controller;
 use App\Models\Area;
 use App\Models\AuditLog;
+use App\Models\Account;
 use App\Models\Member;
 use App\Models\MemberDocument;
 use App\Models\MemberNominee;
@@ -23,7 +24,7 @@ class MemberController extends Controller
 
     public function index(Request $request)
     {
-        $query = Member::with(['area', 'fieldOfficer']);
+        $query = Member::with(['area', 'fieldOfficer', 'accounts']);
 
         if (auth()->user()->isFieldOfficer()) {
             $query->whereIn('area_id', auth()->user()->officerAreaIds());
@@ -33,7 +34,7 @@ class MemberController extends Controller
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('member_no', 'like', "%{$search}%")
+                    ->orWhereHas('accounts', fn ($aq) => $aq->whereNumber($search))
                     ->orWhere('mobile', 'like', "%{$search}%")
                     ->orWhere('nid', 'like', "%{$search}%");
             });
@@ -70,8 +71,9 @@ class MemberController extends Controller
 
         $query = Member::with([
             'area:id,name',
-            'savingsAccounts' => fn ($q) => $q->select('id', 'member_id', 'account_no', 'status')->where('status', 'active'),
-            'loans' => fn ($q) => $q->select('id', 'member_id', 'loan_no', 'status')->whereIn('status', ['active', 'disbursed', 'overdue']),
+            'accounts:id,member_id,account_no,status',
+            'savingsAccounts' => fn ($q) => $q->select('id', 'member_id', 'account_id', 'status')->where('status', 'active'),
+            'loans' => fn ($q) => $q->select('id', 'member_id', 'account_id', 'loan_no', 'status')->whereIn('status', ['active', 'disbursed', 'overdue']),
         ]);
 
         if (auth()->user()->isFieldOfficer()) {
@@ -79,13 +81,13 @@ class MemberController extends Controller
         }
 
         $query->where(function ($q) use ($term) {
-            $q->where('member_no', 'like', "%{$term}%")
+            $q->whereHas('accounts', fn ($aq) => $aq->whereNumber($term))
                 ->orWhere('name', 'like', "%{$term}%")
                 ->orWhere('name_bn', 'like', "%{$term}%")
                 ->orWhere('mobile', 'like', "%{$term}%")
                 ->orWhere('nid', 'like', "%{$term}%")
-                ->orWhereHas('savingsAccounts', fn ($sq) => $sq->where('account_no', 'like', "%{$term}%"))
-                ->orWhereHas('loans', fn ($lq) => $lq->where('loan_no', 'like', "%{$term}%"));
+                ->orWhereHas('savingsAccounts', fn ($sq) => $sq->whereAccountNo($term))
+                ->orWhereHas('loans', fn ($lq) => $lq->whereAccountNo($term));
 
             if (is_numeric($term)) {
                 $q->orWhere('id', (int) $term);
@@ -99,13 +101,13 @@ class MemberController extends Controller
                 'id' => $m->id,
                 'name' => $m->name,
                 'name_bn' => $m->name_bn,
-                'member_no' => $m->member_no,
+                'account_numbers' => $m->account_numbers,
                 'mobile' => $m->mobile,
                 'photo_url' => $m->photo_url,
                 'area_name' => $m->area?->name,
                 'url' => route('members.show', $m, false),
                 'savings_accounts' => $m->savingsAccounts->pluck('account_no')->take(3)->values(),
-                'loan_accounts' => $m->loans->pluck('loan_no')->take(3)->values(),
+                'loan_accounts' => $m->loans->pluck('account_no')->take(3)->values(),
                 'has_overdue' => $m->loans->contains('status', 'overdue'),
             ];
         }));
@@ -127,7 +129,6 @@ class MemberController extends Controller
     {
         $data = $this->validateData($request);
 
-        $data['member_no'] = app(AccountNumberService::class)->nextMemberNumber();
         $data['created_by'] = auth()->id();
 
         // Auto-assign Field Officer from the selected Area
@@ -155,7 +156,7 @@ class MemberController extends Controller
     public function show(Member $member)
     {
         $member->load([
-            'area', 'fieldOfficer', 'nominees', 'documents',
+            'area', 'fieldOfficer', 'nominees', 'documents', 'accounts.area:id,name',
             'savingsAccounts.program',
             'loans.product',
             'loanApplications.product',
@@ -218,78 +219,68 @@ class MemberController extends Controller
         return redirect()->route('members.index')->with('success', __('Member deleted successfully.'));
     }
 
-    public function statement(Member $member)
+    public function statement(Request $request, Member $member)
     {
         $this->authorize('view', $member);
 
-        $member->load(['savingsAccounts', 'loans']);
+        [$account, $ledger] = $this->ledger($member, $request->integer('account') ?: null);
 
-        $savingsTxns = $member->savingsAccounts->flatMap->transactions
-            ->filter(fn ($t) => $t->status === 'posted')
-            ->map(function ($t) {
-                $t->ledger_date = $t->txn_date;
-                $t->ledger_account = $t->account->account_no;
-                $t->ledger_type = __('Savings ' . ucfirst($t->type));
-                $t->ledger_debit = in_array($t->type, ['withdrawal', 'account_closing']) ? $t->amount : 0;
-                $t->ledger_credit = in_array($t->type, ['deposit', 'account_opening', 'adjustment']) ? $t->amount : 0;
-                $t->ledger_balance = $t->balance_after;
-
-                return $t;
-            });
-
-        $loanTxns = $member->loans->flatMap->transactions
-            ->filter(fn ($t) => $t->status === 'posted')
-            ->map(function ($t) {
-                $t->ledger_date = $t->txn_date;
-                $t->ledger_account = $t->loan->loan_no;
-                $t->ledger_type = __('Loan ' . ucfirst($t->type));
-                $t->ledger_debit = $t->type === 'disbursement' ? $t->amount : 0;
-                $t->ledger_credit = $t->type === 'repayment' ? $t->amount : 0;
-                $t->ledger_balance = null;
-
-                return $t;
-            });
-
-        $ledger = $savingsTxns->concat($loanTxns)->sortBy('ledger_date')->values();
-
-        return view('members.statement', compact('member', 'ledger'));
+        return view('members.statement', compact('member', 'account', 'ledger'));
     }
 
-    public function statementPdf(Member $member)
+    public function statementPdf(Request $request, Member $member)
     {
         $this->authorize('view', $member);
 
-        $member->load(['savingsAccounts', 'loans']);
+        [$account, $ledger] = $this->ledger($member, $request->integer('account') ?: null);
+        $file = 'statement-' . ($account ? 'ac-' . $account->display_no : 'member-' . $member->id) . '.pdf';
 
-        $savingsTxns = $member->savingsAccounts->flatMap->transactions
+        return PdfService::streamView('members.statement_pdf', compact('member', 'account', 'ledger'), $file);
+    }
+
+    /**
+     * Posted savings and loan transactions of the member, or of one of the member's
+     * accounts (passbook statement), oldest first.
+     *
+     * @return array{0: ?Account, 1: \Illuminate\Support\Collection}
+     */
+    private function ledger(Member $member, ?int $accountId): array
+    {
+        $account = $accountId ? $member->accounts()->with('area:id,name')->findOrFail($accountId) : null;
+        $scope = fn ($q) => $account ? $q->where('account_id', $account->id) : $q;
+
+        $member->load([
+            'savingsAccounts' => fn ($q) => $scope($q)->with(['program:id,name', 'transactions']),
+            'loans' => fn ($q) => $scope($q)->with(['product:id,name', 'transactions']),
+        ]);
+
+        $savingsTxns = $member->savingsAccounts->flatMap(fn ($acc) => $acc->transactions
             ->filter(fn ($t) => $t->status === 'posted')
-            ->map(function ($t) {
+            ->map(function ($t) use ($acc) {
                 $t->ledger_date = $t->txn_date;
-                $t->ledger_account = $t->account->account_no;
+                $t->ledger_account = $acc->account_no . ' · ' . __($acc->program?->name ?? 'Savings');
                 $t->ledger_type = __('Savings ' . ucfirst($t->type));
                 $t->ledger_debit = in_array($t->type, ['withdrawal', 'account_closing']) ? $t->amount : 0;
                 $t->ledger_credit = in_array($t->type, ['deposit', 'account_opening', 'adjustment']) ? $t->amount : 0;
                 $t->ledger_balance = $t->balance_after;
 
                 return $t;
-            });
+            }));
 
-        $loanTxns = $member->loans->flatMap->transactions
+        $loanTxns = $member->loans->flatMap(fn ($loan) => $loan->transactions
             ->filter(fn ($t) => $t->status === 'posted')
-            ->map(function ($t) {
+            ->map(function ($t) use ($loan) {
                 $t->ledger_date = $t->txn_date;
-                $t->ledger_account = $t->loan->loan_no;
+                $t->ledger_account = $loan->account_no . ' · ' . __($loan->product?->name ?? 'Loan');
                 $t->ledger_type = __('Loan ' . ucfirst($t->type));
                 $t->ledger_debit = $t->type === 'disbursement' ? $t->amount : 0;
                 $t->ledger_credit = $t->type === 'repayment' ? $t->amount : 0;
                 $t->ledger_balance = null;
 
                 return $t;
-            });
+            }));
 
-        $ledger = $savingsTxns->concat($loanTxns)->sortBy('ledger_date')->values();
-
-        return PdfService::streamView('members.statement_pdf', compact('member', 'ledger'), "statement-{$member->member_no}.pdf");
+        return [$account, $savingsTxns->concat($loanTxns)->sortBy('ledger_date')->values()];
     }
 
     public function storeDocument(Request $request, Member $member)
@@ -302,7 +293,7 @@ class MemberController extends Controller
             'file' => 'required|file|mimes:jpg,jpeg,png,pdf|max:5120',
         ]);
 
-        $path = $request->file('file')->store("members/{$member->member_no}/documents", 'public');
+        $path = $request->file('file')->store("members/{$member->id}/documents", 'public');
 
         MemberDocument::create([
             'member_id' => $member->id,

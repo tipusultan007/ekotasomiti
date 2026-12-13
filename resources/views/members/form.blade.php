@@ -10,7 +10,7 @@
         <h4 class="mb-1">{{ $isEdit ? __('Edit Member') : __('Add New Member') }}</h4>
         <div class="text-muted small">
             @if ($isEdit)
-                <span class="badge bg-primary-subtle text-primary">{{ $member->member_no }}</span>
+                <span class="badge bg-primary-subtle text-primary">{{ __('A/C') }} {{ $member->account_numbers ?: '—' }}</span>
                 <span class="ms-1">{{ $member->name }}</span>
             @else
                 {{ __('Fill in the member details below.') }}

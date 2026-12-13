@@ -318,7 +318,7 @@
                                 <tr>
                                     <th class="ps-3" style="width: 45px;">#</th>
                                     <th>{{ __('Member') }}</th>
-                                    <th>{{ __('Loan No') }}</th>
+                                    <th>{{ __('Account No') }}</th>
                                     <th>{{ __('Area') }}</th>
                                     <th class="text-end">{{ __('Installment') }}</th>
                                     <th class="text-end">{{ $frequency === 'monthly' ? __('This Month') : __('Due Today') }}</th>
@@ -342,7 +342,7 @@
                                     @endphp
                                     <tr class="loan-item loan-table-row"
                                         data-name="{{ strtolower($mem->name) }}"
-                                        data-loan="{{ strtolower($loan->loan_no) }}"
+                                        data-loan="{{ strtolower($loan->account_no) }}"
                                         data-mobile="{{ $mem->mobile }}"
                                         data-area="{{ strtolower($loan->area?->name ?? '') }}"
                                         data-due-today="{{ $hasDueToday ? '1' : '0' }}"
@@ -363,7 +363,7 @@
                                             </div>
                                         </td>
                                         <td>
-                                            <span class="fw-semibold text-success font-monospace">{{ $loan->loan_no }}</span>
+                                            <span class="fw-semibold text-success font-monospace">{{ $loan->account_no }}</span>
                                             <small class="text-muted d-block">{{ $loan->product->name }}</small>
                                         </td>
                                         <td>{{ $loan->area?->name ?? '—' }}</td>
@@ -394,7 +394,7 @@
                                                 @if ($row->total_due > 0 || ! $isPaid)
                                                     <button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold fo-open-repay-modal text-nowrap"
                                                         data-loan-id="{{ $loan->id }}"
-                                                        data-loan-no="{{ $loan->loan_no }}"
+                                                        data-loan-no="{{ $loan->account_no }}"
                                                         data-member-name="{{ $mem->name }}"
                                                         data-due="{{ $suggestedAmount }}"
                                                         data-installment="{{ $loan->installment_amount }}"
@@ -404,7 +404,7 @@
                                                 @else
                                                     <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-bold fo-open-repay-modal text-nowrap"
                                                         data-loan-id="{{ $loan->id }}"
-                                                        data-loan-no="{{ $loan->loan_no }}"
+                                                        data-loan-no="{{ $loan->account_no }}"
                                                         data-member-name="{{ $mem->name }}"
                                                         data-due="{{ $suggestedAmount }}"
                                                         data-installment="{{ $loan->installment_amount }}"
@@ -438,7 +438,7 @@
                         @endphp
                         <div class="col-12 col-md-6 col-xl-4 loan-item loan-grid-card"
                             data-name="{{ strtolower($mem->name) }}"
-                            data-loan="{{ strtolower($loan->loan_no) }}"
+                            data-loan="{{ strtolower($loan->account_no) }}"
                             data-mobile="{{ $mem->mobile }}"
                             data-area="{{ strtolower($loan->area?->name ?? '') }}"
                             data-due-today="{{ $hasDueToday ? '1' : '0' }}"
@@ -456,7 +456,7 @@
                                                 <div>
                                                     <h6 class="mb-0 fw-bold text-dark text-truncate">{{ $mem->name }}</h6>
                                                     <div class="text-muted small">
-                                                        <span class="fw-semibold text-success">{{ $loan->loan_no }}</span>
+                                                        <span class="fw-semibold text-success">{{ $loan->account_no }}</span>
                                                         @if ($loan->area)
                                                             <span class="badge bg-light text-secondary ms-1">{{ $loan->area->name }}</span>
                                                         @endif
@@ -515,7 +515,7 @@
                                     @if ($row->total_due > 0 || ! $isPaid)
                                         <button type="button" class="btn btn-success btn-sm flex-grow-1 rounded-pill fw-bold fo-open-repay-modal"
                                             data-loan-id="{{ $loan->id }}"
-                                            data-loan-no="{{ $loan->loan_no }}"
+                                            data-loan-no="{{ $loan->account_no }}"
                                             data-member-name="{{ $mem->name }}"
                                             data-due="{{ $suggestedAmount }}"
                                             data-installment="{{ $loan->installment_amount }}"
@@ -525,7 +525,7 @@
                                     @else
                                         <button type="button" class="btn btn-outline-success btn-sm flex-grow-1 rounded-pill fw-bold fo-open-repay-modal"
                                             data-loan-id="{{ $loan->id }}"
-                                            data-loan-no="{{ $loan->loan_no }}"
+                                            data-loan-no="{{ $loan->account_no }}"
                                             data-member-name="{{ $mem->name }}"
                                             data-due="{{ $suggestedAmount }}"
                                             data-installment="{{ $loan->installment_amount }}"
@@ -570,7 +570,7 @@
                                     <th class="ps-3" style="width: 90px;">{{ __('Time') }}</th>
                                     <th>{{ __('Receipt No') }}</th>
                                     <th>{{ __('Member') }}</th>
-                                    <th>{{ __('Loan No') }}</th>
+                                    <th>{{ __('Account No') }}</th>
                                     <th class="text-end">{{ __('Amount') }}</th>
                                     <th>{{ __('Method') }}</th>
                                     <th>{{ __('Notes') }}</th>
@@ -587,7 +587,7 @@
                                             <span class="badge bg-light text-secondary border fw-medium">{{ $txn->txn_no }}</span>
                                         </td>
                                         <td class="fw-bold text-dark">{{ $txn->loan->member->name }}</td>
-                                        <td class="text-success font-monospace">{{ $txn->loan->loan_no }}</td>
+                                        <td class="text-success font-monospace">{{ $txn->loan->account_no }}</td>
                                         <td class="text-end fw-bold text-success">
                                             ৳{{ number_format($txn->amount, 2) }}
                                             @if ($txn->fund_amount > 0)
@@ -662,7 +662,7 @@
                             <span class="fw-bold text-dark" id="modalMemberName"></span>
                         </div>
                         <div class="d-flex justify-content-between mb-1">
-                            <span class="text-muted small">{{ __('Loan No') }}:</span>
+                            <span class="text-muted small">{{ __('Account No') }}:</span>
                             <span class="fw-bold text-success font-monospace" id="modalLoanNo"></span>
                         </div>
                         <div class="d-flex justify-content-between">

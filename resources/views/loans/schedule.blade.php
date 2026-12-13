@@ -1,10 +1,10 @@
 @extends('layouts.app')
 
-@section('title', __('Schedule - :no', ['no' => $loan->loan_no]))
+@section('title', __('Schedule - :no', ['no' => $loan->account_no]))
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="mb-0">{{ __('Repayment Schedule - :no', ['no' => $loan->loan_no]) }}</h4>
+    <h4 class="mb-0">{{ __('Repayment Schedule - :no', ['no' => $loan->account_no]) }}</h4>
     <div>
         <a href="{{ route('loans.show', $loan) }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>{{ __('Back') }}</a>
         <button onclick="window.print()" class="btn btn-outline-secondary btn-sm"><i class="bi bi-printer me-1"></i>{{ __('Print') }}</button>
@@ -13,7 +13,7 @@
 
 <div class="card shadow-sm">
     <div class="card-header bg-white">
-        {{ $loan->member->name }} ({{ $loan->member->member_no }}) — {{ $loan->product->name }} | {{ __('Installment') }}: ৳{{ number_format($loan->installment_amount, 2) }}
+        {{ $loan->member->name }} ({{ __('A/C') }} {{ $loan->account_no }}) — {{ $loan->product->name }} | {{ __('Installment') }}: ৳{{ number_format($loan->installment_amount, 2) }}
     </div>
     <div class="card-body p-0">
         <table class="table table-sm mb-0">

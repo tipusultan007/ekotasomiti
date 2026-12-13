@@ -72,7 +72,7 @@
                             <option value="">{{ __('-- None / General Expense --') }}</option>
                             @foreach ($members as $m)
                                 <option value="{{ $m->id }}" @selected(old('member_id') == $m->id)>
-                                    {{ $m->name }} ({{ $m->member_no }})
+                                    {{ $m->name }} ({{ $m->mobile }})
                                 </option>
                             @endforeach
                         </select>

@@ -827,7 +827,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchByLoanNoMemberName =>
-      'Search by loan no, member name or phone...';
+      'Search by A/C no, member name or phone...';
 
   @override
   String get allLoans => 'All Loans';
@@ -868,7 +868,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noPaymentYet => 'No payment yet';
 
   @override
-  String get searchByNameMemberNoOr => 'Search by name, member no or phone...';
+  String get searchByNameMemberNoOr => 'Search by name, A/C no or phone...';
 
   @override
   String get allMembers => 'All Members';
@@ -919,7 +919,7 @@ class AppLocalizationsEn extends AppLocalizations {
     Object memberName,
     Object memberNo,
   ) {
-    return 'Member $memberName ($memberNo) registered successfully!';
+    return 'Member $memberName registered successfully!$memberNo';
   }
 
   @override
@@ -1109,7 +1109,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get memberName => 'Member Name';
 
   @override
-  String get memberNo => 'Member No';
+  String get memberNo => 'Account No';
 
   @override
   String get savingsACNo => 'Savings A/C No';
@@ -1351,8 +1351,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get no => 'No:';
 
   @override
-  String get searchByNamePhoneOrMember =>
-      'Search by name, phone or member no...';
+  String get searchByNamePhoneOrMember => 'Search by name, phone or A/C no...';
 
   @override
   String get savingsSchemeProgram => 'Savings Scheme / Program *';
@@ -1827,7 +1826,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String loanNoLoanno(Object loanNo) {
-    return 'Loan no: $loanNo';
+    return 'A/C no: $loanNo';
   }
 
   @override
@@ -1947,7 +1946,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String memberNoSelectedmembernoValue(Object selectedMemberNo, Object value) {
-    return 'Member no: $selectedMemberNo$value';
+    return 'A/C no: $selectedMemberNo$value';
   }
 
   @override
@@ -2344,7 +2343,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String memberNoMemberno(Object memberNo) {
-    return 'Member no: $memberNo';
+    return 'A/C no: $memberNo';
   }
 
   @override
@@ -2661,4 +2660,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serverErrorGeneric => 'Server error';
+
+  @override
+  String get acShort => 'A/C';
+
+  @override
+  String get newAccountOption => '+ New account';
+
+  @override
+  String newAccountNextNo(Object no) {
+    return '+ New account (next: $no)';
+  }
+
+  @override
+  String get accountHasActiveLoan => 'has an active loan';
+
+  @override
+  String get sharedAccountHint =>
+      'Savings and loans can share one account number.';
+
+  @override
+  String get accountListLoadFailed =>
+      'Could not load accounts; a new account will be opened.';
 }

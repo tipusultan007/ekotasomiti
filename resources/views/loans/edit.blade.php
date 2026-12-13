@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', __('Edit Loan - :no', ['no' => $loan->loan_no]))
+@section('title', __('Edit Loan - :no', ['no' => $loan->account_no]))
 
 @section('content')
 <div class="card shadow-sm" style="max-width: 800px;">
     <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <span class="fw-semibold">{{ __('Edit Loan — :no', ['no' => $loan->loan_no]) }}</span>
+        <span class="fw-semibold">{{ __('Edit Loan — :no', ['no' => $loan->account_no]) }}</span>
         <span class="badge {{ match($loan->status) { 'completed' => 'bg-success', 'overdue' => 'bg-danger', 'active' => 'bg-info', 'written_off' => 'bg-dark', default => 'bg-secondary' } }}">
             {{ __(ucfirst($loan->status)) }}
         </span>
@@ -14,7 +14,7 @@
         <div class="alert alert-light border mb-4">
             <div class="row g-2">
                 <div class="col-sm-6">
-                    <span class="text-muted">{{ __('Member') }}:</span> <strong>{{ $loan->member->name }}</strong> ({{ $loan->member->account_no ?? $loan->member->member_no ?? 'ID: '.$loan->member_id }})
+                    <span class="text-muted">{{ __('Member') }}:</span> <strong>{{ $loan->member->name }}</strong> ({{ __('A/C') }} {{ $loan->account_no }})
                 </div>
                 <div class="col-sm-6">
                     <span class="text-muted">{{ __('Product') }}:</span> <strong>{{ $loan->product->name }}</strong> ({{ ucfirst($loan->frequency) }})

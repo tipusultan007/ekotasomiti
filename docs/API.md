@@ -31,25 +31,33 @@ All endpoints except login require a valid token **and** a user allowed to use t
 | GET | `/dashboard` | today's targets, collected, due, counts |
 | GET | `/areas` | areas visible to the user |
 
+## Account numbers
+
+Members have no number of their own. Savings accounts and loans carry `account_no`: the number
+of the member account (passbook) they belong to, unique per area and shared by several products.
+Member payloads have `account_numbers` (e.g. `"00001, 00004"`). Loans still return `loan_no`, an
+internal reference; show `account_no` to users.
+
 ## Members
 
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/members` | paginated; `search`, `area_id`, `status` |
-| GET | `/members/search?q=` | quick search (member no, name, mobile, account no) |
+| GET | `/members/search?q=` | quick search (name, mobile, NID, account no) |
+| GET | `/members/{id}/accounts` | the member's active accounts for the account picker: `accounts[]` (`id`, `account_no`, `area`, `products`, `has_active_loan`) and `next_no` |
 | POST | `/members` | create member |
 | GET/PUT | `/members/{id}` | show / update |
 | POST | `/members/{id}/photo` | multipart `photo` |
 | GET/POST | `/members/{id}/documents` | list / upload (multipart) |
 | DELETE | `/members/{id}/documents/{doc}` | |
-| POST | `/onboarding` | member + optional savings account + loan application in one call |
+| POST | `/onboarding` | member + a new account + savings account + optional loan in one call; returns `account.account_no` |
 
 ## Savings
 
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/savings/programs` | active programs |
-| GET/POST | `/savings/accounts` | list (filters) / open account |
+| GET/POST | `/savings/accounts` | list (filters) / open account; optional `account_id` (empty = new account) |
 | GET | `/savings/accounts/member-details/{member}` | existing accounts for a member |
 | GET | `/savings/accounts/{id}` | account + recent transactions |
 | GET | `/savings/transactions` | transaction history |
@@ -62,7 +70,7 @@ All endpoints except login require a valid token **and** a user allowed to use t
 | GET | `/loans/products` | active loan products |
 | GET | `/loans/applications/member-details/{member}` | member's loans/eligibility |
 | GET | `/loans/{id}` · `/loans/{id}/schedule` | loan detail · installment schedule |
-| POST | `/loans/applications` | creates the application and disburses the loan immediately (no approval step, by design) |
+| POST | `/loans/applications` | creates the application and disburses the loan immediately (no approval step, by design); optional `account_id` (empty = new account; 422 if the account already has an active loan) |
 
 ## Collection
 

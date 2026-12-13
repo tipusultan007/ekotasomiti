@@ -40,7 +40,7 @@ final membersProvider = FutureProvider.family<Map<String, dynamic>, String>((ref
         final q = search.toLowerCase();
         final filtered = list.where((m) {
           final name = (m['name'] ?? '').toString().toLowerCase();
-          final no = (m['member_no'] ?? '').toString().toLowerCase();
+          final no = (m['account_numbers'] ?? '').toString().toLowerCase();
           final mobile = (m['mobile'] ?? '').toString().toLowerCase();
           return name.contains(q) || no.contains(q) || mobile.contains(q);
         }).toList();
@@ -264,7 +264,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
 
   Widget _buildMemberCard(BuildContext context, Map<String, dynamic> m, bool isBn) {
     final name = m['name'] ?? (context.l10n.unknown);
-    final memberNo = (m['member_no'] ?? '').toString();
+    final accountNumbers = (m['account_numbers'] ?? '').toString();
     final mobile = (m['mobile'] ?? '').toString();
     final areaName = m['area']?['name'] ?? '';
     final status = (m['status'] ?? 'active').toString();
@@ -330,7 +330,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                       Row(
                         children: [
                           Text(
-                            memberNo,
+                            accountNumbers.isEmpty ? '' : '${context.l10n.acShort} $accountNumbers',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
@@ -338,7 +338,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
                             ),
                           ),
                           if (mobile.isNotEmpty) ...[
-                            Text(' • ', style: TextStyle(fontSize: 12, color: context.palette.slate400)),
+                            if (accountNumbers.isNotEmpty) Text(' • ', style: TextStyle(fontSize: 12, color: context.palette.slate400)),
                             Icon(Icons.phone_outlined, size: 12, color: context.palette.grey600),
                             const SizedBox(width: 3),
                             Text(

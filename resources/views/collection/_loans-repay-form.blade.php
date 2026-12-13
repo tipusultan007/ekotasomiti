@@ -36,7 +36,7 @@
                                     data-installment="{{ $loan->installment_amount }}"
                                     data-outstanding="{{ $loan->outstanding }}"
                                     @selected(old('loan_id', $selectedLoan?->id) == $loan->id)>
-                                {{ $loan->loan_no }} — {{ $loan->member->name }} ({{ $loan->product->name }})
+                                {{ $loan->account_no }} — {{ $loan->member->name }} ({{ $loan->product->name }})
                             </option>
                         @endforeach
                     </select>

@@ -10,6 +10,7 @@ import '../../shared/helpers/currency_formatter.dart';
 import '../../shared/helpers/date_formatter.dart';
 import '../../shared/widgets/app_drawer.dart';
 import '../../shared/widgets/connectivity_banner.dart';
+import '../../shared/widgets/account_picker.dart';
 import '../../shared/widgets/member_avatar.dart';
 import 'savings_detail_screen.dart';
 import 'savings_list_screen.dart';
@@ -51,8 +52,10 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
   final _notesController = TextEditingController();
 
   int? _selectedMemberId;
+  /// Account (passbook) to open the savings in; null = a new account.
+  int? _accountId;
   String _selectedMemberName = '';
-  String _selectedMemberNo = '';
+  String _selectedAccountNumbers = '';
   String? _selectedMemberPhone;
   String? _selectedMemberPhoto;
   String? _selectedMemberArea;
@@ -96,7 +99,7 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
       if (m != null && mounted) {
         setState(() {
           _selectedMemberName = m['name'] ?? '';
-          _selectedMemberNo = m['member_no'] ?? '';
+          _selectedAccountNumbers = m['account_numbers'] ?? '';
           _selectedMemberPhone = m['mobile'];
           _selectedMemberPhoto = m['photo_url'] ?? m['photo_path'];
           _selectedMemberArea = m['area']?['name'];
@@ -149,7 +152,7 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
     setState(() {
       _selectedMemberId = m['id'];
       _selectedMemberName = m['name'] ?? '';
-      _selectedMemberNo = m['member_no'] ?? '';
+      _selectedAccountNumbers = m['account_numbers'] ?? '';
       _selectedMemberPhone = m['mobile'];
       _selectedMemberPhoto = m['photo_url'] ?? m['photo_path'];
       _selectedMemberArea = m['area']?['name'];
@@ -207,6 +210,7 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
       final api = ref.read(apiClientProvider);
       final payload = {
         'member_id': _selectedMemberId,
+        if (_accountId != null) 'account_id': _accountId,
         'savings_program_id': _selectedProgram!.id,
         'opening_date': DateFormatter.api(_openingDate),
         'opening_balance': openingBalance,
@@ -295,6 +299,16 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
             _buildMemberSection(isBn),
             const SizedBox(height: 16),
 
+            // Account (passbook) the savings goes into
+            if (_selectedMemberId != null) ...[
+              AccountPicker(
+                memberId: _selectedMemberId,
+                value: _accountId,
+                onChanged: (id) => setState(() => _accountId = id),
+              ),
+              const SizedBox(height: 16),
+            ],
+
             // Program Selection
             _buildProgramSection(isBn, programsAsync),
             const SizedBox(height: 16),
@@ -375,7 +389,7 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
                   onPressed: () => setState(() {
                     _selectedMemberId = null;
                     _selectedMemberName = '';
-                    _selectedMemberNo = '';
+                    _selectedAccountNumbers = '';
                     _selectedMemberPhone = null;
                     _selectedMemberPhoto = null;
                     _selectedMemberArea = null;
@@ -422,7 +436,7 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
                         Row(
                           children: [
                             Text(
-                              '${context.l10n.no} $_selectedMemberNo',
+                              '${context.l10n.no} $_selectedAccountNumbers',
                               style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: context.palette.blue600),
                             ),
                             if (_selectedMemberPhone != null && _selectedMemberPhone!.isNotEmpty) ...[
@@ -491,7 +505,7 @@ class _SavingsCreateScreenState extends ConsumerState<SavingsCreateScreen> {
                   itemBuilder: (ctx, i) {
                     final m = _searchResults[i];
                     final name = m['name'] ?? '';
-                    final no = m['member_no'] ?? '';
+                    final no = m['account_numbers'] ?? '';
                     final phone = m['mobile'] ?? '';
                     return ListTile(
                       dense: true,

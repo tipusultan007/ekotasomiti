@@ -9,9 +9,10 @@ use App\Models\Member;
 use App\Models\SavingsAccount;
 use App\Models\SavingsProgram;
 use App\Models\SavingsTransaction;
-use App\Services\AccountNumberService;
+use App\Services\AccountService;
 use App\Services\SavingsTransactionService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class SavingsAccountController extends Controller
@@ -56,9 +57,8 @@ class SavingsAccountController extends Controller
         if ($request->filled('search')) {
             $term = trim($request->input('search'));
             $query->where(function ($q) use ($term) {
-                $q->where('account_no', 'like', "%{$term}%")
+                $q->whereAccountNo($term)
                     ->orWhereHas('member', fn ($m) => $m->where('name', 'like', "%{$term}%")
-                        ->orWhere('member_no', 'like', "%{$term}%")
                         ->orWhere('mobile', 'like', "%{$term}%"));
             });
         }
@@ -140,17 +140,32 @@ class SavingsAccountController extends Controller
         $data = $this->validateData($request);
 
         $program = SavingsProgram::findOrFail($data['savings_program_id']);
-        $area = $data['area_id'] ? Area::find($data['area_id']) : null;
-        $data['account_no'] = app(AccountNumberService::class)->nextAccountNumber($program->prefix, $area?->code);
+        $member = Member::findOrFail($data['member_id']);
         $data['current_balance'] = 0;
         $data['created_by'] = auth()->id();
 
-        if (empty($data['field_officer_id'])) {
-            $data['field_officer_id'] = $area?->fieldOfficers()->first()?->id
-                ?? Member::find($data['member_id'])?->field_officer_id;
-        }
+        $account = DB::transaction(function () use ($data, $member, $program) {
+            // Existing account, or a new one (in the chosen area) when none is picked.
+            $accounts = app(AccountService::class);
+            $memberAccount = $accounts->resolve(
+                $member,
+                $data['account_id'] ?? null,
+                $data['area_id'] ?? $member->area_id,
+                isset($data['new_account_no']) ? (int) $data['new_account_no'] : null
+            );
+            $accounts->assertCanAddSavings($memberAccount, $program->id);
 
-        $account = SavingsAccount::create($data);
+            unset($data['new_account_no']);
+            $data['account_id'] = $memberAccount->id;
+            $data['area_id'] = $memberAccount->area_id;
+
+            if (empty($data['field_officer_id'])) {
+                $area = $data['area_id'] ? Area::find($data['area_id']) : null;
+                $data['field_officer_id'] = $area?->fieldOfficers()->first()?->id ?? $member->field_officer_id;
+            }
+
+            return SavingsAccount::create($data);
+        });
 
         if ((float) $data['opening_balance'] > 0) {
             app(SavingsTransactionService::class)->accountOpening($account, [
@@ -189,6 +204,10 @@ class SavingsAccountController extends Controller
     public function update(Request $request, SavingsAccount $account)
     {
         $data = $this->validateData($request);
+        // The account (passbook) and its area cannot change after opening.
+        unset($data['account_id'], $data['new_account_no']);
+        $data['member_id'] = $account->member_id;
+        $data['area_id'] = $account->account?->area_id ?? $data['area_id'] ?? $account->area_id;
 
         if (! $request->filled('status')) {
             $data['status'] = $account->status;
@@ -341,6 +360,8 @@ class SavingsAccountController extends Controller
 
         $validated = $request->validate([
             'member_id' => $memberRule,
+            'account_id' => 'nullable|integer',
+            'new_account_no' => 'nullable|integer|min:1',
             'savings_program_id' => 'required|exists:savings_programs,id',
             'area_id' => $areaRule,
             'field_officer_id' => 'nullable|exists:users,id',

@@ -36,7 +36,7 @@
         </table>
 
         <table class="details">
-            <tr><td>{{ __('Member') }}</td><td><strong>{{ $member->name }}</strong> ({{ $member->member_no }})</td></tr>
+            <tr><td>{{ __('Member') }}</td><td><strong>{{ $member->name }}</strong> ({{ $member->mobile }})</td></tr>
             <tr><td>{{ __('Account No') }}</td><td><strong>{{ $accountNo }}</strong></td></tr>
             <tr><td>{{ __('Program') }}</td><td>{{ $program }}</td></tr>
             @if (!empty($fundAmount) && $fundAmount > 0)

@@ -22,7 +22,7 @@
             <div class="flex-grow-1 min-w-0">
                 <h6 class="mb-1 fw-bold text-dark text-truncate">{{ $row->loan->member->name }}</h6>
                 <div class="text-muted small d-flex flex-wrap gap-2 align-items-center" style="font-size: 0.8rem;">
-                    <span><i class="bi bi-receipt me-1 text-secondary"></i>{{ $row->loan->loan_no }}</span>
+                    <span><i class="bi bi-receipt me-1 text-secondary"></i>{{ $row->loan->account_no }}</span>
                     @if ($row->loan->member->mobile)
                         <span><i class="bi bi-telephone me-1 text-secondary"></i>{{ $row->loan->member->mobile }}</span>
                     @endif

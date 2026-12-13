@@ -1,10 +1,10 @@
 @extends('layouts.app')
 
-@section('title', __('Collect Payment - :no', ['no' => $loan->loan_no]))
+@section('title', __('Collect Payment - :no', ['no' => $loan->account_no]))
 
 @section('content')
 <div class="card shadow-sm" style="max-width: 700px;">
-    <div class="card-header bg-white fw-semibold">{{ __('Collect Loan Payment — :no', ['no' => $loan->loan_no]) }}</div>
+    <div class="card-header bg-white fw-semibold">{{ __('Collect Loan Payment — :no', ['no' => $loan->account_no]) }}</div>
     <div class="card-body">
         <div class="alert alert-info">
             {{ __('Member') }}: <strong>{{ $loan->member->name }}</strong><br>

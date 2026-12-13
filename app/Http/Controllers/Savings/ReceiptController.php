@@ -124,7 +124,7 @@ class ReceiptController extends Controller
             'title' => __('Loan') . ' ' . __(ucfirst($txn->type)) . ' ' . __('Receipt') . ' - ' . $txn->txn_no,
             'date' => $txn->txn_date,
             'member' => $txn->member,
-            'accountNo' => $txn->loan->loan_no,
+            'accountNo' => $txn->loan->account_no,
             'program' => $txn->loan->product->name,
             'amount' => $txn->amount,
             'grossAmount' => $grossAmount,

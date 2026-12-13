@@ -15,7 +15,7 @@ class MemberController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Member::with(['area:id,code,name', 'fieldOfficer:id,name']);
+        $query = Member::with(['area:id,code,name', 'fieldOfficer:id,name', 'accounts']);
 
         if (! $request->user()->hasAnyRole(['super_admin', 'admin'])) {
             $query->whereIn('area_id', $request->user()->officerAreaIds());
@@ -25,7 +25,7 @@ class MemberController extends Controller
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('member_no', 'like', "%{$search}%")
+                    ->orWhereHas('accounts', fn ($aq) => $aq->whereNumber($search))
                     ->orWhere('mobile', 'like', "%{$search}%")
                     ->orWhere('nid', 'like', "%{$search}%");
             });
@@ -41,6 +41,7 @@ class MemberController extends Controller
 
         $members = $query->orderBy('name')
             ->paginate($request->input('per_page', 20));
+        $members->getCollection()->each->append('account_numbers');
 
         return response()->json($members);
     }
@@ -55,8 +56,9 @@ class MemberController extends Controller
         $query = Member::with([
             'area:id,code,name',
             'fieldOfficer:id,name',
-            'savingsAccounts' => fn ($q) => $q->select('id', 'member_id', 'account_no', 'status', 'current_balance', 'savings_program_id')->with('program:id,name,code,frequency')->where('status', 'active'),
-            'loans' => fn ($q) => $q->select('id', 'member_id', 'loan_no', 'status', 'outstanding', 'installment_amount', 'loan_product_id')->with('product:id,name,code,frequency')->whereIn('status', ['active', 'disbursed', 'overdue']),
+            'accounts:id,member_id,account_no,status',
+            'savingsAccounts' => fn ($q) => $q->select('id', 'member_id', 'account_id', 'status', 'current_balance', 'savings_program_id')->with('program:id,name,code,frequency')->where('status', 'active'),
+            'loans' => fn ($q) => $q->select('id', 'member_id', 'account_id', 'loan_no', 'status', 'outstanding', 'installment_amount', 'loan_product_id')->with('product:id,name,code,frequency')->whereIn('status', ['active', 'disbursed', 'overdue']),
         ]);
 
         if (! $request->user()->hasAnyRole(['super_admin', 'admin'])) {
@@ -64,13 +66,13 @@ class MemberController extends Controller
         }
 
         $query->where(function ($q) use ($term) {
-            $q->where('member_no', 'like', "%{$term}%")
+            $q->whereHas('accounts', fn ($aq) => $aq->whereNumber($term))
                 ->orWhere('name', 'like', "%{$term}%")
                 ->orWhere('name_bn', 'like', "%{$term}%")
                 ->orWhere('mobile', 'like', "%{$term}%")
                 ->orWhere('nid', 'like', "%{$term}%")
-                ->orWhereHas('savingsAccounts', fn ($sq) => $sq->where('account_no', 'like', "%{$term}%"))
-                ->orWhereHas('loans', fn ($lq) => $lq->where('loan_no', 'like', "%{$term}%"));
+                ->orWhereHas('savingsAccounts', fn ($sq) => $sq->whereAccountNo($term))
+                ->orWhereHas('loans', fn ($lq) => $lq->whereAccountNo($term));
 
             if (is_numeric($term)) {
                 $q->orWhere('id', (int) $term);
@@ -84,7 +86,7 @@ class MemberController extends Controller
                 'id' => $m->id,
                 'name' => $m->name,
                 'name_bn' => $m->name_bn,
-                'member_no' => $m->member_no,
+                'account_numbers' => $m->account_numbers,
                 'mobile' => $m->mobile,
                 'nid' => $m->nid,
                 'photo_url' => $m->photo_url,
@@ -100,6 +102,7 @@ class MemberController extends Controller
                 'loans' => $m->loans->map(fn ($l) => [
                     'id' => $l->id,
                     'loan_no' => $l->loan_no,
+                    'account_no' => $l->account_no,
                     'product_name' => $l->product->name ?? '',
                     'frequency' => $l->product->frequency ?? '',
                     'outstanding' => (float) $l->outstanding,
@@ -158,7 +161,6 @@ class MemberController extends Controller
             abort_unless(in_array((int) $validated['area_id'], $officerAreaIds, true), 403, 'Area not assigned to this field officer.');
         }
 
-        $validated['member_no'] = app(AccountNumberService::class)->nextMemberNumber();
         $validated['created_by'] = $officer->id;
         $validated['field_officer_id'] = $officer->id;
         $validated['status'] = $validated['status'] ?? 'active';
@@ -185,6 +187,21 @@ class MemberController extends Controller
         ], 201);
     }
 
+    /** Active accounts (passbooks) of the member, for the account picker, plus the next new number. */
+    public function accounts(Request $request, Member $member): JsonResponse
+    {
+        if (! $request->user()->hasAnyRole(['super_admin', 'admin', 'manager', 'cashier', 'accountant'])) {
+            abort_unless(in_array($member->area_id, $request->user()->officerAreaIds()), 403);
+        }
+
+        $service = app(\App\Services\AccountService::class);
+
+        return response()->json(['data' => [
+            'accounts' => $service->choicesFor($member),
+            'next_no' => \App\Models\Account::formatNumber($service->previewNext($member->area_id)),
+        ]]);
+    }
+
     public function show(Request $request, Member $member): JsonResponse
     {
         $areaIds = $request->user()->officerAreaIds();
@@ -203,7 +220,7 @@ class MemberController extends Controller
 
         $recentSavingsTxns = \App\Models\SavingsTransaction::where('member_id', $member->id)
             ->where('status', 'posted')
-            ->with('account:id,account_no')
+            ->with('account:id,account_id')
             ->latest()
             ->limit(10)
             ->get()
@@ -219,7 +236,7 @@ class MemberController extends Controller
 
         $recentLoanTxns = \App\Models\LoanTransaction::where('member_id', $member->id)
             ->where('status', 'posted')
-            ->with('loan:id,loan_no')
+            ->with('loan:id,account_id,loan_no')
             ->latest()
             ->limit(10)
             ->get()
@@ -230,6 +247,7 @@ class MemberController extends Controller
                 'amount' => $t->amount,
                 'date' => $t->txn_date,
                 'loan_no' => $t->loan->loan_no ?? null,
+                'account_no' => $t->loan->account_no ?? null,
                 'module' => 'loan',
             ]);
 
@@ -239,7 +257,7 @@ class MemberController extends Controller
             ->values();
 
         return response()->json([
-            'member' => $member,
+            'member' => $member->loadMissing('accounts')->append('account_numbers'),
             'recent_transactions' => $recentTransactions,
         ]);
     }
@@ -345,7 +363,7 @@ class MemberController extends Controller
             'file' => 'required|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
         ]);
 
-        $path = $request->file('file')->store("members/{$member->member_no}/documents", 'public');
+        $path = $request->file('file')->store("members/{$member->id}/documents", 'public');
 
         $doc = MemberDocument::create([
             'member_id' => $member->id,

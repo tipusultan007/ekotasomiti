@@ -44,9 +44,8 @@ class LoanController extends Controller
         if ($request->filled('search')) {
             $term = trim($request->input('search'));
             $query->where(function ($q) use ($term) {
-                $q->where('loan_no', 'like', "%{$term}%")
+                $q->whereAccountNo($term)
                     ->orWhereHas('member', fn ($m) => $m->where('name', 'like', "%{$term}%")
-                        ->orWhere('member_no', 'like', "%{$term}%")
                         ->orWhere('mobile', 'like', "%{$term}%"));
             });
         }
@@ -87,10 +86,9 @@ class LoanController extends Controller
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
             $query->where(function ($q) use ($search) {
-                $q->where('loan_no', 'like', "%{$search}%")
+                $q->whereAccountNo($search)
                     ->orWhereHas('member', function ($m) use ($search) {
                         $m->where('name', 'like', "%{$search}%")
-                            ->orWhere('member_no', 'like', "%{$search}%")
                             ->orWhere('mobile', 'like', "%{$search}%");
                     });
             });
@@ -438,7 +436,7 @@ class LoanController extends Controller
 
         AuditLog::record('loan.updated', $loan, $before, $loan->fresh()->toArray());
 
-        return redirect()->route('loans.show', $loan)->with('success', __('Loan :no updated successfully.', ['no' => $loan->loan_no]));
+        return redirect()->route('loans.show', $loan)->with('success', __('Loan :no updated successfully.', ['no' => $loan->account_no]));
     }
 
     public function destroy(Loan $loan)
@@ -542,6 +540,6 @@ class LoanController extends Controller
 
         AuditLog::record('loan.written_off', $loan, $before, $loan->toArray());
 
-        return redirect()->route('loans.show', $loan)->with('success', __('Loan :no written off.', ['no' => $loan->loan_no]));
+        return redirect()->route('loans.show', $loan)->with('success', __('Loan :no written off.', ['no' => $loan->account_no]));
     }
 }

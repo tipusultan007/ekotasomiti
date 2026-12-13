@@ -55,7 +55,6 @@ class MonthlyLoanFundCollectionTest extends TestCase
         ]);
 
         $this->member = Member::create([
-            'member_no' => 'MB-FUND-01',
             'name' => 'Monthly Loan Member',
             'mobile' => '01711112222',
             'area_id' => $this->area->id,

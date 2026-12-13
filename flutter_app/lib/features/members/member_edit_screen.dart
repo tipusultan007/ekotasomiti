@@ -318,7 +318,7 @@ class _MemberEditScreenState extends ConsumerState<MemberEditScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          context.l10n.memberNoMemberno(widget.member.memberNo),
+                          context.l10n.memberNoMemberno(widget.member.accountNumbers),
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 13,

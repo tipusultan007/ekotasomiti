@@ -479,10 +479,10 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
       if (_searchQuery.isNotEmpty) {
         final query = _searchQuery.toLowerCase();
         final name = (row['member_name'] ?? '').toString().toLowerCase();
-        final loanNo = (row['loan_no'] ?? '').toString().toLowerCase();
+        final accountNo = (row['account_no'] ?? '').toString().toLowerCase();
         final phone = (row['phone'] ?? row['mobile'] ?? '').toString().toLowerCase();
-        final memberNo = (row['member_no'] ?? '').toString().toLowerCase();
-        return name.contains(query) || loanNo.contains(query) || phone.contains(query) || memberNo.contains(query);
+        final accountNumbers = (row['account_numbers'] ?? '').toString().toLowerCase();
+        return name.contains(query) || accountNo.contains(query) || phone.contains(query) || accountNumbers.contains(query);
       }
 
       return true;
@@ -733,7 +733,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
     final totalDue = (row['total_due'] ?? (dueToday + overdue - collected)).toDouble();
     final outstanding = (row['outstanding'] ?? 0).toDouble();
     final memberName = row['member_name'] ?? (context.l10n.member);
-    final loanNo = (row['loan_no'] ?? '').toString();
+    final accountNo = (row['account_no'] ?? '').toString();
     final phone = (row['phone'] ?? row['mobile'] ?? '').toString();
 
     final isFullyPaid = status == 'paid' || (totalDue <= 0 && (dueToday > 0 || overdue > 0 || collected > 0));
@@ -807,7 +807,7 @@ class _LoanCollectionScreenState extends ConsumerState<LoanCollectionScreen> {
                     Row(
                       children: [
                         Text(
-                          loanNo,
+                          accountNo,
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,

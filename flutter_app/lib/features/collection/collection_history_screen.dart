@@ -451,7 +451,7 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
     final amount = (txn['amount'] as num?)?.toDouble() ?? 0;
     final dateStr = txn['date']?.toString() ?? '';
     final memberName = txn['member_name']?.toString() ?? (context.l10n.member);
-    final memberNo = txn['member_no']?.toString() ?? '';
+    final accountNumbers = txn['account_numbers']?.toString() ?? '';
     final txnNo = txn['txn_no']?.toString() ?? '';
     final programOrProduct = (isSavings ? txn['program'] : txn['product'])?.toString() ?? '';
     final method = txn['payment_method']?.toString() ?? 'cash';
@@ -516,7 +516,7 @@ class _CollectionHistoryScreenState extends ConsumerState<CollectionHistoryScree
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      '${memberNo.isNotEmpty ? '$memberNo • ' : ''}$programOrProduct',
+                      '${accountNumbers.isNotEmpty ? '$accountNumbers • ' : ''}$programOrProduct',
                       style: TextStyle(fontSize: 11, color: context.palette.slate500, fontWeight: FontWeight.w500),
                     ),
                     Text(

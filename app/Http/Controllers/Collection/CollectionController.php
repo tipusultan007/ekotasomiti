@@ -95,16 +95,15 @@ class CollectionController extends Controller
 
         if ($request->filled('member')) {
             $term = trim($request->input('member'));
-            $query->whereHas('member', function ($q) use ($term) {
-                $q->where('name', 'like', "%{$term}%")
-                    ->orWhere('member_no', 'like', "%{$term}%")
-                    ->orWhere('mobile', 'like', "%{$term}%");
+            $query->where(function ($w) use ($term) {
+                $w->whereHas('member', fn ($q) => $q->where('name', 'like', "%{$term}%")->orWhere('mobile', 'like', "%{$term}%"))
+                    ->orWhereHas('account', fn ($q) => $q->whereAccountNo($term));
             });
         }
 
         if ($request->filled('account_no')) {
             $accNo = trim($request->input('account_no'));
-            $query->whereHas('account', fn ($q) => $q->where('account_no', 'like', "%{$accNo}%"));
+            $query->whereHas('account', fn ($q) => $q->whereAccountNo($accNo));
         }
 
         if ($request->filled('field_officer_id')) {
@@ -144,7 +143,7 @@ class CollectionController extends Controller
             ->where('status', 'active')
             ->when($frequency !== 'all', fn ($q) => $q->whereHas('program', fn ($pq) => $pq->where('frequency', $frequency)))
             ->when(auth()->user()->isFieldOfficer(), fn ($q) => $q->whereIn('area_id', auth()->user()->officerAreaIds()))
-            ->orderBy('account_no')
+            ->orderByAccountNo()
             ->get();
 
         return view('collection.savings-list', compact(
@@ -455,16 +454,15 @@ class CollectionController extends Controller
 
         if ($request->filled('member')) {
             $term = trim($request->input('member'));
-            $query->whereHas('member', function ($q) use ($term) {
-                $q->where('name', 'like', "%{$term}%")
-                    ->orWhere('member_no', 'like', "%{$term}%")
-                    ->orWhere('mobile', 'like', "%{$term}%");
+            $query->where(function ($w) use ($term) {
+                $w->whereHas('member', fn ($q) => $q->where('name', 'like', "%{$term}%")->orWhere('mobile', 'like', "%{$term}%"))
+                    ->orWhereHas('loan', fn ($q) => $q->whereAccountNo($term));
             });
         }
 
         if ($request->filled('loan_no')) {
             $loanNo = trim($request->input('loan_no'));
-            $query->whereHas('loan', fn ($q) => $q->where('loan_no', 'like', "%{$loanNo}%"));
+            $query->whereHas('loan', fn ($q) => $q->whereAccountNo($loanNo));
         }
 
         if ($request->filled('field_officer_id')) {
@@ -505,7 +503,7 @@ class CollectionController extends Controller
             ->whereIn('status', ['disbursed', 'active', 'overdue'])
             ->when($frequency !== 'all', fn ($q) => $q->where('frequency', $frequency))
             ->when(auth()->user()->isFieldOfficer(), fn ($q) => $q->whereIn('area_id', auth()->user()->officerAreaIds()))
-            ->orderBy('loan_no')
+            ->orderByAccountNo()
             ->get();
 
         return view('collection.loans-list', compact(
@@ -582,7 +580,7 @@ class CollectionController extends Controller
             $lock->release();
             return redirect()->back()->with('warning', __('Repayment of :amount for loan :loan was already recorded just now. Duplicate submission prevented.', [
                 'amount' => '৳' . number_format($data['amount'], 2),
-                'loan' => $loan->loan_no,
+                'loan' => $loan->account_no,
             ]));
         }
 
@@ -620,7 +618,7 @@ class CollectionController extends Controller
         AuditLog::record('loan_collection.created', $txn, [], $txn->toArray());
 
         $redirect = $request->filled('redirect_to') ? redirect($request->input('redirect_to')) : redirect()->back();
-        return $redirect->with('success', __('Installment collected for :loan. Receipt: :txn', ['loan' => $loan->loan_no, 'txn' => $txn->txn_no]));
+        return $redirect->with('success', __('Installment collected for :loan. Receipt: :txn', ['loan' => $loan->account_no, 'txn' => $txn->txn_no]));
     }
 
     public function loanTransactionUpdate(Request $request, LoanTransaction $transaction)
@@ -720,7 +718,7 @@ class CollectionController extends Controller
             ->whereHas('program', fn ($q) => $q->where('frequency', $frequency))
             ->when(auth()->user()->isFieldOfficer(), fn ($q) => $q->whereIn('area_id', auth()->user()->officerAreaIds()))
             ->when($areaId, fn ($q) => $q->where('area_id', $areaId))
-            ->orderBy('account_no')
+            ->orderByAccountNo()
             ->get();
     }
 
@@ -747,7 +745,7 @@ class CollectionController extends Controller
             })
             ->when(auth()->user()->isFieldOfficer(), fn ($q) => $q->whereIn('area_id', auth()->user()->officerAreaIds()))
             ->when($areaId, fn ($q) => $q->where('area_id', $areaId))
-            ->orderBy('loan_no')
+            ->orderByAccountNo()
             ->get();
     }
 

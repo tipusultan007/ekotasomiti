@@ -263,7 +263,7 @@
                         <tbody>
                             @foreach ($overdueLoans as $loan)
                                 <tr>
-                                    <td><a href="{{ route('loans.show', $loan) }}" class="fw-semibold text-decoration-none">{{ $loan->loan_no }}</a></td>
+                                    <td><a href="{{ route('loans.show', $loan) }}" class="fw-semibold text-decoration-none">{{ $loan->account_no }}</a></td>
                                     <td>{{ $loan->member->name }}</td>
                                     <td>{{ optional($loan->schedules->firstWhere('status', 'overdue'))->due_date?->format('d-m-Y') ?: '—' }}</td>
                                     <td class="amount text-danger fw-semibold">৳{{ number_format($loan->outstanding, 2) }}</td>

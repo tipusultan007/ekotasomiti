@@ -37,7 +37,7 @@ class ClosedAccountModalTest extends TestCase
         }
 
         $this->post('/members', [
-            'member_no' => 'M-0001', 'name' => 'Test Member', 'mobile' => '01811111111',
+            'name' => 'Test Member', 'mobile' => '01811111111',
             'nid' => '1234567890', 'area_id' => $area->id, 'field_officer_id' => $officer->id,
             'membership_date' => now()->toDateString(), 'gender' => 'male', 'occupation' => 'Service',
             'address' => 'Dhaka', 'status' => 'active', 'nominees' => [],

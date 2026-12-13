@@ -10,9 +10,11 @@ use App\Models\SavingsAccount;
 use App\Models\SavingsProgram;
 use App\Models\SavingsTransaction;
 use App\Services\AccountNumberService;
+use App\Services\AccountService;
 use App\Services\SavingsTransactionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class SavingsController extends Controller
 {
@@ -29,7 +31,7 @@ class SavingsController extends Controller
     public function accounts(Request $request): JsonResponse
     {
         $query = SavingsAccount::with([
-            'member:id,member_no,name,mobile',
+            'member:id,name,mobile',
             'program:id,name,code,frequency',
             'area:id,code,name',
         ])
@@ -46,7 +48,7 @@ class SavingsController extends Controller
         if ($request->filled('search')) {
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
-                $q->where('account_no', 'like', "%{$search}%")
+                $q->whereAccountNo($search)
                     ->orWhereHas('member', fn ($mq) => $mq->where('name', 'like', "%{$search}%"));
             });
         }
@@ -55,7 +57,7 @@ class SavingsController extends Controller
             $query->where('area_id', $request->input('area_id'));
         }
 
-        $accounts = $query->orderBy('account_no')
+        $accounts = $query->orderByAccountNo()
             ->paginate($request->input('per_page', 20));
 
         return response()->json($accounts);
@@ -85,7 +87,7 @@ class SavingsController extends Controller
                 'id' => $member->id,
                 'name' => $member->name,
                 'name_bn' => $member->name_bn,
-                'member_no' => $member->member_no,
+                'account_numbers' => $member->account_numbers,
                 'mobile' => $member->mobile,
                 'nid' => $member->nid,
                 'photo_url' => $member->photo_url,
@@ -114,6 +116,7 @@ class SavingsController extends Controller
 
         $validated = $request->validate([
             'member_id' => 'required|exists:members,id',
+            'account_id' => 'nullable|integer',
             'savings_program_id' => 'required|exists:savings_programs,id',
             'opening_date' => 'required|date',
             'opening_balance' => 'nullable|numeric|min:0',
@@ -129,15 +132,19 @@ class SavingsController extends Controller
         }
 
         $program = SavingsProgram::findOrFail($validated['savings_program_id']);
-        $area = Area::find($member->area_id);
-        $accountNo = app(AccountNumberService::class)->nextAccountNumber($program->prefix, $area?->code);
 
-        $account = SavingsAccount::create([
+        // Empty account_id = open a new account (passbook) in the member's area.
+        $account = DB::transaction(function () use ($member, $program, $validated, $officer) {
+            $accounts = app(AccountService::class);
+            $memberAccount = $accounts->resolve($member, $validated['account_id'] ?? null);
+            $accounts->assertCanAddSavings($memberAccount, $program->id);
+
+            return SavingsAccount::create([
+            'account_id' => $memberAccount->id,
             'member_id' => $member->id,
             'savings_program_id' => $program->id,
-            'area_id' => $member->area_id,
+            'area_id' => $memberAccount->area_id,
             'field_officer_id' => $officer->id,
-            'account_no' => $accountNo,
             'opening_date' => $validated['opening_date'],
             'opening_balance' => $validated['opening_balance'] ?? 0,
             'min_deposit' => $validated['min_deposit'] ?? $program->min_deposit,
@@ -145,7 +152,8 @@ class SavingsController extends Controller
             'status' => $validated['status'] ?? 'active',
             'current_balance' => 0,
             'created_by' => $officer->id,
-        ]);
+            ]);
+        });
 
         if ((float) $account->opening_balance > 0) {
             app(SavingsTransactionService::class)->accountOpening($account, [
@@ -161,15 +169,15 @@ class SavingsController extends Controller
 
         return response()->json([
             'message' => __('Savings account :no opened successfully.', ['no' => $account->account_no]),
-            'account' => $account->fresh(['member:id,member_no,name', 'program:id,name,code,frequency', 'area:id,code,name']),
+            'account' => $account->fresh(['member:id,name', 'program:id,name,code,frequency', 'area:id,code,name']),
         ], 201);
     }
 
     public function transactions(Request $request): JsonResponse
     {
         $query = SavingsTransaction::with([
-            'account:id,account_no',
-            'member:id,member_no,name',
+            'account:id,account_id',
+            'member:id,name',
             'program:id,name,code',
             'fieldOfficer:id,name',
         ])
@@ -206,7 +214,7 @@ class SavingsController extends Controller
         }
 
         $account->load([
-            'member:id,member_no,name,name_bn,mobile,nid,address,status',
+            'member:id,name,name_bn,mobile,nid,address,status',
             'program:id,name,code,frequency,min_deposit,expected_deposit',
             'area:id,code,name',
             'fieldOfficer:id,name',

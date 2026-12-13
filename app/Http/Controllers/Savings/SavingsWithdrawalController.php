@@ -67,7 +67,7 @@ class SavingsWithdrawalController extends Controller
             $accounts->whereIn('area_id', auth()->user()->officerAreaIds());
         }
 
-        $accounts = $accounts->orderBy('account_no')->get();
+        $accounts = $accounts->orderByAccountNo()->get();
 
         return view('savings.withdrawals.create', [
             'accounts' => $accounts,

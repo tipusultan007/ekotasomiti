@@ -327,7 +327,7 @@ class DashboardController extends Controller
                 $txn->txn_type = ucfirst($txn->type);
                 $txn->txn_amount = $txn->amount;
                 $txn->txn_date_val = $txn->txn_date;
-                $txn->related = $txn->member?->name . ' / ' . $txn->loan?->loan_no;
+                $txn->related = $txn->member?->name . ' / ' . $txn->loan?->account_no;
 
                 return $txn;
             });

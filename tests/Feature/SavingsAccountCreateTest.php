@@ -30,7 +30,6 @@ class SavingsAccountCreateTest extends TestCase
         $this->program = SavingsProgram::first();
 
         $this->member = Member::create([
-            'member_no' => 'M-TEST-01',
             'name' => 'Savings Test Member',
             'membership_date' => now()->toDateString(),
             'gender' => 'male',
@@ -70,7 +69,6 @@ class SavingsAccountCreateTest extends TestCase
     public function test_savings_account_update_preserves_status_if_omitted(): void
     {
         $account = SavingsAccount::create([
-            'account_no' => 'SAV-999',
             'member_id' => $this->member->id,
             'savings_program_id' => $this->program->id,
             'area_id' => $this->area->id,

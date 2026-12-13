@@ -192,7 +192,7 @@
                     <label class="form-label text-muted small fw-semibold mb-1">{{ __('Search') }}</label>
                     <div class="input-group input-group-sm">
                         <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
-                        <input type="text" name="search" class="form-control border-start-0" placeholder="{{ __('A/C, Name, Mobile, Member No...') }}" value="{{ request('search') }}">
+                        <input type="text" name="search" class="form-control border-start-0" placeholder="{{ __('A/C, Name, Mobile...') }}" value="{{ request('search') }}">
                     </div>
                 </div>
                 <div class="col-6 col-md-4 col-lg-2">
@@ -309,9 +309,8 @@
                                         </div>
                                         @if ($mem)
                                             <div class="text-muted small" style="font-size: 0.75rem;">
-                                                <span><i class="bi bi-person-vcard me-1"></i>{{ $mem->member_no }}</span>
                                                 @if ($mem->mobile)
-                                                    <span class="ms-2"><i class="bi bi-telephone me-1"></i>{{ $mem->mobile }}</span>
+                                                    <span><i class="bi bi-telephone me-1"></i>{{ $mem->mobile }}</span>
                                                 @endif
                                             </div>
                                         @endif

@@ -40,7 +40,7 @@ class ReportController extends Controller
     {
         $areaScope = auth()->user()->isFieldOfficer() ? auth()->user()->officerAreaIds() : null;
 
-        $query = Member::with(['area', 'fieldOfficer'])
+        $query = Member::with(['area', 'fieldOfficer', 'accounts'])
             ->withCount('savingsAccounts')
             ->withSum('savingsAccounts as total_savings', 'current_balance');
 
@@ -63,14 +63,14 @@ class ReportController extends Controller
 
         if ($request->input('export') === 'csv') {
             return $this->streamCsv(
-                [__('Member No'), __('Name'), __('Mobile'), __('NID'), __('Area'), __('Officer'), __('Membership Date'), __('Status'), __('Savings Balance')],
-                $query->orderBy('member_no')->lazy(500),
-                fn ($m) => [$m->member_no, $m->name, $m->mobile, $m->nid, $m->area?->name, $m->fieldOfficer?->name, $m->membership_date?->format('d-m-Y'), $m->status, $m->total_savings],
+                [__('Account No'), __('Name'), __('Mobile'), __('NID'), __('Area'), __('Officer'), __('Membership Date'), __('Status'), __('Savings Balance')],
+                $query->orderBy('name')->lazy(500),
+                fn ($m) => [$m->account_numbers, $m->name, $m->mobile, $m->nid, $m->area?->name, $m->fieldOfficer?->name, $m->membership_date?->format('d-m-Y'), $m->status, $m->total_savings],
                 'members-report'
             );
         }
 
-        $members = $query->orderBy('member_no')->paginate(50)->withQueryString();
+        $members = $query->orderBy('name')->paginate(50)->withQueryString();
         $areas = $areaScope ? Area::whereIn('id', $areaScope)->orderBy('name')->get() : Area::orderBy('name')->get();
 
         return view('reports.members', compact('members', 'areas'));
@@ -302,12 +302,12 @@ class ReportController extends Controller
         if ($request->input('export') === 'csv') {
             $exportQuery = (clone $disbursedQuery)->exists()
                 ? $disbursedQuery->orderByDesc('disbursement_date')
-                : $activeLoansQuery->orderBy('loan_no');
+                : $activeLoansQuery->orderByAccountNo();
 
             return $this->streamCsv(
-                [__('Loan No'), __('Member'), __('Product'), __('Principal'), __('Interest Rate'), __('Term'), __('Installment'), __('Total Payable'), __('Repaid Principal'), __('Outstanding'), __('Status'), __('Disbursement')],
+                [__('Account No'), __('Member'), __('Product'), __('Principal'), __('Interest Rate'), __('Term'), __('Installment'), __('Total Payable'), __('Repaid Principal'), __('Outstanding'), __('Status'), __('Disbursement')],
                 $exportQuery->lazy(500),
-                fn ($l) => [$l->loan_no, $l->member?->name, $l->product?->name, $l->principal_amount, $l->interest_rate, $l->term, $l->installment_amount, $l->total_payable, $l->repaid_principal ?? 0, $l->outstanding, $l->status, $l->disbursement_date?->format('d-m-Y')],
+                fn ($l) => [$l->account_no, $l->member?->name, $l->product?->name, $l->principal_amount, $l->interest_rate, $l->term, $l->installment_amount, $l->total_payable, $l->repaid_principal ?? 0, $l->outstanding, $l->status, $l->disbursement_date?->format('d-m-Y')],
                 'loans-report'
             );
         }
@@ -727,9 +727,9 @@ class ReportController extends Controller
                 ->when($areaId, fn ($q) => $q->where('area_id', $areaId))
                 ->when($areaScope, fn ($q) => $q->whereIn('area_id', $areaScope))
                 ->when($officerId, fn ($q) => $q->where('field_officer_id', $officerId))
-                ->orderBy('loan_no')
+                ->orderByAccountNo()
                 ->get();
-            $accountNo = fn ($a) => $a->loan_no;
+            $accountNo = fn ($a) => $a->account_no;
         } else {
             $txnModel = SavingsTransaction::class;
             $idCol = 'savings_account_id';
@@ -740,7 +740,7 @@ class ReportController extends Controller
                 ->when($areaId, fn ($q) => $q->where('area_id', $areaId))
                 ->when($areaScope, fn ($q) => $q->whereIn('area_id', $areaScope))
                 ->when($officerId, fn ($q) => $q->where('field_officer_id', $officerId))
-                ->orderBy('account_no')
+                ->orderByAccountNo()
                 ->get();
             $accountNo = fn ($a) => $a->account_no;
         }
@@ -772,7 +772,6 @@ class ReportController extends Controller
             }
 
             return (object) [
-                'member_no' => $acc->member?->member_no,
                 'member_name' => $acc->member?->name,
                 'member_phone' => $acc->member?->mobile,
                 'account_no' => $accountNo($acc),

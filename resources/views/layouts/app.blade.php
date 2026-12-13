@@ -600,7 +600,7 @@
                         '<div class="flex-grow-1 min-w-0">' +
                             '<div class="d-flex align-items-center justify-content-between gap-1">' +
                                 '<span class="fw-bold text-dark text-truncate">' + escapeHtml(m.name) + '</span>' +
-                                '<span class="badge bg-secondary-subtle text-secondary font-monospace" style="font-size: 0.72rem;">' + escapeHtml(m.member_no) + '</span>' +
+                                '<span class="badge bg-secondary-subtle text-secondary font-monospace" style="font-size: 0.72rem;">' + escapeHtml(m.account_numbers || '—') + '</span>' +
                             '</div>' +
                             nameBnHtml +
                             '<div class="d-flex flex-wrap gap-1 mt-1 align-items-center" style="font-size: 0.72rem;">' +

@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\FieldOfficerController;
 use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Member\AccountController;
 use App\Http\Controllers\Member\MemberController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\Savings\SavingsProgramController;
@@ -96,6 +97,9 @@ Route::middleware('auth')->group(function () {
     Route::post('settings/permissions', [PermissionController::class, 'update'])->name('permissions.update');
 
     Route::get('members/search', [MemberController::class, 'quickSearch'])->name('members.search');
+    Route::get('members/{member}/accounts', [AccountController::class, 'forMember'])->name('members.accounts');
+    Route::get('accounts/{account}', [AccountController::class, 'show'])->name('accounts.show');
+    Route::post('accounts/{account}/close', [AccountController::class, 'close'])->middleware('idempotent')->name('accounts.close');
     Route::resource('members', MemberController::class);
     Route::get('onboarding', [OnboardingController::class, 'create'])->name('onboarding.create');
     Route::post('onboarding', [OnboardingController::class, 'store'])->name('onboarding.store');

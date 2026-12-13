@@ -16,6 +16,7 @@ import '../loans/loan_detail_screen.dart';
 import 'loan_application_provider.dart';
 import 'widgets/loan_form_widgets.dart';
 import '../../l10n/l10n.dart';
+import '../../shared/widgets/account_picker.dart';
 import '../../core/theme/app_palette.dart';
 
 export 'loan_application_provider.dart'
@@ -46,8 +47,10 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
   Timer? _debounce;
 
   int? _selectedMemberId;
+  /// Account (passbook) for the loan; null = a new account. One active loan per account.
+  int? _accountId;
   String _selectedMemberName = '';
-  String _selectedMemberNo = '';
+  String _selectedAccountNumbers = '';
   String? _selectedMemberPhone;
   String? _selectedMemberPhoto;
 
@@ -87,7 +90,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
       if (m != null && mounted) {
         setState(() {
           _selectedMemberName = m['name'] ?? '';
-          _selectedMemberNo = m['member_no'] ?? '';
+          _selectedAccountNumbers = m['account_numbers'] ?? '';
           _selectedMemberPhone = m['mobile'];
           _selectedMemberPhoto = m['photo_url'] ?? m['photo_path'];
         });
@@ -372,6 +375,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
       final formData = FormData();
       formData.fields.addAll([
         MapEntry('member_id', _selectedMemberId.toString()),
+        if (_accountId != null) MapEntry('account_id', _accountId.toString()),
         MapEntry('loan_product_id', _selectedProduct!.id.toString()),
         MapEntry('requested_amount', requestedAmount.toString()),
         MapEntry('requested_term', requestedTerm.toString()),
@@ -417,7 +421,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
       }
 
       final response = await ref.read(loanApplicationRepositoryProvider).submit(formData);
-      final loanNo = response.data['loan_no'] ?? '';
+      final accountNo = response.data['account_no'] ?? '';
       final appNo = response.data['application_no'] ?? '';
 
       // Invalidate loan lists
@@ -437,7 +441,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                 const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(context.l10n.loanLoannoAppnoApprovedAndDisbursed(loanNo, appNo)),
+                  child: Text(context.l10n.loanLoannoAppnoApprovedAndDisbursed(accountNo, appNo)),
                 ),
               ],
             ),
@@ -508,6 +512,17 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
             // Section 1: Member Selection
             _buildMemberSection(),
             const SizedBox(height: 16),
+
+            // Account (passbook) the loan goes into
+            if (_selectedMemberId != null) ...[
+              AccountPicker(
+                memberId: _selectedMemberId,
+                value: _accountId,
+                forLoan: true,
+                onChanged: (id) => setState(() => _accountId = id),
+              ),
+              const SizedBox(height: 16),
+            ],
 
             // Section 2: Loan Product Selection
             _buildProductSection(),
@@ -596,7 +611,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                   onPressed: () => setState(() {
                     _selectedMemberId = null;
                     _selectedMemberName = '';
-                    _selectedMemberNo = '';
+                    _selectedAccountNumbers = '';
                     _selectedMemberPhone = null;
                     _selectedMemberPhoto = null;
                   }),
@@ -638,7 +653,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          context.l10n.memberNoSelectedmembernoValue(_selectedMemberNo, _selectedMemberPhone != null ? ' • $_selectedMemberPhone' : ''),
+                          context.l10n.memberNoSelectedmembernoValue(_selectedAccountNumbers, _selectedMemberPhone != null ? ' • $_selectedMemberPhone' : ''),
                           style: TextStyle(fontSize: 11, color: context.palette.blue500),
                         ),
                       ],
@@ -713,7 +728,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                       itemBuilder: (context, index) {
                         final m = members[index];
                         final mName = m['name'] ?? context.l10n.unknown;
-                        final mNo = m['member_no'] ?? '';
+                        final mNo = m['account_numbers'] ?? '';
                         final mPhone = m['mobile'] ?? '';
 
                         return ListTile(
@@ -726,7 +741,7 @@ class _LoanApplicationScreenState extends ConsumerState<LoanApplicationScreen> {
                             setState(() {
                               _selectedMemberId = m['id'];
                               _selectedMemberName = mName;
-                              _selectedMemberNo = mNo;
+                              _selectedAccountNumbers = mNo;
                               _selectedMemberPhone = mPhone.isNotEmpty ? mPhone : null;
                               _selectedMemberPhoto = m['photo_url'] ?? m['photo_path'];
                             });

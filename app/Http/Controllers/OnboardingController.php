@@ -10,6 +10,7 @@ use App\Models\Member;
 use App\Models\SavingsAccount;
 use App\Models\SavingsProgram;
 use App\Services\AccountNumberService;
+use App\Services\AccountService;
 use App\Services\LoanDisbursementService;
 use App\Services\LoanScheduleService;
 use App\Services\SavingsTransactionService;
@@ -57,6 +58,7 @@ class OnboardingController extends Controller
             'member.nid' => 'nullable|string|max:30',
             'member.address' => 'nullable|string',
             'member.area_id' => 'nullable|exists:areas,id',
+            'new_account_no' => 'nullable|integer|min:1',
             'member.field_officer_id' => 'nullable|exists:users,id',
             'member.occupation' => 'nullable|string|max:255',
             'member.status' => 'required|in:active,inactive,suspended,closed',
@@ -127,7 +129,6 @@ class OnboardingController extends Controller
                 $memberData = $data['member'];
                 unset($memberData['photo']);
 
-                $memberData['member_no'] = app(AccountNumberService::class)->nextMemberNumber();
                 $memberData['created_by'] = auth()->id();
                 $memberData['field_officer_id'] = $resolveOfficerId($memberData['area_id'] ?? null);
 
@@ -145,14 +146,19 @@ class OnboardingController extends Controller
 
                 AuditLog::record('member.created', $member, [], $member->toArray());
 
-                // 2. Savings account (inherits area and officer from member)
+                // 2. The member's first account (passbook) in their area; savings and loan both go in it
+                $memberAccount = app(AccountService::class)->open(
+                    $member,
+                    $member->area_id,
+                    isset($data['new_account_no']) ? (int) $data['new_account_no'] : null
+                );
+
+                // 3. Savings account (inherits area and officer from member)
                 $savings = $data['savings'];
                 $savingsAreaId = $member->area_id;
                 $savingsOfficerId = $member->field_officer_id;
-                $program = SavingsProgram::findOrFail($savings['savings_program_id']);
-                $areaCode = $savingsAreaId ? (Area::find($savingsAreaId)?->code) : null;
-
                 $account = SavingsAccount::create([
+                    'account_id' => $memberAccount->id,
                     'member_id' => $member->id,
                     'savings_program_id' => $savings['savings_program_id'],
                     'area_id' => $savingsAreaId,
@@ -161,9 +167,7 @@ class OnboardingController extends Controller
                     'opening_balance' => $savings['opening_balance'] ?? 0,
                     'min_deposit' => $savings['min_deposit'] ?? null,
                     'expected_deposit' => $savings['expected_deposit'] ?? null,
-                    'status' => $savings['status'],
                     'status' => $savings['status'] ?? 'active',
-                    'account_no' => app(AccountNumberService::class)->nextAccountNumber($program->prefix, $areaCode),
                     'current_balance' => 0,
                     'created_by' => auth()->id(),
                 ]);
@@ -180,7 +184,7 @@ class OnboardingController extends Controller
 
                 AuditLog::record('savings_account.created', $account, [], $account->toArray());
 
-                // 3. Optional loan (inherits area and officer from member)
+                // 4. Optional loan (same account, area and officer as the savings)
                 $loanNo = null;
                 if ($request->boolean('loan.create_loan')) {
                     $loan = $data['loan'];
@@ -200,6 +204,7 @@ class OnboardingController extends Controller
                         : $calcInstallment;
 
                     $application = LoanApplication::create([
+                        'account_id' => $memberAccount->id,
                         'member_id' => $member->id,
                         'loan_product_id' => $loan['loan_product_id'],
                         'requested_amount' => $loan['requested_amount'],
@@ -239,18 +244,18 @@ class OnboardingController extends Controller
                     ]);
 
                     AuditLog::record('loan.disbursed', $disbursedLoan, [], $disbursedLoan->toArray());
-                    $loanNo = $disbursedLoan->loan_no;
+                    $loanNo = $disbursedLoan->account_no;
                 }
 
-                return ['member' => $member, 'loanNo' => $loanNo];
+                return ['member' => $member, 'accountNo' => $memberAccount->display_no, 'loanNo' => $loanNo];
             });
         } catch (\RuntimeException $e) {
             return back()->with('error', $e->getMessage())->withInput();
         }
 
-        $message = __('Member :no and savings account created successfully.', ['no' => $result['member']->member_no]);
+        $message = __('Member and savings account created successfully. Account no: :no.', ['no' => $result['accountNo']]);
         if ($result['loanNo']) {
-            $message .= ' ' . __('Loan :no disbursed successfully.', ['no' => $result['loanNo']]);
+            $message .= ' ' . __('Loan disbursed in the same account.');
         }
 
         return redirect()->route('members.show', $result['member'])->with('success', $message);

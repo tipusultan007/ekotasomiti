@@ -184,7 +184,7 @@ class MemberDetailScreen extends ConsumerWidget {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            m.memberNo,
+                            m.accountNumbers,
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 11,
@@ -773,7 +773,7 @@ class MemberDetailScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                l.loanNo,
+                                l.accountNo,
                                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: context.palette.teal700),
                               ),
                               Text(

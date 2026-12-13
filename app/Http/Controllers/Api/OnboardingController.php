@@ -11,6 +11,7 @@ use App\Models\Member;
 use App\Models\SavingsAccount;
 use App\Models\SavingsProgram;
 use App\Services\AccountNumberService;
+use App\Services\AccountService;
 use App\Services\LoanDisbursementService;
 use App\Services\LoanScheduleService;
 use App\Services\SavingsTransactionService;
@@ -99,7 +100,6 @@ class OnboardingController extends Controller
                 $memberData = $data['member'];
                 unset($memberData['photo']);
 
-                $memberData['member_no'] = app(AccountNumberService::class)->nextMemberNumber();
                 $memberData['created_by'] = $officer->id;
                 $memberData['field_officer_id'] = $officer->id;
                 $memberData['status'] = $memberData['status'] ?? 'active';
@@ -120,13 +120,15 @@ class OnboardingController extends Controller
 
                 AuditLog::record('member.created', $member, [], $member->toArray());
 
-                // 2. Savings Account Creation
+                // 2. The member's first account (passbook); savings and loan both go in it
+                $memberAccount = app(AccountService::class)->open($member, $member->area_id);
+
+                // 3. Savings Account Creation
                 $savings = $data['savings'];
                 $program = SavingsProgram::findOrFail($savings['savings_program_id']);
-                $area = Area::find($member->area_id);
-                $accountNo = app(AccountNumberService::class)->nextAccountNumber($program->prefix, $area?->code);
 
                 $account = SavingsAccount::create([
+                    'account_id' => $memberAccount->id,
                     'member_id' => $member->id,
                     'savings_program_id' => $savings['savings_program_id'],
                     'area_id' => $member->area_id,
@@ -136,7 +138,6 @@ class OnboardingController extends Controller
                     'min_deposit' => $savings['min_deposit'] ?? $program->min_deposit,
                     'expected_deposit' => $savings['expected_deposit'] ?? $program->expected_deposit,
                     'status' => $savings['status'] ?? 'active',
-                    'account_no' => $accountNo,
                     'current_balance' => 0,
                     'created_by' => $officer->id,
                 ]);
@@ -153,7 +154,7 @@ class OnboardingController extends Controller
 
                 AuditLog::record('savings_account.created', $account, [], $account->toArray());
 
-                // 3. Optional Loan Creation
+                // 4. Optional Loan Creation (same account)
                 $loanRecord = null;
                 if ($request->boolean('loan.create_loan')) {
                     $loan = $data['loan'];
@@ -180,6 +181,7 @@ class OnboardingController extends Controller
                     }
 
                     $application = LoanApplication::create([
+                        'account_id' => $memberAccount->id,
                         'member_id' => $member->id,
                         'loan_product_id' => $loan['loan_product_id'],
                         'requested_amount' => $loan['requested_amount'],
@@ -229,10 +231,15 @@ class OnboardingController extends Controller
 
                 return [
                     'member' => $member->load(['area:id,code,name', 'nominees']),
+                    'account' => [
+                        'id' => $memberAccount->id,
+                        'account_no' => $memberAccount->display_no,
+                    ],
                     'savings_account' => $account->load('program:id,name,code,frequency'),
                     'loan' => $loanRecord ? [
                         'id' => $loanRecord->id,
                         'loan_no' => $loanRecord->loan_no,
+                        'account_no' => $loanRecord->account_no,
                         'principal_amount' => $loanRecord->principal_amount,
                         'installment_amount' => $loanRecord->installment_amount,
                     ] : null,

@@ -124,7 +124,6 @@ class MemberNomineeTest extends TestCase
     public function test_nominee_can_be_added_later_from_member_profile(): void
     {
         $member = Member::create([
-            'member_no' => 'M-99901',
             'name' => 'Member Add Later',
             'membership_date' => now()->toDateString(),
             'gender' => 'male',
@@ -155,7 +154,6 @@ class MemberNomineeTest extends TestCase
     public function test_nominee_can_be_deleted_later(): void
     {
         $member = Member::create([
-            'member_no' => 'M-99902',
             'name' => 'Member Delete Nominee',
             'membership_date' => now()->toDateString(),
             'gender' => 'female',
@@ -182,7 +180,6 @@ class MemberNomineeTest extends TestCase
     public function test_member_edit_can_add_nominee_later(): void
     {
         $member = Member::create([
-            'member_no' => 'M-99903',
             'name' => 'Member Edit Nominee',
             'membership_date' => now()->toDateString(),
             'gender' => 'male',
