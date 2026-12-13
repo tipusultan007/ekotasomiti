@@ -186,7 +186,6 @@
                 <thead class="table-light">
                     <tr>
                         <th class="ps-3" style="width: 45px;">#</th>
-                        <th>{{ __('Txn No') }}</th>
                         <th>{{ __('Date') }}</th>
                         <th>{{ __('Member') }}</th>
                         <th>{{ __('Account & Program') }}</th>
@@ -194,7 +193,6 @@
                         <th>{{ __('Officer') }}</th>
                         <th class="text-end">{{ __('Amount Collected') }}</th>
                         <th>{{ __('Method') }}</th>
-                        <th>{{ __('Notes') }}</th>
                         <th class="text-end pe-3">{{ __('Actions') }}</th>
                     </tr>
                 </thead>
@@ -210,13 +208,7 @@
                         <tr>
                             <td class="ps-3 text-muted small">{{ $transactions->firstItem() + $index }}</td>
                             <td>
-                                <a href="{{ route('savings.receipts.show', ['type' => 'savings', 'id' => $txn->id]) }}" 
-                                   class="badge bg-light text-primary border font-monospace text-decoration-none fw-semibold">
-                                    {{ $txn->txn_no }}
-                                </a>
-                            </td>
-                            <td>
-                                <div class="fw-semibold text-dark">{{ $txn->txn_date->format('d-m-Y') }}</div>
+                                <div class="fw-semibold text-dark">{{ $txn->txn_date->format('d M Y') }}</div>
                                 <div class="text-muted small" style="font-size: 0.75rem;">{{ $txn->created_at->format('h:i A') }}</div>
                             </td>
                             <td>
@@ -235,9 +227,8 @@
                             <td>
                                 @if ($acc)
                                     <div class="fw-semibold text-primary font-monospace">{{ $acc->account_no }}</div>
-                                    <div class="text-muted small d-flex align-items-center gap-1" style="font-size: 0.75rem;">
-                                        <span>{{ $acc->program?->name }}</span>
-                                        <span class="badge bg-light text-secondary border px-1.5 py-0.5" style="font-size: 0.68rem;">{{ __(ucfirst($acc->program?->frequency ?? '')) }}</span>
+                                    <div class="text-muted small" style="font-size: 0.75rem;">
+                                        {{ $acc->program?->name ?: __(ucfirst($acc->program?->frequency ?? '')) }}
                                     </div>
                                 @else
                                     <span class="text-muted">—</span>
@@ -265,11 +256,6 @@
                             <td>
                                 <span class="badge bg-success-subtle text-success text-capitalize">
                                     {{ $txn->payment_method ?? 'cash' }}
-                                </span>
-                            </td>
-                            <td>
-                                <span class="text-muted small text-truncate d-inline-block" style="max-width: 140px;" title="{{ $txn->notes }}">
-                                    {{ $txn->notes ?? '—' }}
                                 </span>
                             </td>
                             <td class="text-end pe-3">
@@ -310,7 +296,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="11" class="text-center py-5 text-muted">
+                            <td colspan="9" class="text-center py-5 text-muted">
                                 <div class="py-4">
                                     <i class="bi bi-inbox fs-1 text-muted d-block mb-2"></i>
                                     <h6 class="fw-bold text-dark mb-1">{{ __('No savings deposits found') }}</h6>

@@ -17,6 +17,16 @@ subprojects {
 }
 subprojects {
     project.evaluationDependsOn(":app")
+    plugins.withId("com.android.library") {
+        extensions.configure<com.android.build.api.dsl.LibraryExtension> {
+            lint {
+                // AGP 9.3 lint CommentDetector calls Java 21 List.removeLast() on JDK 17.
+                checkReleaseBuilds = false
+                abortOnError = false
+                disable += setOf("EasterEgg", "StopShip")
+            }
+        }
+    }
 }
 
 tasks.register<Delete>("clean") {

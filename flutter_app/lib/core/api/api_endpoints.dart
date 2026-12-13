@@ -11,8 +11,8 @@ class ApiEndpoints {
     defaultValue: 'prod',
   );
 
-  //static const String _prodHost = 'https://ekota.poddalimited.com';
-  static const String _prodHost = 'http://192.168.0.102:8002';
+  static const String _prodHost = 'https://ekota.poddalimited.com';
+  //static const String _prodHost = 'http://192.168.0.102:8002';
 
   /// API host, overridable with `--dart-define=API_HOST=...`.
   /// Non-production builds must supply API_HOST explicitly so a test build
