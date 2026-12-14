@@ -2,10 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ScopedToUserAreas;
 use Illuminate\Database\Eloquent\Model;
 
 class SavingsWithdrawal extends Model
 {
+    use ScopedToUserAreas;
+
+    /** How this model links to an area (see ScopedToUserAreas). */
+    protected string $areaScope = 'member';
+
     protected $fillable = [
         'request_no', 'savings_account_id', 'member_id', 'requested_amount',
         'purpose', 'requested_by', 'requested_at', 'status', 'approved_by',

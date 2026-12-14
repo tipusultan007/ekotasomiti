@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ScopedToUserAreas;
 use Illuminate\Database\Eloquent\Model;
 
 class SavingsTransaction extends Model
 {
+    use ScopedToUserAreas;
+
     protected $fillable = [
         'txn_no', 'savings_account_id', 'member_id', 'savings_program_id',
         'type', 'amount', 'txn_date', 'collection_date', 'payment_method',

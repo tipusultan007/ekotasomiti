@@ -102,6 +102,12 @@
                 </a>
             @endcanany
 
+            @canany(['manage members', 'view members'])
+                <a href="{{ route('accounts.index') }}" class="nav-link {{ request()->routeIs('accounts.index', 'accounts.show') ? 'active' : '' }}">
+                    <i class="bi bi-journal-bookmark me-2"></i>{{ __('Member Accounts') }}
+                </a>
+            @endcanany
+
             @can('manage savings accounts')
                 <a href="{{ route('savings.accounts.index') }}" class="nav-link {{ request()->routeIs('savings.accounts.*') && !request()->routeIs('collection.savings.list') ? 'active' : '' }}">
                     <i class="bi bi-wallet2 me-2"></i>{{ __('Savings Accounts') }}

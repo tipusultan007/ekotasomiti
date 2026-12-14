@@ -17,8 +17,8 @@ class SavingsAccountPolicy extends PermissionPolicy
             return false;
         }
 
-        if ($user->isFieldOfficer()) {
-            return in_array($model->area_id, $user->officerAreaIds());
+        if ($user->isAreaRestricted()) {
+            return in_array((int) $model->area_id, $user->restrictedAreaIds(), true);
         }
 
         return true;
@@ -30,8 +30,8 @@ class SavingsAccountPolicy extends PermissionPolicy
             return false;
         }
 
-        if ($user->isFieldOfficer()) {
-            return in_array($model->area_id, $user->officerAreaIds());
+        if ($user->isAreaRestricted()) {
+            return in_array((int) $model->area_id, $user->restrictedAreaIds(), true);
         }
 
         return true;
@@ -43,8 +43,8 @@ class SavingsAccountPolicy extends PermissionPolicy
             return false;
         }
 
-        if ($user->isFieldOfficer()) {
-            return in_array($model->area_id, $user->officerAreaIds());
+        if ($user->isAreaRestricted()) {
+            return in_array((int) $model->area_id, $user->restrictedAreaIds(), true);
         }
 
         return true;

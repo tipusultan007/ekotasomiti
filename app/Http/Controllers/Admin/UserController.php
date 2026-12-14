@@ -20,7 +20,7 @@ class UserController extends Controller
 
     public function index(Request $request)
     {
-        $query = User::with(['roles', 'areas'])->withCount('members');
+        $query = User::with(['roles', 'areas'])->withCount('members')->inMyAreas();
 
         if ($request->filled('role')) {
             $role = $request->input('role');
@@ -77,7 +77,7 @@ class UserController extends Controller
             $user->syncRoles($request->input('roles', []));
         }
         if ($request->has('areas')) {
-            $user->areas()->sync($request->input('areas', []));
+            $user->syncAreasFrom($request->input('areas', []), auth()->user());
         }
 
         AuditLog::record('user.created', $user, [], $user->toArray());
@@ -87,6 +87,8 @@ class UserController extends Controller
 
     public function edit(User $user)
     {
+        abort_unless($user->isVisibleTo(auth()->user()), 404);
+
         return view('users.form', [
             'user' => $user->load(['areas', 'roles', 'tokens' => fn ($q) => $q->latest('last_used_at')]),
             'roles' => Role::orderBy('name')->get(),
@@ -96,6 +98,8 @@ class UserController extends Controller
 
     public function update(Request $request, User $user)
     {
+        abort_unless($user->isVisibleTo(auth()->user()), 404);
+
         $data = $this->validateData($request, $user->id);
 
         $before = $user->only(['name', 'email', 'phone', 'is_active']);
@@ -122,7 +126,7 @@ class UserController extends Controller
             $user->syncRoles($request->input('roles', []));
         }
         if ($request->has('areas')) {
-            $user->areas()->sync($request->input('areas', []));
+            $user->syncAreasFrom($request->input('areas', []), auth()->user());
         }
 
         AuditLog::record('user.updated', $user, $before, $user->fresh()->only(['name', 'email', 'phone', 'is_active']));
@@ -132,6 +136,8 @@ class UserController extends Controller
 
     public function destroy(User $user)
     {
+        abort_unless($user->isVisibleTo(auth()->user()), 404);
+
         if ($user->id === auth()->id()) {
             return back()->with('error', __('You cannot delete your own account.'));
         }
@@ -150,6 +156,8 @@ class UserController extends Controller
     /** Revoke one mobile device token (e.g. a lost or stolen phone). */
     public function revokeToken(User $user, int $token)
     {
+        abort_unless($user->isVisibleTo(auth()->user()), 404);
+
         $record = $user->tokens()->whereKey($token)->firstOrFail();
 
         AuditLog::record('user.token_revoked', $user, ['device' => $record->name, 'token_id' => $record->id], []);
@@ -161,6 +169,8 @@ class UserController extends Controller
     /** Revoke every mobile device token for the user. */
     public function revokeAllTokens(User $user)
     {
+        abort_unless($user->isVisibleTo(auth()->user()), 404);
+
         $count = $user->tokens()->count();
         $user->tokens()->delete();
 

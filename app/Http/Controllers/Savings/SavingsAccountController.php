@@ -72,7 +72,7 @@ class SavingsAccountController extends Controller
 
         $accounts = $query->orderByDesc('id')->paginate(20)->withQueryString();
 
-        $officers = \App\Models\User::whereHas('roles', fn ($q) => $q->whereIn('name', ['field_officer', 'admin', 'super_admin', 'manager']))->orderBy('name')->get();
+        $officers = \App\Models\User::whereHas('roles', fn ($q) => $q->whereIn('name', ['field_officer', 'admin', 'super_admin', 'manager']))->inMyAreas()->orderBy('name')->get();
 
         return view('savings.accounts.index', [
             'accounts' => $accounts,

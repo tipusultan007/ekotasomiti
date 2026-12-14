@@ -27,17 +27,21 @@
                 {{-- Account Selection --}}
                 <div class="col-12">
                     <label class="form-label fw-semibold text-secondary small mb-1">
-                        {{ __('Member Account') }} <span class="text-danger">*</span>
+                        {{ __('Account No') }} <span class="text-danger">*</span>
                     </label>
                     <select name="account_id" id="savingsAccountSelect" class="form-select select2" data-placeholder="{{ __('Search & select :freq account...', ['freq' => __(ucfirst($frequency))]) }}" required>
                         <option value="">{{ __('Select account') }}</option>
-                        @foreach ($accountOptions as $account)
-                            <option value="{{ $account->id }}" 
-                                    data-balance="{{ $account->current_balance }}"
-                                    data-expected="{{ $account->expected_deposit ?? $account->min_deposit ?? 0 }}"
-                                    @selected(old('account_id', $selectedAccount?->id) == $account->id)>
-                                {{ $account->account_no }} — {{ $account->member->name }} ({{ $account->program->name }})
-                            </option>
+                        @foreach ($accountOptions->groupBy(fn ($a) => $a->area?->name ?? __('No area')) as $areaName => $group)
+                            <optgroup label="{{ $areaName }}">
+                                @foreach ($group as $account)
+                                    <option value="{{ $account->id }}"
+                                            data-balance="{{ $account->current_balance }}"
+                                            data-expected="{{ $account->expected_deposit ?? $account->min_deposit ?? 0 }}"
+                                            @selected(old('account_id', $selectedAccount?->id) == $account->id)>
+                                        {{ $account->account_no }} — {{ $account->member->name }} ({{ $account->program->name }}) · {{ $areaName }}
+                                    </option>
+                                @endforeach
+                            </optgroup>
                         @endforeach
                     </select>
                     @error('account_id')<div class="text-danger small mt-1">{{ $message }}</div>@enderror

@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ScopedToUserAreas;
 use Illuminate\Database\Eloquent\Model;
 
 class Member extends Model
 {
+    use ScopedToUserAreas;
+
     protected $fillable = [
         'membership_date', 'name', 'name_bn', 'father_husband_name',
         'mother_name', 'dob', 'gender', 'mobile', 'nid', 'address',

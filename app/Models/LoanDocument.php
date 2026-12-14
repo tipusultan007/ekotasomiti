@@ -2,10 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ScopedToUserAreas;
 use Illuminate\Database\Eloquent\Model;
 
 class LoanDocument extends Model
 {
+    use ScopedToUserAreas;
+
+    /** How this model links to an area (see ScopedToUserAreas). */
+    protected string $areaScope = 'loan';
+
     protected $fillable = [
         'loan_application_id',
         'loan_id',

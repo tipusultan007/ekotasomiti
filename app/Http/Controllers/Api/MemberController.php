@@ -209,6 +209,8 @@ class MemberController extends Controller
         $data = $request->validate(['area_id' => 'nullable|integer', 'no' => 'nullable|integer|min:1']);
         $service = app(\App\Services\AccountService::class);
         $areaId = $data['area_id'] ?? null;
+        $allowed = $request->user()->restrictedAreaIds();
+        abort_if($allowed !== null && ! in_array((int) $areaId, $allowed, true), 403);
 
         return response()->json(['data' => [
             'next_no' => \App\Models\Account::formatNumber($service->previewNext($areaId)),

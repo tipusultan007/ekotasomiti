@@ -47,10 +47,14 @@
     <div class="col-md-3">
         <select name="account_id" class="form-select select2" data-placeholder="{{ __('All :freq accounts', ['freq' => __(ucfirst($frequency))]) }}">
             <option value="">{{ __('All :freq accounts', ['freq' => __(ucfirst($frequency))]) }}</option>
-            @foreach ($accountOptions as $account)
-                <option value="{{ $account->id }}" @selected(request('account_id') == $account->id)>
-                    {{ $account->account_no }} — {{ $account->member->name }}
-                </option>
+            @foreach ($accountOptions->groupBy(fn ($a) => $a->area?->name ?? __('No area')) as $areaName => $group)
+                <optgroup label="{{ $areaName }}">
+                    @foreach ($group as $account)
+                        <option value="{{ $account->id }}" @selected(request('account_id') == $account->id)>
+                            {{ $account->account_no }} — {{ $account->member->name }} · {{ $areaName }}
+                        </option>
+                    @endforeach
+                </optgroup>
             @endforeach
         </select>
     </div>

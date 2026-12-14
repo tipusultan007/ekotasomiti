@@ -78,47 +78,106 @@ class User extends Authenticatable
         ]);
     }
 
-    public function officerAreaIds(): array
+    /** Cached result of restrictedAreaIds() for this request. */
+    private ?array $restrictedAreas = null;
+
+    private bool $restrictedAreasResolved = false;
+
+    /**
+     * The areas this user is limited to, or null when they may see every area.
+     *
+     * Any user with assigned areas sees only those areas across the whole site
+     * (see Models\Concerns\ScopedToUserAreas), whatever their role, except the
+     * super admin. A field officer with no areas sees nothing; other roles with
+     * no areas see every area.
+     */
+    public function restrictedAreaIds(): ?array
     {
-        if ($this->hasAnyRole(['admin', 'super_admin'])) {
-            return \App\Models\Area::pluck('id')->all();
+        if ($this->restrictedAreasResolved) {
+            return $this->restrictedAreas;
+        }
+        $this->restrictedAreasResolved = true;
+
+        if ($this->hasRole('super_admin')) {
+            return $this->restrictedAreas = null;
         }
 
-        if ($this->hasAnyRole(['manager', 'cashier', 'accountant'])) {
-            $assigned = $this->areas()->pluck('areas.id')->all();
-            return !empty($assigned) ? $assigned : \App\Models\Area::pluck('id')->all();
+        // Read the pivot directly: the Area model is itself area-scoped.
+        $assigned = \Illuminate\Support\Facades\DB::table('user_area')
+            ->where('user_id', $this->id)
+            ->pluck('area_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        if ($assigned !== []) {
+            return $this->restrictedAreas = $assigned;
         }
 
-        if (!$this->hasRole('field_officer')) {
-            return [];
-        }
-
-        return $this->areas()->pluck('areas.id')->all();
+        return $this->restrictedAreas = $this->isFieldOfficer() ? [] : null;
     }
 
+    public function isAreaRestricted(): bool
+    {
+        return $this->restrictedAreaIds() !== null;
+    }
+
+    /** Forget the cached areas (after the user's areas change). */
+    public function forgetRestrictedAreas(): void
+    {
+        $this->restrictedAreasResolved = false;
+        $this->restrictedAreas = null;
+    }
+
+    /**
+     * Set this user's areas from a form filled in by $editor. An editor limited to
+     * some areas can only add or remove those; the user's other areas are kept.
+     */
+    public function syncAreasFrom(array $requested, ?self $editor): void
+    {
+        $requested = array_map('intval', $requested);
+        $allowed = $editor?->restrictedAreaIds();
+
+        if ($allowed !== null) {
+            $requested = array_values(array_intersect($requested, $allowed));
+            $kept = \Illuminate\Support\Facades\DB::table('user_area')
+                ->where('user_id', $this->id)
+                ->whereNotIn('area_id', $allowed)
+                ->pluck('area_id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+            $requested = array_merge($requested, $kept);
+        }
+
+        $this->areas()->sync($requested);
+        $this->forgetRestrictedAreas();
+    }
+
+    /** Whether $editor (limited to some areas) may manage this user. */
+    public function isVisibleTo(self $editor): bool
+    {
+        return self::query()->inMyAreasOf($editor)->whereKey($this->getKey())->exists();
+    }
+
+    /** Ids of every area this user may see. */
+    public function officerAreaIds(): array
+    {
+        return $this->restrictedAreaIds() ?? \App\Models\Area::withoutGlobalScope('user_areas')->pluck('id')->all();
+    }
+
+    /**
+     * Active areas this user may see. Applies this user's own areas explicitly, so it
+     * is right even before they are the logged-in user (API login response).
+     */
     public function accessibleAreas()
     {
-        if ($this->hasAnyRole(['admin', 'super_admin'])) {
-            return \App\Models\Area::where('status', 'active')
-                ->select('id', 'code', 'name')
-                ->orderBy('name')
-                ->get();
-        }
+        $ids = $this->restrictedAreaIds();
 
-        $assigned = $this->areas()
-            ->where('areas.status', 'active')
-            ->select('areas.id', 'areas.code', 'areas.name')
-            ->orderBy('areas.name')
+        return \App\Models\Area::withoutGlobalScope('user_areas')
+            ->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))
+            ->where('status', 'active')
+            ->select('id', 'code', 'name')
+            ->orderBy('name')
             ->get();
-
-        if ($assigned->isEmpty() && $this->hasAnyRole(['manager', 'cashier', 'accountant'])) {
-            return \App\Models\Area::where('status', 'active')
-                ->select('id', 'code', 'name')
-                ->orderBy('name')
-                ->get();
-        }
-
-        return $assigned;
     }
 
     public function isFieldOfficer(): bool
@@ -145,6 +204,28 @@ class User extends Authenticatable
 
     public function scopeOfficers($query)
     {
-        return $query->role('field_officer');
+        return $query->role('field_officer')->inMyAreas();
+    }
+
+    /**
+     * Users who share an area with the logged-in user (plus the user themself),
+     * when the logged-in user is limited to assigned areas; everyone otherwise.
+     */
+    public function scopeInMyAreas($query)
+    {
+        $me = auth()->user();
+
+        return $me instanceof self ? $this->scopeInMyAreasOf($query, $me) : $query;
+    }
+
+    public function scopeInMyAreasOf($query, self $me)
+    {
+        $ids = $me->restrictedAreaIds();
+        if ($ids === null) {
+            return $query;
+        }
+
+        return $query->where(fn ($q) => $q->whereKey($me->getKey())
+            ->orWhereIn('users.id', \Illuminate\Support\Facades\DB::table('user_area')->select('user_id')->whereIn('area_id', $ids)));
     }
 }

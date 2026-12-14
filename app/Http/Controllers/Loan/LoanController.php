@@ -67,7 +67,7 @@ class LoanController extends Controller
             ? Area::whereIn('id', auth()->user()->officerAreaIds())->orderBy('name')->get()
             : Area::orderBy('name')->get();
         $products = LoanProduct::where('status', 'active')->orderBy('name')->get();
-        $officers = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['field_officer', 'admin', 'super_admin', 'manager']))->orderBy('name')->get();
+        $officers = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['field_officer', 'admin', 'super_admin', 'manager']))->inMyAreas()->orderBy('name')->get();
 
         return view('loans.index', compact('loans', 'stats', 'areas', 'products', 'officers'));
     }

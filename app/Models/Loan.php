@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ScopedToUserAreas;
 use Illuminate\Database\Eloquent\Model;
 
 class Loan extends Model
 {
+    use ScopedToUserAreas;
+
     protected $fillable = [
         'loan_no', 'account_id', 'application_id', 'member_id', 'loan_product_id', 'area_id',
         'field_officer_id', 'principal_amount', 'interest_rate', 'interest_type',

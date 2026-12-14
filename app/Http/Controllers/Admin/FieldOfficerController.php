@@ -56,7 +56,7 @@ class FieldOfficerController extends Controller
             'is_active' => $request->boolean('is_active', true),
         ]);
         $user->assignRole('field_officer');
-        $user->areas()->sync($request->input('areas', []));
+        $user->syncAreasFrom($request->input('areas', []), auth()->user());
 
         AuditLog::record('field_officer.created', $user, [], $user->toArray());
 
@@ -65,6 +65,8 @@ class FieldOfficerController extends Controller
 
     public function edit(User $field_officer)
     {
+        abort_unless($field_officer->isVisibleTo(auth()->user()), 404);
+
         return view('field-officers.form', [
             'officer' => $field_officer,
             'areas' => Area::active()->orderBy('name')->get(),
@@ -73,6 +75,8 @@ class FieldOfficerController extends Controller
 
     public function update(Request $request, User $field_officer)
     {
+        abort_unless($field_officer->isVisibleTo(auth()->user()), 404);
+
         $data = $request->validate([
             'name' => 'required|string|max:255',
             'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($field_officer->id)],
@@ -93,7 +97,7 @@ class FieldOfficerController extends Controller
             ...(filled($request->input('password')) ? ['password' => Hash::make($request->input('password'))] : []),
         ]);
         $field_officer->syncRoles(['field_officer']);
-        $field_officer->areas()->sync($request->input('areas', []));
+        $field_officer->syncAreasFrom($request->input('areas', []), auth()->user());
 
         AuditLog::record('field_officer.updated', $field_officer, $before, $field_officer->toArray());
 
@@ -102,6 +106,8 @@ class FieldOfficerController extends Controller
 
     public function destroy(User $field_officer)
     {
+        abort_unless($field_officer->isVisibleTo(auth()->user()), 404);
+
         if ($field_officer->members()->exists()) {
             return back()->with('error', __('Field Officer cannot be deleted because they have assigned members.'));
         }

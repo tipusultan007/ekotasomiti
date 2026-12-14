@@ -2,10 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ScopedToUserAreas;
 use Illuminate\Database\Eloquent\Model;
 
 class FieldOfficerSettlement extends Model
 {
+    use ScopedToUserAreas;
+
+    /** How this model links to an area (see ScopedToUserAreas). */
+    protected string $areaScope = 'officer';
+
     protected $fillable = [
         'settlement_no', 'field_officer_id', 'settlement_date', 'savings_collection',
         'loan_collection', 'other_collection', 'total_collection', 'cash_submitted',

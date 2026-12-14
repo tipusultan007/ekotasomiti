@@ -47,10 +47,14 @@
     <div class="col-md-3">
         <select name="loan_id" class="form-select select2" data-placeholder="{{ __('All :freq loans', ['freq' => __(ucfirst($frequency))]) }}">
             <option value="">{{ __('All :freq loans', ['freq' => __(ucfirst($frequency))]) }}</option>
-            @foreach ($loanOptions as $loan)
-                <option value="{{ $loan->id }}" @selected(request('loan_id') == $loan->id)>
-                    {{ $loan->account_no }} — {{ $loan->member->name }}
-                </option>
+            @foreach ($loanOptions->groupBy(fn ($l) => $l->area?->name ?? __('No area')) as $areaName => $group)
+                <optgroup label="{{ $areaName }}">
+                    @foreach ($group as $loan)
+                        <option value="{{ $loan->id }}" @selected(request('loan_id') == $loan->id)>
+                            {{ $loan->account_no }} — {{ $loan->member->name }} · {{ $areaName }}
+                        </option>
+                    @endforeach
+                </optgroup>
             @endforeach
         </select>
     </div>

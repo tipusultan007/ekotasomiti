@@ -234,4 +234,30 @@ class AccountNumberingTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->assertSame(3, $other->accounts()->sole()->account_no);
     }
+
+    public function test_accounts_page_lists_and_filters_accounts(): void
+    {
+        $tipu = $this->member('Tipu Sultan', $this->collegeRoad);
+        $sajal = $this->member('Sajal Das', $this->agrabad);
+        $this->accounts->open($sajal, $this->agrabad->id); // nothing in it
+        $this->post(route('savings.accounts.store'), [
+            'member_id' => $tipu->id,
+            'savings_program_id' => $this->program->id,
+            'opening_date' => now()->toDateString(),
+        ])->assertSessionHasNoErrors();
+
+        $this->get(route('accounts.index'))->assertOk()->assertSee('Tipu Sultan')->assertSee('Sajal Das');
+
+        $this->get(route('accounts.index', ['area_id' => $this->agrabad->id]))
+            ->assertOk()->assertSee('Sajal Das')->assertDontSee('Tipu Sultan');
+        $this->get(route('accounts.index', ['holds' => 'savings']))
+            ->assertOk()->assertSee('Tipu Sultan')->assertDontSee('Sajal Das');
+        $this->get(route('accounts.index', ['holds' => 'empty']))
+            ->assertOk()->assertSee('Sajal Das')->assertDontSee('Tipu Sultan');
+        $this->get(route('accounts.index', ['search' => '00001', 'area_id' => $this->collegeRoad->id]))
+            ->assertOk()->assertSee('Tipu Sultan')->assertDontSee('Sajal Das');
+        $this->get(route('accounts.index', ['search' => 'Sajal']))
+            ->assertOk()->assertSee('Sajal Das')->assertDontSee('Tipu Sultan')
+            ->assertViewHas('stats', fn ($s) => $s['total'] === 1 && $s['savingsBalance'] == 0);
+    }
 }

@@ -50,7 +50,7 @@ class AccountService
             $seq = $this->sequence($areaId);
 
             if ($manualNo !== null) {
-                if ($manualNo < 1 || Account::where('area_id', $areaId)->where('account_no', $manualNo)->exists()) {
+                if ($manualNo < 1 || Account::withoutGlobalScope('user_areas')->where('area_id', $areaId)->where('account_no', $manualNo)->exists()) {
                     throw ValidationException::withMessages([
                         'new_account_no' => __('Account number :no is already used in this area.', ['no' => Account::formatNumber($manualNo)]),
                     ]);
@@ -91,7 +91,7 @@ class AccountService
 
     public function isAvailable(?int $areaId, int $number): bool
     {
-        return $number > 0 && ! Account::where('area_id', $areaId)->where('account_no', $number)->exists();
+        return $number > 0 && ! Account::withoutGlobalScope('user_areas')->where('area_id', $areaId)->where('account_no', $number)->exists();
     }
 
     /** The number the next new account in this area would get (for display only). */
@@ -171,7 +171,7 @@ class AccountService
     /** Next number after $last that no account in the area uses (manual numbers are skipped). */
     private function nextFree(?int $areaId, int $last): int
     {
-        $taken = Account::where('area_id', $areaId)->where('account_no', '>', $last)
+        $taken = Account::withoutGlobalScope('user_areas')->where('area_id', $areaId)->where('account_no', '>', $last)
             ->orderBy('account_no')->pluck('account_no')->all();
 
         $number = $last + 1;

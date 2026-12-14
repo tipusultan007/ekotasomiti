@@ -49,8 +49,26 @@ Permissions are seeded in `DatabaseSeeder` (e.g. `manage members`, `make deposit
 `reverse transactions`, `view reports`) and can be re-assigned in **Settings → Permissions**.
 
 - Field officers only see members/accounts in their **assigned areas** (`User::officerAreaIds()`).
-- Staff roles (super_admin, admin, manager, cashier) may use the mobile app for any area.
+- Staff roles (super_admin, admin, manager, cashier) may use the mobile app; like the website, it shows only their assigned areas if they have any (see Area access).
 - The mobile API is guarded by `auth:sanctum` + `field_officer` middleware (`canAccessMobileApp()`).
+
+## Area access
+
+A user with assigned areas (`user_area`) sees and changes only those areas across the whole
+site and API, whatever their role; only the super admin is never limited. A field officer with
+no areas sees nothing; other roles with no areas see every area (`User::restrictedAreaIds()`).
+
+- `Models\Concerns\ScopedToUserAreas` adds a global scope to every area-linked model (members,
+  accounts, savings, loans, applications, transactions, withdrawals, nominees, documents,
+  schedules, settlements, areas). Lists, searches, dropdowns and reports are filtered; record
+  pages in other areas return 404; saving a record into another area returns 403.
+- Code that must see every area (account-number uniqueness) uses
+  `withoutGlobalScope('user_areas')`. Raw `DB::table()` queries are not filtered: avoid them
+  for area data.
+- Officer and user lists use `User::inMyAreas()`; editing a user's areas keeps the areas the
+  editor cannot see (`User::syncAreasFrom()`).
+- Office-level records with no area (cash register, incomes, expenses, bank, funds with no
+  member) stay visible to everyone with the permission.
 
 ## 4. Money flow (services)
 

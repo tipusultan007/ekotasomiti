@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ScopedToUserAreas;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Account extends Model
 {
+    use ScopedToUserAreas;
+
     public const ACTIVE_LOAN_STATUSES = ['approved', 'disbursed', 'active', 'overdue'];
 
     public const OPEN_APPLICATION_STATUSES = ['draft', 'submitted', 'under_review', 'approved'];

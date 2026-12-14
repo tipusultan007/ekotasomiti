@@ -27,17 +27,21 @@
                 {{-- Loan Account Selection --}}
                 <div class="col-12">
                     <label class="form-label fw-semibold text-secondary small mb-1">
-                        {{ __('Member / Loan Account') }} <span class="text-danger">*</span>
+                        {{ __('Account No') }} <span class="text-danger">*</span>
                     </label>
                     <select name="loan_id" id="loanAccountSelect" class="form-select select2" data-placeholder="{{ __('Search & select :freq loan...', ['freq' => __(ucfirst($frequency))]) }}" required>
                         <option value="">{{ __('Select loan') }}</option>
-                        @foreach ($loanOptions as $loan)
-                            <option value="{{ $loan->id }}" 
-                                    data-installment="{{ $loan->installment_amount }}"
-                                    data-outstanding="{{ $loan->outstanding }}"
-                                    @selected(old('loan_id', $selectedLoan?->id) == $loan->id)>
-                                {{ $loan->account_no }} — {{ $loan->member->name }} ({{ $loan->product->name }})
-                            </option>
+                        @foreach ($loanOptions->groupBy(fn ($l) => $l->area?->name ?? __('No area')) as $areaName => $group)
+                            <optgroup label="{{ $areaName }}">
+                                @foreach ($group as $loan)
+                                    <option value="{{ $loan->id }}"
+                                            data-installment="{{ $loan->installment_amount }}"
+                                            data-outstanding="{{ $loan->outstanding }}"
+                                            @selected(old('loan_id', $selectedLoan?->id) == $loan->id)>
+                                        {{ $loan->account_no }} — {{ $loan->member->name }} ({{ $loan->product->name }}) · {{ $areaName }}
+                                    </option>
+                                @endforeach
+                            </optgroup>
                         @endforeach
                     </select>
                     @error('loan_id')<div class="text-danger small mt-1">{{ $message }}</div>@enderror

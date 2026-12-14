@@ -2,10 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ScopedToUserAreas;
 use Illuminate\Database\Eloquent\Model;
 
 class LoanRepayment extends Model
 {
+    use ScopedToUserAreas;
+
+    /** How this model links to an area (see ScopedToUserAreas). */
+    protected string $areaScope = 'loan';
+
     protected $fillable = [
         'loan_id', 'transaction_id', 'amount', 'principal_paid', 'interest_paid',
         'late_fee', 'collection_date',

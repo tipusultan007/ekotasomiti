@@ -137,7 +137,7 @@ class CollectionController extends Controller
             ? Area::whereIn('id', auth()->user()->officerAreaIds())->orderBy('name')->get()
             : Area::orderBy('name')->get();
 
-        $officers = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['field_officer', 'admin', 'super_admin', 'manager']))->orderBy('name')->get();
+        $officers = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['field_officer', 'admin', 'super_admin', 'manager']))->inMyAreas()->orderBy('name')->get();
 
         $accountOptions = SavingsAccount::with(['member', 'program', 'area'])
             ->where('status', 'active')
@@ -497,7 +497,7 @@ class CollectionController extends Controller
             ? Area::whereIn('id', auth()->user()->officerAreaIds())->orderBy('name')->get()
             : Area::orderBy('name')->get();
 
-        $officers = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['field_officer', 'admin', 'super_admin', 'manager']))->orderBy('name')->get();
+        $officers = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['field_officer', 'admin', 'super_admin', 'manager']))->inMyAreas()->orderBy('name')->get();
 
         $loanOptions = Loan::with(['member', 'product', 'area'])
             ->whereIn('status', ['disbursed', 'active', 'overdue'])
@@ -713,13 +713,14 @@ class CollectionController extends Controller
     {
         $officer = auth()->user();
 
-        return SavingsAccount::with(['member', 'program'])
+        $accounts = SavingsAccount::with(['member', 'program', 'area:id,name'])
             ->where('status', 'active')
             ->whereHas('program', fn ($q) => $q->where('frequency', $frequency))
             ->when(auth()->user()->isFieldOfficer(), fn ($q) => $q->whereIn('area_id', auth()->user()->officerAreaIds()))
             ->when($areaId, fn ($q) => $q->where('area_id', $areaId))
-            ->orderByAccountNo()
             ->get();
+
+        return $this->sortByAreaAndNumber($accounts);
     }
 
     protected function loanQuery(Request $request, string $frequency, string $date): \Illuminate\Database\Eloquent\Builder
@@ -737,7 +738,7 @@ class CollectionController extends Controller
     {
         $officer = auth()->user();
 
-        return Loan::with(['member', 'product'])
+        $loans = Loan::with(['member', 'product', 'area:id,name'])
             ->whereIn('status', ['disbursed', 'active', 'overdue'])
             ->where('frequency', $frequency)
             ->whereHas('schedules', function ($q) {
@@ -745,8 +746,21 @@ class CollectionController extends Controller
             })
             ->when(auth()->user()->isFieldOfficer(), fn ($q) => $q->whereIn('area_id', auth()->user()->officerAreaIds()))
             ->when($areaId, fn ($q) => $q->where('area_id', $areaId))
-            ->orderByAccountNo()
             ->get();
+
+        return $this->sortByAreaAndNumber($loans);
+    }
+
+    /**
+     * Account numbers repeat per area, so dropdowns list products grouped by area
+     * (see the views' optgroups) and by account number inside each area.
+     */
+    private function sortByAreaAndNumber(\Illuminate\Database\Eloquent\Collection $items): \Illuminate\Database\Eloquent\Collection
+    {
+        return $items->sortBy([
+            fn ($a, $b) => strcmp((string) $a->area?->name, (string) $b->area?->name),
+            fn ($a, $b) => ($a->account?->account_no ?? PHP_INT_MAX) <=> ($b->account?->account_no ?? PHP_INT_MAX),
+        ])->values();
     }
 
     protected function savingsTransactions(Request $request, string $frequency, string $date): \Illuminate\Database\Eloquent\Collection
